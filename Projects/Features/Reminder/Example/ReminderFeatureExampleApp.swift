@@ -50,6 +50,10 @@ final class ExampleSession {
   let model: ReminderModel
   let fake: LocalNotificationClientFake
   private(set) var authorizationChanges: [NotificationAuthorization] = []
+  /// Fake 의 기록 (Fake 는 Observable 이 아니라 이벤트를 처리한 뒤 여기에 복사해야 화면이 바로 바뀐다).
+  private(set) var requestAuthorizationCount = 0
+  private(set) var pendingCount = 0
+  private(set) var openSettingsCount = 0
 
   init(scenario: ExampleScenario) {
     let setup = scenario.makeSetup(today: CalendarDay(Date(), in: .autoupdatingCurrent))
@@ -66,10 +70,22 @@ final class ExampleSession {
     changes.session = self
   }
 
+  /// 이벤트 하나를 모델에 보내고, 끝나면 Fake 기록을 화면 상태로 복사한다.
+  func send(_ event: @MainActor (ReminderModel) async -> Void) async {
+    await event(self.model)
+    self.refreshFakeRecords()
+  }
+
   /// 설정 앱에서 허용으로 바꾸고 돌아온 것처럼.
   func allowInSettings() async {
     self.fake.setStatus(.authorized)
-    await self.model.sceneBecameActive()
+    await self.send { await $0.sceneBecameActive() }
+  }
+
+  private func refreshFakeRecords() {
+    self.requestAuthorizationCount = self.fake.requestAuthorizationCount
+    self.pendingCount = self.fake.pending.count
+    self.openSettingsCount = self.fake.openSettingsCount
   }
 }
 
@@ -89,20 +105,24 @@ struct ExampleSessionSections: View {
 
   var body: some View {
     Section("이벤트") {
-      Button("앱 실행") { Task { await self.model.appLaunched() } }
-      Button("앱 복귀") { Task { await self.model.sceneBecameActive() } }
-      Button("디데이 변경 (권한 요청)") { Task { await self.model.dDaysChanged(requestAuthorizationIfNeeded: true) } }
-      Button("디데이 변경") { Task { await self.model.dDaysChanged(requestAuthorizationIfNeeded: false) } }
+      Button("앱 실행") { Task { await self.session.send { await $0.appLaunched() } } }
+      Button("앱 복귀") { Task { await self.session.send { await $0.sceneBecameActive() } } }
+      Button("디데이 변경 (권한 요청)") {
+        Task { await self.session.send { await $0.dDaysChanged(requestAuthorizationIfNeeded: true) } }
+      }
+      Button("디데이 변경") {
+        Task { await self.session.send { await $0.dDaysChanged(requestAuthorizationIfNeeded: false) } }
+      }
       Button("설정에서 허용으로 바꾸기") { Task { await self.session.allowInSettings() } }
-      Button("설정 열기") { Task { await self.model.notificationSettingsRequested() } }
+      Button("설정 열기") { Task { await self.session.send { await $0.notificationSettingsRequested() } } }
     }
     Section("상태") {
       LabeledContent("권한", value: self.model.authorization.map { String(describing: $0) } ?? "-")
       LabeledContent("회차 도는 중", value: self.model.isScheduling ? "예" : "아니오")
       LabeledContent("마지막 결과", value: self.model.lastOutcome.map { String(describing: $0) } ?? "-")
-      LabeledContent("권한 요청 횟수", value: String(self.session.fake.requestAuthorizationCount))
-      LabeledContent("대기 요청 수 (Fake)", value: String(self.session.fake.pending.count))
-      LabeledContent("설정 열기 횟수", value: String(self.session.fake.openSettingsCount))
+      LabeledContent("권한 요청 횟수", value: String(self.session.requestAuthorizationCount))
+      LabeledContent("대기 요청 수 (Fake)", value: String(self.session.pendingCount))
+      LabeledContent("설정 열기 횟수", value: String(self.session.openSettingsCount))
       LabeledContent(
         "권한 변경 콜백",
         value: self.session.authorizationChanges.map { String(describing: $0) }.joined(separator: ", ")

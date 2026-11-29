@@ -19,9 +19,9 @@ private struct ExamplePreviewHost: View {
     }
     .task {
       if self.requestsAuthorization {
-        await self.session.model.dDaysChanged(requestAuthorizationIfNeeded: true)
+        await self.session.send { await $0.dDaysChanged(requestAuthorizationIfNeeded: true) }
       } else {
-        await self.session.model.appLaunched()
+        await self.session.send { await $0.appLaunched() }
       }
     }
   }
