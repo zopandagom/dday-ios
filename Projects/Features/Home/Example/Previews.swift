@@ -1,6 +1,7 @@
 import Core
 import DDayStoreInterface
 import DDayStoreTesting
+import DesignSystem
 import Foundation
 import HomeFeature
 import SwiftUI
@@ -158,4 +159,53 @@ private enum DetailPreviewSamples {
       onEditTapped: { _ in }
     )
   }
+}
+
+// MARK: - 라이트·다크 (App 과 같은 `appTheme()`)
+
+#Preview("테마: 홈 라이트") {
+  @Previewable @State var model = ExampleScenario.customFolders.makeFlow(clock: ExampleClock()).homeModel
+  NavigationStack { HomeView(model: model) }
+    .appTheme()
+    .preferredColorScheme(.light)
+}
+
+#Preview("테마: 홈 다크") {
+  @Previewable @State var model = ExampleScenario.customFolders.makeFlow(clock: ExampleClock()).homeModel
+  NavigationStack { HomeView(model: model) }
+    .appTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("테마: 빈 목록 다크") {
+  @Previewable @State var model = ExampleScenario.empty.makeFlow(clock: ExampleClock()).homeModel
+  NavigationStack { HomeView(model: model) }
+    .appTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("테마: 상세 라이트") {
+  @Previewable @State var model = DetailPreviewSamples.model(dDay: DetailPreviewSamples.inFamilyFolder)
+  NavigationStack { DDayDetailView(model: model) }
+    .appTheme()
+    .preferredColorScheme(.light)
+}
+
+#Preview("테마: 상세 다크") {
+  @Previewable @State var model = DetailPreviewSamples.model(dDay: DetailPreviewSamples.inFamilyFolder)
+  NavigationStack { DDayDetailView(model: model) }
+    .appTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("테마: 앱 정보 라이트") {
+  AppInfoView()
+    .appTheme()
+    .preferredColorScheme(.light)
+}
+
+#Preview("테마: 앱 정보 다크") {
+  AppInfoView()
+    .appTheme()
+    .preferredColorScheme(.dark)
 }

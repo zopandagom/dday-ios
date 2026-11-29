@@ -4,6 +4,7 @@ import DesignSystem
 import SwiftUI
 
 /// 디데이 상세. 상태를 읽어 그리기만 하고, 사용자 동작·앱 상태 변화는 Model 의 이벤트 메서드로 넘긴다.
+/// 제목·카운트는 주아, 정보 행은 기본 글꼴(고운돋움)이고 배경은 팔레트(`appScreenBackground`·`appRowBackground`)다.
 /// NavigationStack 과 이 화면으로의 `navigationDestination` 은 App·Example 이 붙인다.
 public struct DDayDetailView: View {
   let model: DDayDetailModel
@@ -24,8 +25,10 @@ public struct DDayDetailView: View {
       Section {
         self.rows
       }
+      .appRowBackground()
     }
     .listStyle(.insetGrouped)
+    .appScreenBackground()
     // 사용자 입력 그대로 (문구 키로 쓰지 않는다)
     .navigationTitle(Text(verbatim: self.model.dDay.title))
     .navigationBarTitleDisplayMode(.inline)
@@ -37,6 +40,7 @@ public struct DDayDetailView: View {
             self.model.editButtonTapped()
           } label: {
             Text(HomeText.detailEdit)
+              .font(.display(.body))
           }
         }
       }
@@ -73,11 +77,13 @@ public struct DDayDetailView: View {
       HStack(alignment: .firstTextBaseline, spacing: 12) {
         // 사용자 입력 그대로 (문구 키로 쓰지 않는다)
         Text(verbatim: self.model.dDay.title)
-          .font(.title2.bold())
+          .font(.display(.title2))
         Spacer(minLength: 8)
         Text(HomeText.count(self.model.status.label))
-          .font(.largeTitle.bold())
-          .monospacedDigit()
+          .font(.display(.largeTitle))
+          // 큰 글자 설정에서도 카운트는 한 줄로 두고, 자리가 모자라면 줄인다 (카드와 같다).
+          .lineLimit(1)
+          .minimumScaleFactor(0.5)
       }
       .padding(.horizontal, 4)
     }
@@ -101,7 +107,7 @@ public struct DDayDetailView: View {
         Text(verbatim: HomeText.dateText(self.model.status.date, locale: self.locale))
         if let solar = self.solarDay {
           Text(verbatim: HomeText.detailSolarDate(solar, locale: self.locale))
-            .font(.footnote)
+            .font(.readable(.footnote))
         }
       }
     } label: {

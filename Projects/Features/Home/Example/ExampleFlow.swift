@@ -7,6 +7,7 @@ import Observation
 /// Example 의 화면 흐름(홈 → 상세 push → 흉내 편집). App 의 `AppFlow` 와 같은 규칙으로 홈·상세 모델을 잇는다.
 /// 시나리오 하나마다 하나를 만들고 `ExampleSession` 이 들고 있다.
 ///
+/// - [앱 정보] 는 앱 정보 시트를 연다 (App 과 같다).
 /// - 카드 탭은 상세를 연다. 상세가 떠 있는 동안 다시 열지 않는다 (두 번 탭·push 중 탭).
 /// - 상세는 열 때 홈의 폴더 목록을 넘긴다 (App 과 같다).
 /// - 상세 [편집] 은 편집 화면 대신 흉내 확인창(`editingDDay`)을 띄운다. 고른 동작을 저장소에 실제로 하고,
@@ -32,6 +33,8 @@ final class ExampleFlow {
   private(set) var detail: DetailSession?
   /// 흉내 편집 확인창이 떠 있는 디데이 (상세 [편집] 을 누른 때의 값).
   private(set) var editingDDay: DDay?
+  /// 앱 정보 시트가 떠 있음.
+  private(set) var isInfoPresented = false
 
   @ObservationIgnored private let store: any DDayStoreClient
   @ObservationIgnored private let today: @MainActor () -> CalendarDay
@@ -48,9 +51,15 @@ final class ExampleFlow {
       today: today,
       // Example 에는 추가 화면이 없다 (기본 폴더 id 는 DDayEditor Example 에서 확인한다).
       onAddTapped: { _ in },
-      onDDaySelected: { flowReference.flow?.openDetail($0) }
+      onDDaySelected: { flowReference.flow?.openDetail($0) },
+      onInfoTapped: { flowReference.flow?.infoTapped() }
     )
     flowReference.flow = self
+  }
+
+  /// [앱 정보]: 앱 정보 시트를 연다.
+  private func infoTapped() {
+    self.isInfoPresented = true
   }
 
   /// 상세 바인딩의 set(nil): 뒤로 가기·스와이프로 닫힘. 이미 닫혔으면 아무것도 하지 않는다.
@@ -58,6 +67,11 @@ final class ExampleFlow {
     guard self.detail != nil else { return }
     self.detail = nil
     self.editingDDay = nil
+  }
+
+  /// 앱 정보 시트 바인딩의 set(false).
+  func infoDismissed() {
+    self.isInfoPresented = false
   }
 
   /// 흉내 확인창이 닫힘 (취소·바깥 탭, 또는 동작 버튼 뒤).
