@@ -3,7 +3,8 @@ import DDayStoreInterface
 import Foundation
 import Observation
 
-/// 디데이 상세 화면의 상태와 로직. App(또는 Example)이 홈 카드 탭에서 만들어 소유하고, 편집 결과를 홈과 이 모델 둘 다에 넘긴다.
+/// 디데이 상세 화면의 상태와 로직. App(또는 Example)이 홈 카드 탭·알림 탭에서 만들어 소유하고(알림 탭으로 다른 디데이를 열면
+/// 새 모델로 바꾼다), 편집 결과를 홈과 이 모델 둘 다에 넘긴다.
 ///
 /// - 폴더: 열 때 App 이 홈의 폴더 목록(`HomeModel.folders`)을 넘기고, 지금 디데이의 폴더(`folder`)는 그 목록에서 찾는다.
 ///   편집 결과로 `dDay` 가 바뀌거나 폴더 관리 결과로 목록이 바뀌면(`foldersChanged`) 같은 차례에 따라 바뀐다
