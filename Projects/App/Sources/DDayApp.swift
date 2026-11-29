@@ -1,6 +1,7 @@
 import Core
 import DDayEditorFeature
 import DDayStoreImpl
+import DesignSystem
 import FolderManagerFeature
 import Foundation
 import HomeFeature
@@ -15,6 +16,9 @@ struct DDayApp: App {
   @Environment(\.scenePhase) private var scenePhase
 
   init() {
+    // 내비게이션 바 제목 글꼴(주아)과 글자색. 화면이 만들어지기 전에 한 번 둔다.
+    // SwiftUI 툴바 글자 버튼에는 닿지 않아 각 버튼 라벨에 `.font(.display(.body))` 를 준다.
+    AppAppearance.apply()
     // 저장소는 앱에 하나. 여기서는 열지 않고 첫 호출에서 연다 (열기 실패는 목록의 불러오기 오류로 보인다).
     // 홈과 상세·편집 화면이 이 store 를 같이 쓴다.
     let store = DDayStoreClientImpl()
@@ -72,8 +76,23 @@ struct DDayApp: App {
                   FolderFormView(model: form.model)
                 }
             }
+            .appTheme()
+          }
+          // 앱 정보 시트 (앱 약속·글꼴 라이선스). 닫힘([닫기]·끌어내림)은 바인딩 set(false) 로 흐름에 알린다.
+          .sheet(isPresented: Binding(
+            get: { self.flow.isInfoPresented },
+            set: { isPresented in
+              if !isPresented {
+                self.flow.infoPresentationChanged(false)
+              }
+            }
+          )) {
+            AppInfoView()
+              .appTheme()
           }
       }
+      // 기본 글꼴(고운돋움)·글자색·강조색. 시트 내용에도 따로 붙인다.
+      .appTheme()
       .sheet(item: Binding(
         get: { self.flow.editor },
         set: { session in
@@ -83,6 +102,7 @@ struct DDayApp: App {
         }
       )) { session in
         DDayEditorView(model: session.model, photoPickerButton: PhotoPickerButton.init)
+          .appTheme()
       }
       // 알림 다시 예약: 앱 시작·앱 복귀 (권한 요청 없음). 홈의 복귀 처리(HomeView)와 별개다.
       .task {
