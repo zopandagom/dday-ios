@@ -15,14 +15,19 @@ import Observation
 ///   `onAuthorizationChanged` 로 알린다 (App 이 떠 있는 편집 화면에 거부 안내를 넘긴다).
 /// - 실패: 저장소를 읽지 못하면 대기 요청을 그대로 두고, 추가가 일부 실패하면 들어간 것만 남긴다. 둘 다 다음 시점에 다시
 ///   전체 교체한다. 사용자에게 보이는 실패는 없다.
+/// - 썸네일: 사진이 있는 디데이의 요청에 썸네일을 붙인다. 첨부하지 못한 요청은 썸네일 없이 들어가고, 그 수는
+///   `Outcome.scheduled(attachmentFailures:)` 에만 남는다 (사용자에게 보이는 실패는 없다).
 /// - 취소는 보지 않는다: Task 가 취소돼도 회차를 끝까지 돌아 반쯤 교체된 상태를 남기지 않는다.
+/// - 알림 탭: `notificationOpensObserved` 가 Client 의 알림 탭 스트림(`openedDDayIDs`)을 `onNotificationOpened` 콜백으로
+///   잇는다. 상태를 두지 않고 회차와 무관하다 (회차 도중 탭도 바로 전달). 열기·보류·무시 판단은 App 이
+///   `ReminderOpenDecision` 으로 한다.
 /// - 로그를 남기지 않는다 (제목·날짜·id 는 사용자 데이터).
 @MainActor
 @Observable
 public final class ReminderModel {
   public enum Outcome: Equatable, Sendable {
-    /// 예약함 (추가한 수).
-    case scheduled(count: Int)
+    /// 예약함 (추가한 수, 썸네일이 있었지만 첨부하지 못해 썸네일 없이 넣은 수).
+    case scheduled(count: Int, attachmentFailures: Int = 0)
     /// 권한이 없어 대기 요청을 비움 (거부·미결정).
     case notAllowed
     /// 저장소를 읽지 못해 대기 요청을 건드리지 않음.
@@ -46,23 +51,27 @@ public final class ReminderModel {
   @ObservationIgnored private let now: @MainActor () -> Date
   @ObservationIgnored private let timeZone: @MainActor () -> TimeZone
   @ObservationIgnored private let onAuthorizationChanged: @MainActor (NotificationAuthorization) -> Void
+  @ObservationIgnored private let onNotificationOpened: @MainActor (UUID) -> Void
 
   /// - Parameters:
   ///   - now: 회차마다 부르는 지금 시각 (계획기의 오늘·지금).
   ///   - timeZone: 회차마다 부르는 시간대 (App 은 `.autoupdatingCurrent`).
   ///   - onAuthorizationChanged: 읽은 권한이 이전과 다를 때마다 (처음 읽을 때 포함).
+  ///   - onNotificationOpened: 알림 탭으로 연 디데이 id. 판단(열기·보류·무시)은 부르는 쪽(App)이 `ReminderOpenDecision` 으로 한다.
   public init(
     store: any DDayStoreClient,
     notifications: any LocalNotificationClient,
     now: @escaping @MainActor () -> Date,
     timeZone: @escaping @MainActor () -> TimeZone,
-    onAuthorizationChanged: @escaping @MainActor (NotificationAuthorization) -> Void = { _ in }
+    onAuthorizationChanged: @escaping @MainActor (NotificationAuthorization) -> Void = { _ in },
+    onNotificationOpened: @escaping @MainActor (UUID) -> Void = { _ in }
   ) {
     self.store = store
     self.notifications = notifications
     self.now = now
     self.timeZone = timeZone
     self.onAuthorizationChanged = onAuthorizationChanged
+    self.onNotificationOpened = onNotificationOpened
   }
 
   /// 앱 시작 (App 루트의 `.task`). 권한 요청 없음.
@@ -85,6 +94,14 @@ public final class ReminderModel {
   /// 결과(Bool)는 화면에 쓰지 않는다. 돌아오면 `sceneBecameActive` 가 바뀐 권한을 읽는다.
   public func notificationSettingsRequested() async {
     _ = await self.notifications.openSettings()
+  }
+
+  /// 알림 탭 구독 (App 루트의 `.task`, 끝나지 않는다). 탭마다 `onNotificationOpened` 를 부른다. Task 가 취소되면 끝나고,
+  /// 다시 부르면 새로 구독한다(그 사이 탭은 Client 가 최신 하나를 보관해 준다). 두 번 부르면 앞 구독이 끝난다(Client 계약).
+  public func notificationOpensObserved() async {
+    for await id in self.notifications.openedDDayIDs() {
+      self.onNotificationOpened(id)
+    }
   }
 
   // MARK: - 회차
@@ -136,8 +153,8 @@ public final class ReminderModel {
       now: TimeOfDay(date, in: timeZone)
     )
     do {
-      try await self.notifications.replacePending(requests)
-      self.lastOutcome = .scheduled(count: requests.count)
+      let report = try await self.notifications.replacePending(requests)
+      self.lastOutcome = .scheduled(count: report.addedCount, attachmentFailures: report.attachmentFailedCount)
     } catch {
       self.lastOutcome = .scheduleFailed
     }
@@ -146,7 +163,7 @@ public final class ReminderModel {
 
   /// 권한이 없으면 대기 요청이 울리지 않으므로 비우기 실패는 무시한다.
   private func clearRequests() async {
-    try? await self.notifications.replacePending([])
+    _ = try? await self.notifications.replacePending([])
     self.scheduledRequests = []
     self.lastOutcome = .notAllowed
   }

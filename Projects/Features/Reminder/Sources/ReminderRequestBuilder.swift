@@ -7,6 +7,7 @@ import LocalNotificationInterface
 /// 여기서는 디데이 설정을 계획기 입력으로 바꾸고 결과에 식별자·제목·본문을 붙인다.
 /// - 제목은 디데이 제목 그대로(빈 제목·긴 제목도 바꾸지 않는다), 본문은 `body(문구 종류)`.
 /// - 세는 방식은 디데이 id 로 찾은 디데이의 것을 쓴다 (같은 id 가 여럿이면 처음 것).
+/// - 썸네일은 디데이의 `photo.thumbnail`(`fetchAll` 이 읽은 값), 사진이 없으면 nil.
 enum ReminderRequestBuilder {
   static func requests(
     for dDays: [DDay],
@@ -33,7 +34,8 @@ enum ReminderRequestBuilder {
         title: dDay.title,
         body: body(planned.messageKind(countingStyle: dDay.schedule.countingStyle)),
         day: planned.day,
-        time: planned.time
+        time: planned.time,
+        thumbnail: dDay.photo?.thumbnail
       )
     }
   }

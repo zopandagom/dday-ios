@@ -52,7 +52,8 @@ enum ReminderSample {
     on day: CalendarDay,
     repeatRule: RepeatRule = .none,
     counting: CountingStyle = .dDay,
-    reminder: ReminderSettings = .default
+    reminder: ReminderSettings = .default,
+    photo: DDayPhoto? = nil
   ) -> DDay {
     let createdAt = Date(timeIntervalSince1970: TimeInterval(number * 10))
     return DDay(
@@ -61,8 +62,14 @@ enum ReminderSample {
       schedule: DDaySchedule(date: .solar(day), repeatRule: repeatRule, countingStyle: counting),
       reminder: reminder,
       createdAt: createdAt,
-      updatedAt: createdAt
+      updatedAt: createdAt,
+      photo: photo
     )
+  }
+
+  /// 직접 만든 썸네일 바이트 (Fake 는 디코딩하지 않는다).
+  static func photo(_ number: Int) -> DDayPhoto {
+    DDayPhoto(id: self.id(900 + number), thumbnail: Data([0xFF, 0xD8, UInt8(number), 0xFF, 0xD9]))
   }
 
   /// 7일 뒤 시험 (D-day 방식, 기본 알림 당일·2일 전·7일 전 9:00). 기준 시각에서 요청 3개.
