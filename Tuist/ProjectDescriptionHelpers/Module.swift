@@ -53,7 +53,7 @@ public enum Feature: String, CaseIterable {
 /// 각 Shared 모듈은 모듈 / Tests 두 타깃으로 나뉜다.
 public enum Shared: String, CaseIterable {
   case core = "Core"
-  /// 공용 UI (폴더 색·아이콘·이름 문구·칩·라벨). SwiftUI 를 쓰고 Core 에 의존한다.
+  /// 공용 UI (팔레트·글꼴·테마, 폴더 색·아이콘·이름 문구·칩·라벨). SwiftUI·UIKit 을 쓰고 Core 에 의존한다.
   case designSystem = "DesignSystem"
 
   public var name: String { self.rawValue }
