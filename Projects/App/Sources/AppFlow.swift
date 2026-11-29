@@ -283,7 +283,7 @@ final class AppFlow {
 }
 
 extension AppFlow {
-  /// 홈의 [폴더 관리]: 관리 시트를 연다. 떠 있거나, 편집 시트가 떠 있거나, 이전 관리·폼 작업이 끝나지 않았으면 무시한다.
+  /// 홈의 [폴더 관리]: 관리 시트를 연다. 떠 있거나, 편집·앱 정보 시트가 떠 있거나, 이전 관리·폼 작업이 끝나지 않았으면 무시한다.
   private func openFolderManager() {
     guard !self.isInfoPresented else { return }
     let isPreviousWorkInFlight = self.lastFolderManagerModel?.isBusy == true
