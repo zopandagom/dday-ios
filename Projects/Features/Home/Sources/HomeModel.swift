@@ -30,6 +30,7 @@ public enum HomeFilter: Hashable, Sendable {
 /// - 폴더 관리 결과: [폴더 관리](칩·툴바)는 목록이 있을 때만 App 에 알리고(`onFolderManagerTapped`), App 이 관리 화면에
 ///   `folders`·`folderDDayCounts` 를 넘긴다. 바뀐 폴더 목록은 `foldersChanged(_:)`, 함께 지운 디데이는 `dDayDeleted(id:)` 로
 ///   다시 읽지 않고 반영한다 (고른 칩 폴더가 지워지면 전체로).
+/// - [앱 정보](툴바)는 상태와 무관하게 App 에 알린다(`onInfoTapped`). App 이 앱 정보 시트(`AppInfoView`)를 띄운다.
 /// - 알림 탭(App): `dDay(id:)` 로 불러온 목록에서 디데이를 찾고(필터 무관, 삭제 중·불러오기 전·실패면 nil),
 ///   `onLoadFinished` 로 불러오기가 끝날 때마다(성공 true·실패 false) 알린다. App 은 불러오는 중에 온 탭을 보류했다가
 ///   이 콜백에서 다시 판단한다. 콜백은 `content`·`folders` 와 불러오는 중에 온 편집 결과까지 반영한 뒤에 부른다.
@@ -71,6 +72,8 @@ public final class HomeModel {
   @ObservationIgnored private let onDDaySelected: @MainActor (DDay) -> Void
   /// [폴더 관리]. App 이 관리 화면을 연다.
   @ObservationIgnored private let onFolderManagerTapped: @MainActor () -> Void
+  /// [앱 정보]. App 이 앱 정보 시트를 연다.
+  @ObservationIgnored private let onInfoTapped: @MainActor () -> Void
   /// 스와이프 삭제 성공(`.notFound` 포함). App 이 알림을 다시 예약한다.
   @ObservationIgnored private let onDDayDeleted: @MainActor (UUID) -> Void
   /// `load()` 가 한 번 끝날 때마다 한 번 (성공 true, 실패 false). App 이 보류한 알림 탭을 다시 판단한다.
@@ -82,6 +85,7 @@ public final class HomeModel {
     onAddTapped: @escaping @MainActor (_ folderID: UUID?) -> Void,
     onDDaySelected: @escaping @MainActor (DDay) -> Void,
     onFolderManagerTapped: @escaping @MainActor () -> Void = {},
+    onInfoTapped: @escaping @MainActor () -> Void = {},
     onDDayDeleted: @escaping @MainActor (UUID) -> Void = { _ in },
     onLoadFinished: @escaping @MainActor (_ succeeded: Bool) -> Void = { _ in }
   ) {
@@ -90,6 +94,7 @@ public final class HomeModel {
     self.onAddTapped = onAddTapped
     self.onDDaySelected = onDDaySelected
     self.onFolderManagerTapped = onFolderManagerTapped
+    self.onInfoTapped = onInfoTapped
     self.onDDayDeleted = onDDayDeleted
     self.onLoadFinished = onLoadFinished
   }
@@ -160,6 +165,11 @@ public final class HomeModel {
   public func folderManagerButtonTapped() {
     guard case .loaded = self.content else { return }
     self.onFolderManagerTapped()
+  }
+
+  /// [앱 정보] (툴바). 불러오기 상태와 무관하게 App 에 알린다 (앱 약속·라이선스는 저장소와 상관없다).
+  public func infoButtonTapped() {
+    self.onInfoTapped()
   }
 
   /// 폴더 관리 결과로 폴더 목록이 바뀜 (추가·수정·순서·삭제). 다시 읽지 않고 같은 차례에 칩·필터·카드에 반영한다:

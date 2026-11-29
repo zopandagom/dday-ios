@@ -30,6 +30,28 @@ struct HomeTextTests {
   }
 
   @Test(
+    "앱 정보 문구 (ko·en)",
+    arguments: [
+      (HomeText.info, "앱 정보", "About"),
+      (HomeText.infoClose, "닫기", "Close"),
+      (HomeText.infoPromises, "약속", "Our Promise"),
+      (HomeText.infoPromiseFree, "완전 무료, 광고 없음", "Completely free, no ads"),
+      (HomeText.infoPromiseOnDevice, "디데이와 사진은 이 기기 안에만 저장해요", "Your D-days and photos are saved only on this device"),
+      (
+        HomeText.infoPromiseNoServer,
+        "로그인·서버 없이, 아무것도 밖으로 보내지 않아요",
+        "No sign-in, no servers: nothing leaves your device"
+      ),
+      (HomeText.infoLicenses, "오픈소스 라이선스", "Open Source Licenses"),
+      (HomeText.infoLicensesFooter, "앱에 들어 있는 글꼴과 그 라이선스예요.", "Fonts included in the app and their licenses."),
+    ]
+  )
+  func infoTexts(resource: LocalizedStringResource, korean: String, english: String) {
+    #expect(self.text(resource, Self.korean) == korean)
+    #expect(self.text(resource, Self.english) == english)
+  }
+
+  @Test(
     "큰 수에 자릿수 구분 기호를 넣지 않는다",
     arguments: [
       (DDayCountLabel.daysPassed(1234), "D+1234", "D+1234"),

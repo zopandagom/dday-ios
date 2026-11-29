@@ -30,6 +30,14 @@ enum HomeText {
   static var filterEmptyUnfiledTitle: LocalizedStringResource { self.resource("home.filterEmpty.unfiledTitle") }
   static var filterEmptyFolderMessage: LocalizedStringResource { self.resource("home.filterEmpty.folderMessage") }
   static var filterEmptyUnfiledMessage: LocalizedStringResource { self.resource("home.filterEmpty.unfiledMessage") }
+  static var info: LocalizedStringResource { self.resource("home.info") }
+  static var infoClose: LocalizedStringResource { self.resource("home.info.close") }
+  static var infoPromises: LocalizedStringResource { self.resource("home.info.promises") }
+  static var infoPromiseFree: LocalizedStringResource { self.resource("home.info.promise.free") }
+  static var infoPromiseOnDevice: LocalizedStringResource { self.resource("home.info.promise.onDevice") }
+  static var infoPromiseNoServer: LocalizedStringResource { self.resource("home.info.promise.noServer") }
+  static var infoLicenses: LocalizedStringResource { self.resource("home.info.licenses") }
+  static var infoLicensesFooter: LocalizedStringResource { self.resource("home.info.licenses.footer") }
 
   /// 카드의 카운트 문구 ("D-3", "D-DAY", "D+10", "11일째").
   static func count(_ label: DDayCountLabel) -> LocalizedStringResource {
