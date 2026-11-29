@@ -1,7 +1,7 @@
 import Core
 import Foundation
 
-/// 예약할 로컬 알림 하나. 시각은 기기 시간대로 해석한다(시간대 고정 없음).
+/// 예약할 로컬 알림 하나. 시각은 기기 시간대로 해석한다 (기기 달력이 그레고리력이 아니면 예약할 때 시간대에 고정, Impl `NotificationRequestMapping`).
 public struct NotificationRequest: Hashable, Sendable, Identifiable {
   /// 식별자 (Core `PlannedReminder.identifier`). 사용자 데이터를 담으므로 로그에 쓰지 않는다.
   public let id: String

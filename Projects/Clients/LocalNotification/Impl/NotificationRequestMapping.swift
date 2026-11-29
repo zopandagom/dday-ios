@@ -21,11 +21,14 @@ enum NotificationRequestMapping {
     }
   }
 
-  /// 그레고리력의 연·월·일·시·분. 시간대는 넣지 않아 기기 시간대로 해석된다.
-  /// 달력을 넣지 않으면 기기 달력이 불교력일 때 다음 울림 시각이 없어 울리지 않는다 (시뮬레이터 실행 값).
-  static func dateComponents(day: CalendarDay, time: TimeOfDay) -> DateComponents {
+  /// 그레고리력의 연·월·일·시·분. 시간대는 넣지 않는다 (시뮬레이터 실행 값으로 정했다):
+  /// - 기기 달력이 그레고리력이면 달력도 넣지 않는다. 울릴 때의 기기 시간대로 해석돼 시간대를 옮겨도 그곳의 그 시각에 울린다.
+  ///   (달력을 넣으면 그 달력의 시간대가 예약할 때 기기 시간대로 채워져 저장되고, 옮긴 뒤에도 예약할 때 시간대의 그 시각에 울린다.)
+  /// - 그 밖의 달력(불교력 등)이면 그레고리력을 넣는다. 넣지 않으면 기기 달력으로 해석해 다음 울림 시각이 없어 울리지 않는다.
+  ///   이때는 예약할 때 시간대에 고정되고, 앱을 열면(다시 예약) 맞춰진다.
+  static func dateComponents(day: CalendarDay, time: TimeOfDay, deviceCalendar: Calendar) -> DateComponents {
     DateComponents(
-      calendar: Calendar(identifier: .gregorian),
+      calendar: deviceCalendar.identifier == .gregorian ? nil : Calendar(identifier: .gregorian),
       year: day.year,
       month: day.month,
       day: day.day,
@@ -43,10 +46,10 @@ enum NotificationRequestMapping {
     return content
   }
 
-  /// 한 번 울리는 달력 트리거 요청.
-  static func request(for request: NotificationRequest) -> UNNotificationRequest {
+  /// 한 번 울리는 달력 트리거 요청. `deviceCalendar` 는 기기 달력(`Calendar.current`, 테스트는 주입).
+  static func request(for request: NotificationRequest, deviceCalendar: Calendar = .current) -> UNNotificationRequest {
     let trigger = UNCalendarNotificationTrigger(
-      dateMatching: self.dateComponents(day: request.day, time: request.time),
+      dateMatching: self.dateComponents(day: request.day, time: request.time, deviceCalendar: deviceCalendar),
       repeats: false
     )
     return UNNotificationRequest(identifier: request.id, content: self.content(for: request), trigger: trigger)

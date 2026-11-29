@@ -36,11 +36,15 @@ struct NotificationRequestMappingTests {
     #expect(!NotificationAuthorization.denied.allowsScheduling)
   }
 
-  @Test("트리거 날짜는 그레고리력 연·월·일·시·분이고 시간대가 없다")
+  @Test("기기 달력이 그레고리력이면 달력·시간대 없이 연·월·일·시·분 (울릴 때의 기기 시간대로 해석)")
   func dateComponents() throws {
     let request = try self.sample()
-    let components = NotificationRequestMapping.dateComponents(day: request.day, time: request.time)
-    #expect(components.calendar?.identifier == .gregorian)
+    let components = NotificationRequestMapping.dateComponents(
+      day: request.day,
+      time: request.time,
+      deviceCalendar: Calendar(identifier: .gregorian)
+    )
+    #expect(components.calendar == nil)
     #expect(components.timeZone == nil)
     #expect(components.year == 2027)
     #expect(components.month == 3)
@@ -50,10 +54,59 @@ struct NotificationRequestMappingTests {
     #expect(components.second == nil)
   }
 
+  @Test("기기 달력이 그레고리력이 아니면(불교력) 그레고리력을 넣는다 (예약할 때 시간대에 고정)")
+  func dateComponentsNonGregorianDevice() throws {
+    let request = try self.sample()
+    let components = NotificationRequestMapping.dateComponents(
+      day: request.day,
+      time: request.time,
+      deviceCalendar: Calendar(identifier: .buddhist)
+    )
+    #expect(components.calendar?.identifier == .gregorian)
+    #expect(components.timeZone == nil)
+    #expect(components.year == 2027)
+    #expect(components.hour == 9)
+  }
+
+  /// 시스템 동작(시뮬레이터 실행 값)을 남기는 테스트: 트리거에 넣은 달력의 시간대가 울릴 시각을 고정한다.
+  /// `nextTriggerDate()` 는 지금 시각 이후만 돌려주므로 날짜는 올해 + 10년 3월 7일로 잡는다 (미국 서머타임 시작 전이라
+  /// 서울과 뉴욕은 늘 14시간 차이).
+  @Test("시간대를 옮기면: 달력 없음은 그곳의 그 시각, 시간대가 든 달력을 넣으면 그 시간대의 그 시각")
+  func nextTriggerDateAfterTimeZoneChange() throws {
+    let year = Calendar(identifier: .gregorian).component(.year, from: Date()) + 10
+    let day = try #require(CalendarDay(year: year, month: 3, day: 7))
+    let time = try #require(TimeOfDay(hour: 9, minute: 5))
+    let floating = NotificationRequestMapping.dateComponents(
+      day: day,
+      time: time,
+      deviceCalendar: Calendar(identifier: .gregorian)
+    )
+    var seoulCalendar = Calendar(identifier: .gregorian)
+    seoulCalendar.timeZone = try #require(TimeZone(identifier: "Asia/Seoul"))
+    var pinned = floating
+    pinned.calendar = seoulCalendar
+    var newYorkCalendar = Calendar(identifier: .gregorian)
+    newYorkCalendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+    var localCalendar = Calendar(identifier: .gregorian)
+    localCalendar.timeZone = .current
+    let fields: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute]
+
+    // 달력 없는 트리거는 계산할 때의 기기 시간대(테스트 프로세스)로 해석된다.
+    let floatingDate = try #require(UNCalendarNotificationTrigger(dateMatching: floating, repeats: false)
+      .nextTriggerDate())
+    #expect(localCalendar.dateComponents(fields, from: floatingDate)
+      == DateComponents(year: year, month: 3, day: 7, hour: 9, minute: 5))
+    // 서울 시간대 달력을 넣은 트리거는 어디서든 서울 9:05 = 뉴욕 전날 19:05.
+    let pinnedDate = try #require(UNCalendarNotificationTrigger(dateMatching: pinned, repeats: false)
+      .nextTriggerDate())
+    #expect(newYorkCalendar.dateComponents(fields, from: pinnedDate)
+      == DateComponents(year: year, month: 3, day: 6, hour: 19, minute: 5))
+  }
+
   @Test("요청: 식별자·제목·본문·소리·userInfo 디데이 id, 한 번만 울리는 달력 트리거")
   func request() throws {
     let request = try self.sample()
-    let mapped = NotificationRequestMapping.request(for: request)
+    let mapped = NotificationRequestMapping.request(for: request, deviceCalendar: Calendar(identifier: .gregorian))
     #expect(mapped.identifier == request.id)
     #expect(mapped.content.title == "시험")
     #expect(mapped.content.body == "7일 남았어요")
@@ -67,6 +120,6 @@ struct NotificationRequestMappingTests {
     #expect(trigger.dateComponents.hour == 9)
     #expect(trigger.dateComponents.minute == 5)
     #expect(trigger.dateComponents.timeZone == nil)
-    #expect(trigger.dateComponents.calendar?.identifier == .gregorian)
+    #expect(trigger.dateComponents.calendar == nil)
   }
 }
