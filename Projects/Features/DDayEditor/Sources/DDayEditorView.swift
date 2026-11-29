@@ -4,7 +4,8 @@ import DesignSystem
 import PhotoInterface
 import SwiftUI
 
-/// 디데이 추가·수정 화면 (시트 내용 전체, 자기 NavigationStack 포함).
+/// 디데이 추가·수정 화면 (시트 내용 전체, 자기 NavigationStack 포함). 배경·행은 팔레트(`appScreenBackground`·`appRowBackground`),
+/// 글꼴은 화면 루트(App·Example)의 `appTheme()` 기본 글꼴(고운돋움)이다.
 /// 상태를 읽어 그리기만 하고, 사용자 동작은 Model 의 이벤트 메서드로 넘긴다.
 /// 사진 선택 버튼은 App(실제 PhotosPicker)·Example(Fake)이 `photoPickerButton` 으로 주입한다 (Feature 는 PhotosUI 를 쓰지 않는다).
 /// 자르기 화면은 시트 안 내비게이션 push 다 (선택기 시트가 내려가는 중에도 모달 표시가 겹치지 않게).
@@ -23,24 +24,28 @@ public struct DDayEditorView<PickerButton: View>: View {
   public var body: some View {
     NavigationStack {
       Form {
-        DDayEditorPhotoSection(model: self.model, photoPickerButton: self.photoPickerButton)
-        self.titleSection
-        // 폴더 목록이 없으면(홈 불러오기 전·실패) 섹션을 숨긴다. 추가는 미분류로, 수정은 원래 폴더 id 로 저장한다
-        // (`EditorFolderSelection.savedFolderID`).
-        if !self.model.folders.isEmpty {
-          self.folderSection
+        Group {
+          DDayEditorPhotoSection(model: self.model, photoPickerButton: self.photoPickerButton)
+          self.titleSection
+          // 폴더 목록이 없으면(홈 불러오기 전·실패) 섹션을 숨긴다. 추가는 미분류로, 수정은 원래 폴더 id 로 저장한다
+          // (`EditorFolderSelection.savedFolderID`).
+          if !self.model.folders.isEmpty {
+            self.folderSection
+          }
+          DDayEditorDateSection(model: self.model)
+          self.repeatSection
+          self.countingSection
+          DDayEditorReminderSection(model: self.model)
+          if self.model.reminderIsEnabled, self.model.showsMilestoneReminders {
+            DDayEditorMilestoneSection(model: self.model)
+          }
+          if self.model.isEditingExisting {
+            self.deleteSection
+          }
         }
-        DDayEditorDateSection(model: self.model)
-        self.repeatSection
-        self.countingSection
-        DDayEditorReminderSection(model: self.model)
-        if self.model.reminderIsEnabled, self.model.showsMilestoneReminders {
-          DDayEditorMilestoneSection(model: self.model)
-        }
-        if self.model.isEditingExisting {
-          self.deleteSection
-        }
+        .appRowBackground()
       }
+      .appScreenBackground()
       .disabled(self.model.isBusy)
       .navigationTitle(Text(self.model.isAddMode ? DDayEditorText.addTitle : DDayEditorText.editTitle))
       .navigationBarTitleDisplayMode(.inline)
@@ -122,6 +127,7 @@ public struct DDayEditorView<PickerButton: View>: View {
         self.model.cancelButtonTapped()
       } label: {
         Text(DDayEditorText.cancel)
+          .font(.display(.body))
       }
       .disabled(self.model.isBusy)
     }
@@ -134,6 +140,7 @@ public struct DDayEditorView<PickerButton: View>: View {
           self.model.saveButtonTapped()
         } label: {
           Text(DDayEditorText.save)
+            .font(.display(.body))
         }
         .disabled(!self.model.canSave)
       }

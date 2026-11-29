@@ -1,6 +1,7 @@
 import Core
 import DDayEditorFeature
 import DDayStoreTesting
+import DesignSystem
 import Foundation
 import Observation
 import PhotoTesting
@@ -11,14 +12,21 @@ import SwiftUI
 /// 결과 줄에 보이고, 그 사이 새로 연 시트는 닫지 않는다. 사진 선택 버튼은 Fake(`PhotoPickerButtonFake`)를 주입한다.
 /// 폴더 목록·추가 기본 폴더는 시나리오가 정하고(App 이 홈의 목록·칩을 넘기는 것과 같다), 결과 줄에 저장된 폴더를 보인다.
 /// 알림 권한 거부 여부도 시나리오가 정하고, [설정 열기] 는 설정 앱을 열지 않고 누른 횟수만 목록 위에 보인다.
+/// 목록 맨 위 "화면 모드" 로 라이트·다크를 고른다. 글꼴·팔레트는 App 과 같이 `AppAppearance.apply()`·`appTheme()` 로 둔다.
 @main
 struct DDayEditorFeatureExampleApp: App {
   @State private var state = ExampleState()
+  @State private var colorScheme = ExampleColorScheme.system
+
+  init() {
+    AppAppearance.apply()
+  }
 
   var body: some Scene {
     WindowGroup {
       NavigationStack {
         List {
+          ExampleColorSchemeSection(selection: self.$colorScheme)
           Section("마지막 결과") {
             Text(self.state.lastOutcome)
             Text("저장된 디데이 수: \(self.state.storedCount.map(String.init) ?? "-")")
@@ -44,7 +52,10 @@ struct DDayEditorFeatureExampleApp: App {
         }
       )) { session in
         DDayEditorView(model: session.model, photoPickerButton: PhotoPickerButtonFake.init)
+          .appTheme()
       }
+      .appTheme()
+      .preferredColorScheme(self.colorScheme.colorScheme)
     }
   }
 }
