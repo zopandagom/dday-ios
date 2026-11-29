@@ -1,7 +1,7 @@
 import LocalNotificationInterface
 import SwiftUI
 
-/// `ReminderModel.scheduledRequests` 목록 (울릴 날짜·시각, 제목, 본문). 제목·본문은 알림에 보일 그대로다.
+/// `ReminderModel.scheduledRequests` 목록 (울릴 날짜·시각, 제목, 본문, 썸네일 유무). 제목·본문은 알림에 보일 그대로다.
 struct ReminderRequestListView: View {
   let requests: [NotificationRequest]
 
@@ -19,6 +19,11 @@ struct ReminderRequestListView: View {
             .font(.headline)
           Text(request.body)
             .font(.subheadline)
+          if request.thumbnail != nil {
+            Label("썸네일 첨부", systemImage: "photo")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+          }
         }
         .padding(.vertical, 2)
       }

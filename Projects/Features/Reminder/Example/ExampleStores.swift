@@ -5,7 +5,7 @@ import LocalNotificationInterface
 import LocalNotificationTesting
 
 /// 매번 `failNextReplace` 를 다시 걸어 교체가 늘 `.scheduleFailed` 로 끝나는 알림 클라이언트 (예약 실패 시나리오).
-/// 나머지는 Fake 에 맡긴다. Fake 규칙대로 지우고 추가는 한 뒤 실패를 던진다.
+/// 나머지(권한·설정 열기·알림 탭 스트림)는 Fake 에 맡긴다. Fake 규칙대로 지우고 추가는 한 뒤 실패를 던진다.
 final class ReplaceFailingNotificationClient: LocalNotificationClient {
   private let base: LocalNotificationClientFake
 
@@ -21,13 +21,19 @@ final class ReplaceFailingNotificationClient: LocalNotificationClient {
     await self.base.requestAuthorization()
   }
 
-  func replacePending(_ requests: [NotificationRequest]) async throws(LocalNotificationError) {
+  func replacePending(
+    _ requests: [NotificationRequest]
+  ) async throws(LocalNotificationError) -> NotificationScheduleReport {
     self.base.failNextReplace()
-    try await self.base.replacePending(requests)
+    return try await self.base.replacePending(requests)
   }
 
   func openSettings() async -> Bool {
     await self.base.openSettings()
+  }
+
+  func openedDDayIDs() -> AsyncStream<UUID> {
+    self.base.openedDDayIDs()
   }
 }
 
