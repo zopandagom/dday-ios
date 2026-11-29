@@ -20,6 +20,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
   case notDeterminedThenDeny
   case provisional
   case scheduleFailed
+  case attachmentFailed
   case loadFailed
 
   var id: Self { self }
@@ -32,6 +33,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     case .notDeterminedThenDeny: "미결정 → 요청하면 거부"
     case .provisional: "임시 허용"
     case .scheduleFailed: "예약 실패 (교체 늘 실패)"
+    case .attachmentFailed: "첨부 실패 (썸네일 없이 예약)"
     case .loadFailed: "저장소 읽기 실패"
     }
   }
@@ -52,6 +54,10 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     case .scheduleFailed:
       let fake = LocalNotificationClientFake(status: .authorized)
       return ExampleSetup(store: store, notifications: ReplaceFailingNotificationClient(base: fake), fake: fake)
+    case .attachmentFailed:
+      let fake = LocalNotificationClientFake(status: .authorized)
+      fake.setAttachmentsFail(true)
+      return Self.setup(store, fake)
     case .loadFailed:
       let fake = LocalNotificationClientFake(status: .authorized)
       return ExampleSetup(store: LoadFailingStore(base: store), notifications: fake, fake: fake)
@@ -63,7 +69,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
   }
 }
 
-/// 직접 만든 샘플 디데이 (오늘 기준 상대 날짜, 개인 데이터 없음).
+/// 직접 만든 샘플 디데이 (오늘 기준 상대 날짜, 개인 데이터 없음). 1번(기말고사)·3번(우리 사귄 날)은 사진(썸네일)이 있다.
 enum ExampleDDays {
   static func id(_ number: Int) -> UUID {
     UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", number)) ?? UUID()
@@ -81,7 +87,13 @@ enum ExampleDDays {
     let studyStart = today.adding(days: 2) ?? today
     let cafeDay = today.adding(days: 3) ?? today
     return [
-      self.dDay(1, "기말고사", DDaySchedule(date: .solar(examDay), repeatRule: .none, countingStyle: .dDay), .default),
+      self.dDay(
+        1,
+        "기말고사",
+        DDaySchedule(date: .solar(examDay), repeatRule: .none, countingStyle: .dDay),
+        .default,
+        hasPhoto: true
+      ),
       self.dDay(
         2,
         "엄마 생신",
@@ -92,7 +104,8 @@ enum ExampleDDays {
         3,
         "우리 사귄 날",
         DDaySchedule(date: .solar(coupleStart), repeatRule: .none, countingStyle: .dPlus),
-        .default
+        .default,
+        hasPhoto: true
       ),
       self.dDay(
         4,
@@ -117,16 +130,22 @@ enum ExampleDDays {
     _ number: Int,
     _ title: String,
     _ schedule: DDaySchedule,
-    _ reminder: ReminderSettings
+    _ reminder: ReminderSettings,
+    hasPhoto: Bool = false
   ) -> DDay {
     let createdAt = Date(timeIntervalSince1970: TimeInterval(number * 60))
+    // 직접 만든 바이트 (Fake 는 디코딩하지 않는다).
+    let photo = hasPhoto
+      ? DDayPhoto(id: self.id(100 + number), thumbnail: Data([0xFF, 0xD8, UInt8(number), 0xFF, 0xD9]))
+      : nil
     return DDay(
       id: self.id(number),
       title: title,
       schedule: schedule,
       reminder: reminder,
       createdAt: createdAt,
-      updatedAt: createdAt
+      updatedAt: createdAt,
+      photo: photo
     )
   }
 }

@@ -144,6 +144,22 @@ struct ReminderRequestBuilderTests {
     #expect(self.requests([todayAtNine], now: ReminderSample.time(9, 0)).isEmpty)
   }
 
+  @Test("썸네일: 사진 있는 디데이의 요청은 모두 그 썸네일, 사진 없는 디데이는 nil")
+  func thumbnailFromPhoto() {
+    let photo = ReminderSample.photo(1)
+    let withPhoto = ReminderSample.dDay(1, on: ReminderSample.day(2027, 3, 8), photo: photo)
+    let withoutPhoto = ReminderSample.dDay(2, on: ReminderSample.day(2027, 3, 9))
+
+    let result = self.requests([withPhoto, withoutPhoto])
+    let photoRequests = result.filter { $0.dDayID == withPhoto.id }
+    let plainRequests = result.filter { $0.dDayID == withoutPhoto.id }
+
+    #expect(photoRequests.count == 3)
+    #expect(photoRequests.allSatisfy { $0.thumbnail == photo.thumbnail })
+    #expect(plainRequests.count == 3)
+    #expect(plainRequests.allSatisfy { $0.thumbnail == nil })
+  }
+
   @Test("가까운 순 최대 60개 (계획기 한도)")
   func limitsToSixty() {
     let dDays = (0 ..< 30).map { index in

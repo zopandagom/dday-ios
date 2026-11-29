@@ -43,6 +43,15 @@ import ReminderFeature
 ///   편집 화면에는 열 때 권한 거부 여부(`reminderModel.authorization == .denied`)를 넘기고, 열린 동안 권한이 바뀌면
 ///   (`onAuthorizationChanged`) 떠 있는 편집 모델에 다시 넘긴다. 편집 화면의 [설정 열기] 는
 ///   `reminderModel.notificationSettingsRequested()` 로 잇는다 (설정 화면은 Client 가 연다).
+/// - 알림 탭: App 루트가 `reminderModel.notificationOpensObserved()` 로 구독하고, 탭한 디데이 id 가
+///   `onNotificationOpened` 로 온다. 열기·보류·무시 판단은 Feature 의 순수 값 `ReminderOpenDecision` 이 하고(시트 → 무시,
+///   홈 불러오는 중 → 보류, 불러오기 실패 → 무시, 디데이 없음 → 떠 있는 상세 닫기, 같은 디데이 → 그대로, 다른 상세 → 바꾸기,
+///   상세 없음 → 열기), 여기서는 반환값대로 `detail`·`pendingOpenedDDayID` 를 바꾸기만 한다. 디데이는 홈이 불러온 목록에서
+///   찾는다(`homeModel.dDay(id:)`, 필터 무관·삭제 중 제외).
+///   보류는 하나뿐이라 새 탭이 덮고(무시된 탭도 앞 보류를 지운다), 홈 불러오기가 끝나면(`onLoadFinished`) 성공이면 다시 판단,
+///   실패면 버린다. 카드 탭은 상세가 떠 있으면 무시하지만 알림 탭은 다른 디데이 상세로 바꾼다: 새 세션 id 로 바꾸므로
+///   목적지 View 가 새로 만들어지고(App 의 `.id(session.id)`) 전환·set(nil) 없이 내용이 바뀐다 (`detailDismissed()` 는
+///   불리지 않는다). 바뀐 앞 상세에서 연 편집의 늦은 결과는 새 상세 모델이 id 로 걸러 화면에 닿지 않는다.
 @MainActor
 @Observable
 final class AppFlow {
@@ -102,6 +111,9 @@ final class AppFlow {
   @ObservationIgnored private let store: any DDayStoreClient
   @ObservationIgnored private let photoClient: any PhotoClient
   @ObservationIgnored private let today: @MainActor () -> CalendarDay
+  /// 홈이 불러오는 중에 온 알림 탭의 디데이 id (마지막 하나). 홈 불러오기가 끝나면 다시 판단하고 지운다.
+  /// 화면에 보이지 않는 값이라 관찰하지 않는다.
+  @ObservationIgnored private var pendingOpenedDDayID: UUID?
 
   init(
     store: any DDayStoreClient,
@@ -120,14 +132,16 @@ final class AppFlow {
       onAddTapped: { folderID in flowReference.flow?.openEditor(.add, defaultFolderID: folderID) },
       onDDaySelected: { flowReference.flow?.openDetail($0) },
       onFolderManagerTapped: { flowReference.flow?.openFolderManager() },
-      onDDayDeleted: { _ in flowReference.flow?.rescheduleReminders(requestAuthorizationIfNeeded: false) }
+      onDDayDeleted: { _ in flowReference.flow?.rescheduleReminders(requestAuthorizationIfNeeded: false) },
+      onLoadFinished: { flowReference.flow?.homeLoadFinished(succeeded: $0) }
     )
     self.reminderModel = ReminderModel(
       store: store,
       notifications: notifications,
       now: { Date() },
       timeZone: { .autoupdatingCurrent },
-      onAuthorizationChanged: { flowReference.flow?.notificationAuthorizationChanged($0) }
+      onAuthorizationChanged: { flowReference.flow?.notificationAuthorizationChanged($0) },
+      onNotificationOpened: { flowReference.flow?.notificationOpened($0) }
     )
     flowReference.flow = self
   }
@@ -163,9 +177,14 @@ final class AppFlow {
 
   // MARK: - Private
 
-  /// 카드 탭: 상세를 연다. 이미 떠 있으면(두 번 탭·push 중 탭) 무시한다.
+  /// 카드 탭: 상세를 연다. 이미 떠 있으면(두 번 탭·push 중 탭) 무시한다 (알림 탭은 바꾼다, `applyOpen`).
   private func openDetail(_ dDay: DDay) {
     guard self.detail == nil else { return }
+    self.presentDetail(dDay)
+  }
+
+  /// 그 디데이의 새 상세 세션을 연다 (떠 있으면 새 세션으로 바꾼다). 카드 탭·알림 탭이 부른다.
+  private func presentDetail(_ dDay: DDay) {
     let model = DDayDetailModel(
       dDay: dDay,
       folders: self.homeModel.folders,
@@ -318,6 +337,52 @@ extension AppFlow {
       self.detail = nil
     }
     self.rescheduleReminders(requestAuthorizationIfNeeded: false)
+  }
+}
+
+extension AppFlow {
+  /// 알림 탭 (`reminderModel` 의 `onNotificationOpened`).
+  private func notificationOpened(_ id: UUID) {
+    self.applyOpen(id)
+  }
+
+  /// 알림 탭한 디데이를 `ReminderOpenDecision` 의 판단대로 보인다. 새 탭은 앞 보류를 덮는다 (무시된 탭도 지운다).
+  private func applyOpen(_ id: UUID) {
+    self.pendingOpenedDDayID = nil
+    let decision = ReminderOpenDecision.decide(
+      isSheetPresented: self.editor != nil || self.folderManager != nil,
+      home: self.homeState,
+      dDay: self.homeModel.dDay(id: id),
+      presentedDetailDDayID: self.detail?.model.dDay.id
+    )
+    switch decision {
+    case .ignore, .keep:
+      break
+    case .hold:
+      self.pendingOpenedDDayID = id
+    case .closeDetail:
+      self.detail = nil
+    case let .replaceDetail(dDay), let .pushDetail(dDay):
+      self.presentDetail(dDay)
+    }
+  }
+
+  /// 홈 불러오기가 끝남 (`homeModel` 의 `onLoadFinished`): 보류한 알림 탭이 있으면 성공일 때 다시 판단하고, 실패면 버린다.
+  private func homeLoadFinished(succeeded: Bool) {
+    guard let id = self.pendingOpenedDDayID else { return }
+    self.pendingOpenedDDayID = nil
+    if succeeded {
+      self.applyOpen(id)
+    }
+  }
+
+  /// 판단에 넘길 홈 불러오기 상태.
+  private var homeState: ReminderOpenDecision.HomeState {
+    switch self.homeModel.content {
+    case .loading: .loading
+    case .loadFailed: .loadFailed
+    case .loaded: .loaded
+    }
   }
 }
 

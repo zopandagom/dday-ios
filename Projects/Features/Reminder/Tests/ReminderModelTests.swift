@@ -195,6 +195,37 @@ struct ReminderModelTests {
     #expect(fake.pending == ReminderSample.examRequests)
   }
 
+  @Test("첨부 실패: 썸네일 있는 요청 수만 attachmentFailures, 요청은 그대로 들어간다")
+  func attachmentFailuresCounted() async {
+    let withPhoto = ReminderSample.dDay(1, on: ReminderSample.day(2027, 3, 8), photo: ReminderSample.photo(1))
+    let withoutPhoto = ReminderSample.dDay(2, on: ReminderSample.day(2027, 3, 9))
+    let fake = LocalNotificationClientFake()
+    fake.setAttachmentsFail(true)
+    let model = self.harness.makeModel(
+      store: DDayStoreClientFake(dDays: [withPhoto, withoutPhoto]),
+      notifications: fake
+    )
+
+    await model.appLaunched()
+
+    #expect(model.lastOutcome == .scheduled(count: 6, attachmentFailures: 3))
+    #expect(fake.pending.count == 6)
+    #expect(fake.pending.count(where: { $0.thumbnail != nil }) == 3)
+    #expect(model.scheduledRequests == fake.pending)
+  }
+
+  @Test("첨부 성공: 썸네일 있는 디데이도 attachmentFailures 0")
+  func attachmentSucceeds() async {
+    let withPhoto = ReminderSample.dDay(1, on: ReminderSample.day(2027, 3, 8), photo: ReminderSample.photo(1))
+    let fake = LocalNotificationClientFake()
+    let model = self.harness.makeModel(store: DDayStoreClientFake(dDays: [withPhoto]), notifications: fake)
+
+    await model.appLaunched()
+
+    #expect(model.lastOutcome == .scheduled(count: 3, attachmentFailures: 0))
+    #expect(fake.pending.allSatisfy { $0.thumbnail == ReminderSample.photo(1).thumbnail })
+  }
+
   @Test("주입한 지금·시간대: 오늘 9:00 알림은 8:59 면 포함, 9:00 이면 제외")
   func usesInjectedNowAndTimeZone() async {
     let today = ReminderSample.dDay(2, on: ReminderSample.today, reminder: ReminderSample.reminder([0]))

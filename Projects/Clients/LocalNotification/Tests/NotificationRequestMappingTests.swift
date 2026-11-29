@@ -122,4 +122,61 @@ struct NotificationRequestMappingTests {
     #expect(trigger.dateComponents.timeZone == nil)
     #expect(trigger.dateComponents.calendar == nil)
   }
+
+  @Test("userInfo 디데이 id: 올바른 uuidString 이면 id")
+  func dDayIDFromUserInfo() throws {
+    #expect(NotificationRequestMapping.dDayID(from: ["dDayID": self.dDayID.uuidString]) == self.dDayID)
+    let mapped = try NotificationRequestMapping.content(for: self.sample())
+    #expect(NotificationRequestMapping.dDayID(from: mapped.userInfo) == self.dDayID)
+  }
+
+  @Test("userInfo 디데이 id: 키 없음·문자열 아님·UUID 아닌 문자열은 nil")
+  func dDayIDFromInvalidUserInfo() {
+    #expect(NotificationRequestMapping.dDayID(from: [:]) == nil)
+    #expect(NotificationRequestMapping.dDayID(from: ["other": self.dDayID.uuidString]) == nil)
+    #expect(NotificationRequestMapping.dDayID(from: ["dDayID": 10]) == nil)
+    #expect(NotificationRequestMapping.dDayID(from: ["dDayID": "not-a-uuid"]) == nil)
+    #expect(NotificationRequestMapping.dDayID(from: ["dDayID": self.dDayID]) == nil)
+  }
+
+  @Test("첨부가 있으면 그 하나만 붙고 userInfo 는 그대로")
+  func requestWithAttachment() throws {
+    let directory = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try NotificationAttachmentFiles(directory: directory).write(Data([0xFF, 0xD8, 0xFF]))
+    let attachment = try UNNotificationAttachment(identifier: NotificationRequestMapping.attachmentIdentifier, url: url)
+    let request = try self.sample()
+    let mapped = NotificationRequestMapping.request(
+      for: request,
+      attachment: attachment,
+      deviceCalendar: Calendar(identifier: .gregorian)
+    )
+    #expect(mapped.content.attachments.count == 1)
+    #expect(mapped.content.attachments.first?.identifier == "thumbnail")
+    #expect(mapped.content.userInfo as? [String: String] == ["dDayID": self.dDayID.uuidString])
+    #expect(mapped.identifier == request.id)
+  }
+
+  @Test("첨부가 없으면 첨부가 비어 있다 (썸네일이 있어도 매핑은 첨부를 만들지 않는다)")
+  func requestWithoutAttachment() throws {
+    let base = try self.sample()
+    let request = NotificationRequest(
+      id: base.id,
+      dDayID: base.dDayID,
+      title: base.title,
+      body: base.body,
+      day: base.day,
+      time: base.time,
+      thumbnail: Data([0xFF, 0xD8])
+    )
+    let mapped = NotificationRequestMapping.request(for: request, deviceCalendar: Calendar(identifier: .gregorian))
+    #expect(mapped.content.attachments.isEmpty)
+    #expect(mapped.content.userInfo as? [String: String] == ["dDayID": self.dDayID.uuidString])
+  }
+
+  @Test("앱이 떠 있을 때 보이는 방식: 배너·목록·소리")
+  func presentationOptions() {
+    #expect(NotificationRequestMapping.presentationOptions == [.banner, .list, .sound])
+  }
 }

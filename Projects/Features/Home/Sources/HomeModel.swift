@@ -30,6 +30,9 @@ public enum HomeFilter: Hashable, Sendable {
 /// - 폴더 관리 결과: [폴더 관리](칩·툴바)는 목록이 있을 때만 App 에 알리고(`onFolderManagerTapped`), App 이 관리 화면에
 ///   `folders`·`folderDDayCounts` 를 넘긴다. 바뀐 폴더 목록은 `foldersChanged(_:)`, 함께 지운 디데이는 `dDayDeleted(id:)` 로
 ///   다시 읽지 않고 반영한다 (고른 칩 폴더가 지워지면 전체로).
+/// - 알림 탭(App): `dDay(id:)` 로 불러온 목록에서 디데이를 찾고(필터 무관, 삭제 중·불러오기 전·실패면 nil),
+///   `onLoadFinished` 로 불러오기가 끝날 때마다(성공 true·실패 false) 알린다. App 은 불러오는 중에 온 탭을 보류했다가
+///   이 콜백에서 다시 판단한다. 콜백은 `content`·`folders` 와 불러오는 중에 온 편집 결과까지 반영한 뒤에 부른다.
 @MainActor
 @Observable
 public final class HomeModel {
@@ -70,6 +73,8 @@ public final class HomeModel {
   @ObservationIgnored private let onFolderManagerTapped: @MainActor () -> Void
   /// 스와이프 삭제 성공(`.notFound` 포함). App 이 알림을 다시 예약한다.
   @ObservationIgnored private let onDDayDeleted: @MainActor (UUID) -> Void
+  /// `load()` 가 한 번 끝날 때마다 한 번 (성공 true, 실패 false). App 이 보류한 알림 탭을 다시 판단한다.
+  @ObservationIgnored private let onLoadFinished: @MainActor (_ succeeded: Bool) -> Void
 
   public init(
     store: any DDayStoreClient,
@@ -77,7 +82,8 @@ public final class HomeModel {
     onAddTapped: @escaping @MainActor (_ folderID: UUID?) -> Void,
     onDDaySelected: @escaping @MainActor (DDay) -> Void,
     onFolderManagerTapped: @escaping @MainActor () -> Void = {},
-    onDDayDeleted: @escaping @MainActor (UUID) -> Void = { _ in }
+    onDDayDeleted: @escaping @MainActor (UUID) -> Void = { _ in },
+    onLoadFinished: @escaping @MainActor (_ succeeded: Bool) -> Void = { _ in }
   ) {
     self.store = store
     self.today = today
@@ -85,6 +91,14 @@ public final class HomeModel {
     self.onDDaySelected = onDDaySelected
     self.onFolderManagerTapped = onFolderManagerTapped
     self.onDDayDeleted = onDDayDeleted
+    self.onLoadFinished = onLoadFinished
+  }
+
+  /// 불러온 목록에서 그 id 의 디데이 (칩 필터와 무관). 목록이 없거나(불러오는 중·실패), 없는 id 거나, 삭제 중이면 nil.
+  /// App 이 알림 탭으로 받은 id 를 찾을 때 쓴다.
+  public func dDay(id: UUID) -> DDay? {
+    guard case .loaded = self.content, !self.deletingIDs.contains(id) else { return nil }
+    return self.dDays.first { $0.id == id }
   }
 
   /// 폴더 id → 안의 디데이 수. 삭제 중이 아닌 디데이 중 지금 `folders` 에 있는 폴더를 가리키는 것만 센다
@@ -240,12 +254,10 @@ public final class HomeModel {
 
   // MARK: - Private
 
+  /// 끝날 때(성공·실패) 상태를 다 정한 뒤 `onLoadFinished` 를 한 번 부른다.
   private func load() async {
     self.isLoading = true
-    defer {
-      self.isLoading = false
-      self.pendingEdits = []
-    }
+    let succeeded: Bool
     do {
       // 순서 고정: 디데이 먼저. 디데이 읽기가 실패하면 폴더는 읽지 않는다.
       var dDays = try await self.store.fetchAll()
@@ -260,10 +272,16 @@ public final class HomeModel {
       self.dDays = dDays
       self.currentDay = self.today()
       self.rebuild()
+      succeeded = true
     } catch {
       // folders·dDays 는 건드리지 않는다 (`.loaded` 뒤에는 다시 불러오지 않으므로 처음이면 비어 있다).
       self.content = .loadFailed
+      succeeded = false
     }
+    self.isLoading = false
+    self.pendingEdits = []
+    // 콜백 안에서 `content`·`dDay(id:)`·`folders` 가 새 값이도록 마지막에 부른다.
+    self.onLoadFinished(succeeded)
   }
 
   private func retryLoad() async {

@@ -7,6 +7,16 @@ import UserNotifications
 enum NotificationRequestMapping {
   /// userInfo 에 디데이 id(`uuidString`)를 넣는 키.
   static let dDayIDKey = "dDayID"
+  /// 썸네일 첨부의 식별자 (요청마다 첨부는 하나).
+  static let attachmentIdentifier = "thumbnail"
+  /// 앱이 떠 있을 때 온 알림을 어떻게 보일지 (`willPresent` 가 돌려주는 값): 배너·알림 센터 목록·소리.
+  static let presentationOptions: UNNotificationPresentationOptions = [.banner, .list, .sound]
+
+  /// 알림 userInfo 의 디데이 id. 키 없음·문자열 아님·UUID 아님이면 nil (그 탭은 무시한다).
+  static func dDayID(from userInfo: [AnyHashable: Any]) -> UUID? {
+    guard let string = userInfo[self.dDayIDKey] as? String else { return nil }
+    return UUID(uuidString: string)
+  }
 
   /// `ephemeral` 은 App Clip 전용이라 오지 않지만 오면 허용으로 본다. 모르는 값도 허용으로 보고 예약을 시도한다
   /// (허용되지 않았으면 add 가 실패해 `.scheduleFailed` 로그만 남는다. 프롬프트·거부 안내를 잘못 띄우지 않는다).
@@ -37,21 +47,37 @@ enum NotificationRequestMapping {
     )
   }
 
-  static func content(for request: NotificationRequest) -> UNMutableNotificationContent {
+  /// `attachment` 가 있으면 그 하나만 붙인다 (없으면 첨부 없음).
+  static func content(
+    for request: NotificationRequest,
+    attachment: UNNotificationAttachment? = nil
+  ) -> UNMutableNotificationContent {
     let content = UNMutableNotificationContent()
     content.title = request.title
     content.body = request.body
     content.sound = .default
     content.userInfo = [self.dDayIDKey: request.dDayID.uuidString]
+    if let attachment {
+      content.attachments = [attachment]
+    }
     return content
   }
 
-  /// 한 번 울리는 달력 트리거 요청. `deviceCalendar` 는 기기 달력(`Calendar.current`, 테스트는 주입).
-  static func request(for request: NotificationRequest, deviceCalendar: Calendar = .current) -> UNNotificationRequest {
+  /// 한 번 울리는 달력 트리거 요청. `attachment` 는 썸네일 첨부(없으면 nil). `deviceCalendar` 는 기기 달력
+  /// (`Calendar.current`, 테스트는 주입).
+  static func request(
+    for request: NotificationRequest,
+    attachment: UNNotificationAttachment? = nil,
+    deviceCalendar: Calendar = .current
+  ) -> UNNotificationRequest {
     let trigger = UNCalendarNotificationTrigger(
       dateMatching: self.dateComponents(day: request.day, time: request.time, deviceCalendar: deviceCalendar),
       repeats: false
     )
-    return UNNotificationRequest(identifier: request.id, content: self.content(for: request), trigger: trigger)
+    return UNNotificationRequest(
+      identifier: request.id,
+      content: self.content(for: request, attachment: attachment),
+      trigger: trigger
+    )
   }
 }
