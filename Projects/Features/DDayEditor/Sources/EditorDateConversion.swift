@@ -20,10 +20,9 @@ enum EditorDateConversion {
     return self.calendar(timeZone).date(from: components) ?? Date(timeIntervalSinceReferenceDate: 0)
   }
 
-  /// 그 시간대의 시·분.
+  /// 그 시간대의 시·분 (Core `TimeOfDay(_:in:)`, 알림 계획의 "지금"과 같은 변환).
   static func timeOfDay(from date: Date, in timeZone: TimeZone) -> TimeOfDay {
-    let components = self.calendar(timeZone).dateComponents([.hour, .minute], from: date)
-    return TimeOfDay(hour: components.hour ?? 0, minute: components.minute ?? 0) ?? .defaultReminderTime
+    TimeOfDay(date, in: timeZone)
   }
 
   private static func calendar(_ timeZone: TimeZone) -> Calendar {

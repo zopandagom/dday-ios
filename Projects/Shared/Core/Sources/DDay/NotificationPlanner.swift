@@ -12,7 +12,7 @@ public struct TimeOfDay: Hashable, Comparable, Sendable, CustomStringConvertible
     self.minute = minute
   }
 
-  /// `date` 가 `timeZone`(그레고리력)에서 몇 시 몇 분인지로 만든다 (초는 버린다). 앱이 "지금"을 구할 때 쓴다.
+  /// `date` 가 `timeZone`(그레고리력)에서 몇 시 몇 분인지로 만든다 (초는 버린다). 알림 계획의 "지금"과 편집 화면 시각 선택기가 쓴다.
   public init(_ date: Date, in timeZone: TimeZone) {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = timeZone
