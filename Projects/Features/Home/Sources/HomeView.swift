@@ -6,7 +6,8 @@ import SwiftUI
 
 /// 홈 목록. 상태를 읽어 그리기만 하고, 사용자 동작·앱 상태 변화는 Model 의 이벤트 메서드로 넘긴다.
 /// 목록이 있고 폴더가 하나라도 있으면 위에 칩 줄(전체·폴더들·미분류·폴더 관리)을 둔다 (필터 결과가 비어도 남는다).
-/// 폴더 관리는 목록이 있을 때 툴바 왼쪽 폴더 버튼으로도 연다 (폴더가 0개여도).
+/// 폴더 관리는 목록이 있을 때 툴바 왼쪽 폴더 버튼으로도 연다 (폴더가 0개여도). 앱 정보는 툴바 왼쪽 정보 버튼으로 늘 연다.
+/// 배경·행·글꼴은 DesignSystem 팔레트·글꼴이다 (화면 배경 `appScreenBackground`, 카드 행 `appRowBackground`).
 /// NavigationStack 과 상세(`DDayDetailView`) `navigationDestination` 은 App·Example 이 붙인다.
 public struct HomeView: View {
   let model: HomeModel
@@ -25,6 +26,14 @@ public struct HomeView: View {
     self.content
       .navigationTitle(Text(HomeText.title))
       .toolbar {
+        ToolbarItem(placement: .topBarLeading) {
+          Button {
+            self.model.infoButtonTapped()
+          } label: {
+            Image(systemName: "info.circle")
+          }
+          .accessibilityLabel(Text(HomeText.info))
+        }
         // 폴더 관리는 목록이 있을 때만 (칩 줄과 같은 조건의 일부).
         if case .loaded = self.model.content {
           ToolbarItem(placement: .topBarLeading) {
@@ -99,24 +108,25 @@ public struct HomeView: View {
         }
         Section {
           if items.isEmpty {
-            self.placeholder
+            HomePlaceholderView(model: self.model)
               .frame(maxWidth: .infinity, minHeight: proxy.size.height * 0.7)
               .listRowBackground(Color.clear)
           } else {
             ForEach(items) { item in
               self.row(item)
+                .appRowBackground()
             }
           }
         }
       }
       .listSectionSpacing(.compact)
-      // 목록이 아닌 상태는 지금처럼 기본 배경 위에 안내를 그린다 (목록 배경을 숨긴다).
-      .scrollContentBackground(items.isEmpty ? .hidden : .automatic)
+      // 목록이 아닌 상태도 같은 화면 배경 위에 안내를 그린다 (안내 행 배경은 투명).
+      .appScreenBackground()
       .safeAreaInset(edge: .top, spacing: 0) {
         if self.isChipBarVisible, !Self.chipBarScrollsWithList {
           self.chipBar(horizontalPadding: 16)
             // 배경은 칩 줄 영역에만 둔다. 기본값(안전 영역까지 늘림)이면 bar 재질이 위의 큰 제목까지 덮어 흐리게 보인다.
-            .background(.bar, ignoresSafeAreaEdges: [])
+            .background(AppColor.background, ignoresSafeAreaEdges: [])
         }
       }
       .animation(.default, value: items.map(\.id))
@@ -165,69 +175,6 @@ public struct HomeView: View {
       return items
     }
     return []
-  }
-
-  /// 목록이 아닌 상태의 안내. 목록이 있으면 아무것도 그리지 않는다.
-  @ViewBuilder
-  private var placeholder: some View {
-    switch self.model.content {
-    case .loading:
-      ProgressView {
-        Text(HomeText.loading)
-      }
-    case .loadFailed:
-      ContentUnavailableView {
-        Label {
-          Text(HomeText.loadFailedTitle)
-        } icon: {
-          Image(systemName: "exclamationmark.triangle")
-        }
-      } description: {
-        Text(HomeText.loadFailedMessage)
-      } actions: {
-        Button(HomeText.retry) {
-          Task { await self.model.retryButtonTapped() }
-        }
-        .buttonStyle(.borderedProminent)
-      }
-    case let .loaded(items) where items.isEmpty && self.model.hasDDays:
-      // 디데이는 있는데 지금 필터에 맞는 것이 없다. 툴바 [+] 가 있어 버튼은 두지 않는다.
-      // 미분류는 폴더가 아니므로 제목·설명을 따로 둔다.
-      ContentUnavailableView {
-        Label {
-          if self.model.filter == .unfiled {
-            Text(HomeText.filterEmptyUnfiledTitle)
-          } else {
-            Text(HomeText.filterEmptyFolderTitle)
-          }
-        } icon: {
-          Image(systemName: "tray")
-        }
-      } description: {
-        if self.model.filter == .unfiled {
-          Text(HomeText.filterEmptyUnfiledMessage)
-        } else {
-          Text(HomeText.filterEmptyFolderMessage)
-        }
-      }
-    case let .loaded(items) where items.isEmpty:
-      ContentUnavailableView {
-        Label {
-          Text(HomeText.emptyTitle)
-        } icon: {
-          Image(systemName: "calendar.badge.plus")
-        }
-      } description: {
-        Text(HomeText.emptyMessage)
-      } actions: {
-        Button(HomeText.add) {
-          self.model.addButtonTapped()
-        }
-        .buttonStyle(.borderedProminent)
-      }
-    case .loaded:
-      EmptyView()
-    }
   }
 
   /// 칩 줄은 목록이 있고 폴더가 하나라도 있을 때 둔다 (필터 결과가 비어도 남는다).

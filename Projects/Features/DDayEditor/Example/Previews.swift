@@ -1,4 +1,5 @@
 import DDayEditorFeature
+import DesignSystem
 import PhotoTesting
 import SwiftUI
 
@@ -45,4 +46,27 @@ import SwiftUI
 #Preview("지원 안 되는 날짜") {
   @Previewable @State var model = ExampleScenario.unsupportedDate.makePreviewModel()
   DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
+}
+
+// MARK: - 라이트·다크 (App 과 같은 `appTheme()`)
+
+#Preview("테마: 수정 라이트") {
+  @Previewable @State var model = ExampleScenario.editWithFolder.makePreviewModel()
+  DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
+    .appTheme()
+    .preferredColorScheme(.light)
+}
+
+#Preview("테마: 수정 다크") {
+  @Previewable @State var model = ExampleScenario.editWithFolder.makePreviewModel()
+  DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
+    .appTheme()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("테마: 알림 거부 안내 다크") {
+  @Previewable @State var model = ExampleScenario.notificationDenied.makePreviewModel()
+  DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
+    .appTheme()
+    .preferredColorScheme(.dark)
 }

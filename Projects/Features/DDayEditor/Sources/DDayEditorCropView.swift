@@ -1,4 +1,5 @@
 import Core
+import DesignSystem
 import PhotoInterface
 import SwiftUI
 
@@ -28,16 +29,19 @@ struct DDayEditorCropView: View {
         self.cropFrame(image: image, geometry: geometry)
       }
       Text(DDayEditorText.cropHint)
-        .font(.footnote)
+        .font(.readable(.footnote))
         .foregroundStyle(.secondary)
       if self.model.photoNotice == .renderFailed {
         Text(DDayEditorText.cropRenderFailed)
-          .font(.footnote)
+          .font(.readable(.footnote))
           .foregroundStyle(.red)
       }
       Spacer(minLength: 0)
     }
     .padding()
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(AppColor.background)
+    .containerBackground(AppColor.background, for: .navigation)
     .navigationTitle(Text(DDayEditorText.cropTitle))
     .navigationBarTitleDisplayMode(.inline)
     // 뒤로 가기(스와이프 포함)를 막고 [취소] 로만 돌아간다.
@@ -54,6 +58,7 @@ struct DDayEditorCropView: View {
         self.model.cropCancelled()
       } label: {
         Text(DDayEditorText.cancel)
+          .font(.display(.body))
       }
       .disabled(self.model.isRendering)
     }
@@ -67,6 +72,7 @@ struct DDayEditorCropView: View {
           self.model.cropConfirmed(geometry.crop(zoom: self.committed.zoom, center: self.committed.center))
         } label: {
           Text(DDayEditorText.cropDone)
+            .font(.display(.body))
         }
         // 끌기·확대 중에는 막는다: [완료] 는 확정된 zoom·center 로 만들므로, 진행 중이면 보이는 영역과 달라진다.
         .disabled(self.live != CropGesture())

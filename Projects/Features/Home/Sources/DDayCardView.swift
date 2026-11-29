@@ -1,7 +1,8 @@
 import Core
+import DesignSystem
 import SwiftUI
 
-/// 디데이 카드 하나 (3:2): 배경(사진 썸네일, 사진이 없으면 폴더 색 기본 배경) 위에 제목, 날짜, 카운트.
+/// 디데이 카드 하나 (3:2): 배경(사진 썸네일, 사진이 없으면 폴더 색 기본 배경) 위에 제목·카운트(주아), 날짜(고운돋움).
 public struct DDayCardView: View {
   let item: HomeItem
   @Environment(\.locale) private var locale
@@ -41,16 +42,18 @@ public struct DDayCardView: View {
       VStack(alignment: .leading, spacing: 4) {
         // 사용자 입력 그대로 (문구 키로 쓰지 않는다)
         Text(verbatim: self.item.dDay.title)
-          .font(.headline)
+          .font(.display(.headline))
           .lineLimit(2)
         Text(verbatim: HomeText.dateText(self.item.status.date, locale: self.locale))
-          .font(.subheadline)
+          .font(.readable(.subheadline))
           .opacity(0.85)
       }
       Spacer(minLength: 8)
       Text(HomeText.count(self.item.status.label))
-        .font(.title2.bold())
-        .monospacedDigit()
+        .font(.display(.title))
+        // 큰 글자 설정에서도 카운트는 한 줄로 두고("D-" / "DAY" 로 끊기지 않게), 자리가 모자라면 줄인다.
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
     }
     .foregroundStyle(.white)
     .padding(16)

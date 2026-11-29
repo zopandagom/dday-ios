@@ -1,3 +1,4 @@
+import DesignSystem
 import PhotoInterface
 import SwiftUI
 
@@ -22,9 +23,11 @@ struct DDayEditorPhotoSection<PickerButton: View>: View {
           } label: {
             Text(DDayEditorText.cancel)
           }
+          .appTextButton()
         }
       } else {
         self.photoPickerButton(self.configuration)
+          .appTextButton()
           .disabled(!self.model.canPickPhoto)
       }
 

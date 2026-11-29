@@ -29,7 +29,7 @@ public enum ReminderOpenDecision: Equatable, Sendable {
   case pushDetail(DDay)
 
   /// - Parameters:
-  ///   - isSheetPresented: 편집 시트 또는 폴더 관리 시트(폼 포함)가 떠 있음.
+  ///   - isSheetPresented: 편집 시트, 폴더 관리 시트(폼 포함) 또는 앱 정보 시트가 떠 있음.
   ///   - home: 홈 불러오기 상태.
   ///   - dDay: 홈 목록에서 찾은 디데이 (필터 무관·삭제 중 제외. 불러오기 전·실패면 nil).
   ///   - presentedDetailDDayID: 떠 있는 상세가 보는 디데이 id (없으면 nil).

@@ -1,4 +1,5 @@
 import Core
+import DesignSystem
 import SwiftUI
 
 /// 편집 화면의 알림 섹션: 켜기, 고정 알림 날짜 4개, 시각. `showsNotificationDeniedNotice` 면 footer 에 안내와 [설정 열기].
@@ -46,6 +47,7 @@ struct DDayEditorReminderSection: View {
           } label: {
             Text(DDayEditorText.openNotificationSettings)
           }
+          .appTextButton()
         }
       }
     }

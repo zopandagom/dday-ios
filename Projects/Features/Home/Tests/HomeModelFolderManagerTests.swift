@@ -94,3 +94,25 @@ extension HomeModelTests {
     await task?.value
   }
 }
+
+// MARK: - [앱 정보]
+
+extension HomeModelTests {
+  @Test("[앱 정보] 는 불러오는 중·실패·목록 모두에서 콜백 (저장소와 무관)")
+  func infoButtonInEveryState() async throws {
+    let store = ControlledDDayStore(folders: HomeSample.folders)
+    let model = self.makeModel(store: store)
+
+    model.infoButtonTapped()
+    #expect(model.content == .loading)
+
+    try await self.load(model, store, with: .failure(.loadFailed))
+    model.infoButtonTapped()
+    #expect(model.content == .loadFailed)
+
+    let (loaded, _) = try await self.loadedFolderModel()
+    loaded.infoButtonTapped()
+
+    #expect(self.recorder.infoTapCount == 3)
+  }
+}

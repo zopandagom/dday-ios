@@ -1,6 +1,7 @@
 import Core
 import DDayStoreInterface
 import DDayStoreTesting
+import DesignSystem
 import FolderManagerFeature
 import SwiftUI
 
@@ -65,4 +66,30 @@ private func previewForm(_ mode: FolderFormMode, name: String? = nil) -> FolderF
   NavigationStack {
     FolderFormView(model: previewForm(.edit(ExampleFolders.custom[0]), name: String(repeating: "가", count: 21)))
   }
+}
+
+// MARK: - 라이트·다크 (App 과 같은 `appTheme()`)
+
+#Preview("테마: 관리 라이트") {
+  NavigationStack {
+    FolderManagerView(model: previewManager(.customFolders))
+  }
+  .appTheme()
+  .preferredColorScheme(.light)
+}
+
+#Preview("테마: 관리 다크") {
+  NavigationStack {
+    FolderManagerView(model: previewManager(.customFolders))
+  }
+  .appTheme()
+  .preferredColorScheme(.dark)
+}
+
+#Preview("테마: 폼 수정 다크") {
+  NavigationStack {
+    FolderFormView(model: previewForm(.edit(ExampleFolders.defaults[0])))
+  }
+  .appTheme()
+  .preferredColorScheme(.dark)
 }

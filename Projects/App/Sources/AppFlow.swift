@@ -43,6 +43,8 @@ import ReminderFeature
 ///   편집 화면에는 열 때 권한 거부 여부(`reminderModel.authorization == .denied`)를 넘기고, 열린 동안 권한이 바뀌면
 ///   (`onAuthorizationChanged`) 떠 있는 편집 모델에 다시 넘긴다. 편집 화면의 [설정 열기] 는
 ///   `reminderModel.notificationSettingsRequested()` 로 잇는다 (설정 화면은 Client 가 연다).
+/// - 앱 정보: 홈의 [앱 정보]가 앱 정보 시트(`AppInfoView`)를 연다(`infoPresentationChanged`). 편집·폴더 관리 시트와 동시에
+///   뜨지 않고(서로 열지 않는다), 떠 있는 동안 온 알림 탭은 다른 시트와 같이 무시한다.
 /// - 알림 탭: App 루트가 `reminderModel.notificationOpensObserved()` 로 구독하고, 탭한 디데이 id 가
 ///   `onNotificationOpened` 로 온다. 열기·보류·무시 판단은 Feature 의 순수 값 `ReminderOpenDecision` 이 하고(시트 → 무시,
 ///   홈 불러오는 중 → 보류, 불러오기 실패 → 무시, 디데이 없음 → 떠 있는 상세 닫기, 같은 디데이 → 그대로, 다른 상세 → 바꾸기,
@@ -102,6 +104,8 @@ final class AppFlow {
   private(set) var editor: EditorSession?
   private(set) var folderManager: FolderManagerSession?
   private(set) var folderForm: FolderFormSession?
+  /// 앱 정보 시트가 떠 있음.
+  private(set) var isInfoPresented = false
 
   @ObservationIgnored private var presentation = DDayEditorPresentation()
   @ObservationIgnored private var folderPresentation = FolderManagerPresentation()
@@ -132,6 +136,7 @@ final class AppFlow {
       onAddTapped: { folderID in flowReference.flow?.openEditor(.add, defaultFolderID: folderID) },
       onDDaySelected: { flowReference.flow?.openDetail($0) },
       onFolderManagerTapped: { flowReference.flow?.openFolderManager() },
+      onInfoTapped: { flowReference.flow?.infoPresentationChanged(true) },
       onDDayDeleted: { _ in flowReference.flow?.rescheduleReminders(requestAuthorizationIfNeeded: false) },
       onLoadFinished: { flowReference.flow?.homeLoadFinished(succeeded: $0) }
     )
@@ -169,6 +174,12 @@ final class AppFlow {
     self.folderForm = nil
   }
 
+  /// 앱 정보 시트: 홈의 [앱 정보](true. 편집·관리 시트가 떠 있으면 무시)와 시트 바인딩의 set(false)(닫기·끌어내림).
+  func infoPresentationChanged(_ isPresented: Bool) {
+    guard !isPresented || (self.editor == nil && self.folderManager == nil) else { return }
+    self.isInfoPresented = isPresented
+  }
+
   /// 상세 바인딩의 set(nil): 뒤로 가기·가장자리 스와이프로 닫힘. 이미 nil 이면(프로그램으로 닫은 뒤 다시 불림) 아무것도 하지 않는다.
   func detailDismissed() {
     guard self.detail != nil else { return }
@@ -199,8 +210,8 @@ final class AppFlow {
 
   /// - Parameter defaultFolderID: 추가 모드의 처음 폴더 (홈에서 고른 칩). 수정 모드는 쓰지 않는다.
   private func openEditor(_ mode: DDayEditorMode, defaultFolderID: UUID? = nil) {
-    // 관리 시트가 떠 있으면 편집을 열지 않는다 (두 시트는 동시에 뜨지 않는다).
-    guard !self.folderPresentation.isPresented else { return }
+    // 관리·앱 정보 시트가 떠 있으면 편집을 열지 않는다 (시트는 동시에 뜨지 않는다).
+    guard !self.folderPresentation.isPresented, !self.isInfoPresented else { return }
     guard let sessionID = self.presentation.open(newID: UUID()) else { return }
     let model = DDayEditorModel(
       mode: mode,
@@ -272,8 +283,9 @@ final class AppFlow {
 }
 
 extension AppFlow {
-  /// 홈의 [폴더 관리]: 관리 시트를 연다. 떠 있거나, 편집 시트가 떠 있거나, 이전 관리·폼 작업이 끝나지 않았으면 무시한다.
+  /// 홈의 [폴더 관리]: 관리 시트를 연다. 떠 있거나, 편집·앱 정보 시트가 떠 있거나, 이전 관리·폼 작업이 끝나지 않았으면 무시한다.
   private func openFolderManager() {
+    guard !self.isInfoPresented else { return }
     let isPreviousWorkInFlight = self.lastFolderManagerModel?.isBusy == true
       || self.lastFolderFormModel?.phase == .saving
     guard let sessionID = self.folderPresentation.open(
@@ -350,7 +362,7 @@ extension AppFlow {
   private func applyOpen(_ id: UUID) {
     self.pendingOpenedDDayID = nil
     let decision = ReminderOpenDecision.decide(
-      isSheetPresented: self.editor != nil || self.folderManager != nil,
+      isSheetPresented: self.editor != nil || self.folderManager != nil || self.isInfoPresented,
       home: self.homeState,
       dDay: self.homeModel.dDay(id: id),
       presentedDetailDDayID: self.detail?.model.dDay.id
@@ -384,16 +396,4 @@ extension AppFlow {
     case .loaded: .loaded
     }
   }
-}
-
-/// 관리 모델을 약하게 가리키는 상자. 관리 모델의 콜백이 만들어질 때 모델이 아직 없으므로 이것을 잡는다.
-@MainActor
-private final class WeakFolderManagerReference {
-  weak var model: FolderManagerModel?
-}
-
-/// `AppFlow` 를 약하게 가리키는 상자. 홈 콜백이 init 중에 만들어지므로 self 대신 이것을 잡는다.
-@MainActor
-private final class WeakAppFlowReference {
-  weak var flow: AppFlow?
 }
