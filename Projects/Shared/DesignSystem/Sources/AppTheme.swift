@@ -1,0 +1,61 @@
+import SwiftUI
+import UIKit
+
+public extension View {
+  /// 화면 루트(App·Example 의 NavigationStack, 시트 내용)에 붙이는 기본값: 본문 글꼴(고운돋움), 글자색, 강조색(tint).
+  /// 글꼴을 따로 정하지 않은 글자는 이 값을 쓰고, `.secondary`·`.tertiary` 는 이 글자색을 흐리게 한 색이다.
+  func appTheme() -> some View {
+    self
+      .font(.readable(.body))
+      .foregroundStyle(AppColor.text)
+      .tint(AppColor.accentText)
+  }
+
+  /// 목록·폼 화면 배경 (`AppColor.background`). 시스템 목록 배경을 숨기고, push·시트 전환 중에도 같은 색이 보이게
+  /// 내비게이션 컨테이너 배경도 둔다. 행 배경은 `appRowBackground()`.
+  func appScreenBackground() -> some View {
+    self
+      .scrollContentBackground(.hidden)
+      .background(AppColor.background)
+      .containerBackground(AppColor.background, for: .navigation)
+  }
+
+  /// 강조 버튼 (채운 캡슐): 채우기는 Blush Pink(`AppColor.accent`), 글자는 파스텔 위 글자색(`AppColor.onPastel`).
+  /// 기본 tint(글자 강조색)로 채우면 다크 모드에서 Blush Pink 위에 밝은 글자가 올라가 대비가 약 2:1 이 된다.
+  func appProminentButton() -> some View {
+    self
+      .buttonStyle(.borderedProminent)
+      .tint(AppColor.accent)
+      .foregroundStyle(AppColor.onPastel)
+  }
+
+  /// 목록·폼 행 배경 (`AppColor.card`). 섹션·행을 묶은 `Group` 에 붙이면 안의 행 모두에 적용되고,
+  /// 행에서 `listRowBackground` 를 따로 정하면 그 값이 우선한다.
+  func appRowBackground() -> some View {
+    self.listRowBackground(AppColor.card)
+  }
+}
+
+/// SwiftUI 가 닿지 않는 UIKit 글자(내비게이션 바 제목, UIKit 바 버튼)의 글꼴·색. App·Example 앱이 시작할 때 한 번 부른다.
+/// SwiftUI 툴바의 글자 버튼에는 바 버튼 appearance 가 닿지 않아(iOS 27 시뮬레이터 실행 값) 버튼 라벨에 `.font(.display(.body))` 를 준다.
+/// 크기는 부를 때의 글자 크기 설정으로 정해진다 (앱을 띄운 채 글자 크기를 바꾸면 제목은 다시 켤 때 맞춰진다).
+/// 시스템이 그리는 알림창·확인 대화상자·메뉴·분할 선택(segmented)·날짜 선택기·밀기 단추는 시스템 글꼴 그대로다.
+public enum AppAppearance {
+  @MainActor
+  public static func apply() {
+    let text = AppPalette.text.uiColor
+    let bar = UINavigationBar.appearance()
+    bar.largeTitleTextAttributes = [
+      .font: AppFont.uiFont(display: true, style: .largeTitle, size: 34),
+      .foregroundColor: text,
+    ]
+    bar.titleTextAttributes = [
+      .font: AppFont.uiFont(display: true, style: .headline, size: 17),
+      .foregroundColor: text,
+    ]
+    let item = UIBarButtonItem.appearance()
+    for state in [UIControl.State.normal, .highlighted, .disabled] {
+      item.setTitleTextAttributes([.font: AppFont.uiFont(display: true, style: .body, size: 17)], for: state)
+    }
+  }
+}

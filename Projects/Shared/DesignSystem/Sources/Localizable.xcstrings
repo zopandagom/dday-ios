@@ -85,6 +85,57 @@
           }
         }
       }
+    },
+    "font.license.jua" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jua"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주아체 (Jua)"
+          }
+        }
+      }
+    },
+    "font.license.gowunDodum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gowun Dodum"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고운돋움 (Gowun Dodum)"
+          }
+        }
+      }
+    },
+    "font.license.ofl" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SIL Open Font License 1.1"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SIL Open Font License 1.1"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
