@@ -145,6 +145,7 @@ private struct FolderManagerList: View {
           Image(systemName: "plus")
         }
       }
+      .appTextButton()
       .disabled(self.model.isBusy)
     }
   }

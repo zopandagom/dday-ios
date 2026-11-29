@@ -29,10 +29,26 @@ public extension View {
       .foregroundStyle(AppColor.onPastel)
   }
 
+  /// 목록·폼 안의 글자 버튼(파괴 동작이 아닌 것): 글자·아이콘을 글자 강조색(`AppColor.accentText`)으로, 막혀 있으면 흐린 글자색으로.
+  /// 루트 `appTheme()` 의 기본 글자색이 tint 보다 앞서 이런 버튼이 일반 글자처럼 보이기 때문에 따로 둔다 (iOS 27 시뮬레이터 실행 값).
+  /// `.disabled` 는 이 modifier 바깥에 둔다 (막힘 여부를 환경에서 읽는다).
+  func appTextButton() -> some View {
+    self.modifier(AppTextButtonStyle())
+  }
+
   /// 목록·폼 행 배경 (`AppColor.card`). 섹션·행을 묶은 `Group` 에 붙이면 안의 행 모두에 적용되고,
   /// 행에서 `listRowBackground` 를 따로 정하면 그 값이 우선한다.
   func appRowBackground() -> some View {
     self.listRowBackground(AppColor.card)
+  }
+}
+
+/// `appTextButton()` 의 글자색. 막혀 있으면 글자색을 흐리게 한다.
+private struct AppTextButtonStyle: ViewModifier {
+  @Environment(\.isEnabled) private var isEnabled
+
+  func body(content: Content) -> some View {
+    content.foregroundStyle(self.isEnabled ? AppColor.accentText : AppColor.text.opacity(0.4))
   }
 }
 
