@@ -70,3 +70,13 @@ import SwiftUI
     .appTheme()
     .preferredColorScheme(.dark)
 }
+
+// MARK: - 동작 줄이기 (`AppMotion`)
+
+#Preview("움직임: 수정 동작 줄이기 다크") {
+  @Previewable @State var model = ExampleScenario.editWithFolder.makePreviewModel()
+  DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
+    .appTheme()
+    .preferredColorScheme(.dark)
+    .appReduceMotion(true)
+}

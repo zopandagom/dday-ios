@@ -93,3 +93,23 @@ private func previewForm(_ mode: FolderFormMode, name: String? = nil) -> FolderF
   .appTheme()
   .preferredColorScheme(.dark)
 }
+
+// MARK: - 동작 줄이기 (`AppMotion`: 고른 색·아이콘 칸이 커지지 않는다)
+
+#Preview("움직임: 폼 추가 동작 줄이기 라이트") {
+  NavigationStack {
+    FolderFormView(model: previewForm(.add))
+  }
+  .appTheme()
+  .preferredColorScheme(.light)
+  .appReduceMotion(true)
+}
+
+#Preview("움직임: 폼 추가 동작 줄이기 다크") {
+  NavigationStack {
+    FolderFormView(model: previewForm(.add))
+  }
+  .appTheme()
+  .preferredColorScheme(.dark)
+  .appReduceMotion(true)
+}

@@ -1,8 +1,8 @@
 import Core
 import SwiftUI
 
-/// 폴더 한 줄: 폴더 색 원 안의 아이콘(진한 글자색 `AppColor.onPastel`) + 이름. 편집 화면 폴더 선택 행·상세의 폴더 행·
-/// 폴더 관리 목록이 쓴다. 상태 없음.
+/// 폴더 한 줄: 폴더 색 원 안의 아이콘(진한 글자색 `AppColor.onPastel`) + 이름. 상세의 폴더 행·폴더 관리 목록이 쓴다.
+/// 시스템 메뉴 Picker 안에서는 `FolderMenuLabel` 을 쓴다. 상태 없음.
 public struct FolderLabel: View {
   private let title: Text
   private let fill: Color
@@ -26,7 +26,7 @@ public struct FolderLabel: View {
       title: Text(FolderText.unfiled),
       fill: AppColor.subtleFill,
       iconColor: AppColor.text,
-      image: Image(systemName: "tray")
+      image: Image(systemName: "tray").resizable()
     )
   }
 
@@ -34,8 +34,7 @@ public struct FolderLabel: View {
     Label {
       self.title
     } icon: {
-      self.image
-        .font(.caption)
+      FolderIconImage(image: self.image, size: 15, relativeTo: .caption)
         .foregroundStyle(self.iconColor)
         .frame(width: 26, height: 26)
         .background(Circle().fill(self.fill))

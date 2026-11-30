@@ -6,7 +6,7 @@ import SwiftUI
 /// 폴더 관리 목록. 행 탭 → 수정 폼, [편집] 모드에서 끌어서 순서, 밀어서 삭제(확인창), [새 폴더].
 /// 상태를 읽어 그리기만 하고 사용자 동작은 Model 의 이벤트 메서드로 넘긴다.
 /// NavigationStack 과 폼 `navigationDestination` 은 App·Example 이 붙인다.
-/// 배경·행은 팔레트(`appScreenBackground`·`appRowBackground`)다.
+/// 배경·행은 팔레트(`appScreenBackground`·`appRowBackground`)다. 폴더 삭제 성공과 실패 알림창에 햅틱을 준다 (`FolderManagerHaptics`).
 /// 편집 모드(`EditButton`)는 View 일시 상태다: 환경 `editMode` 를 읽기만 하고, Model 은 끌기 결과만 이벤트로 받는다.
 public struct FolderManagerView: View {
   let model: FolderManagerModel
@@ -97,6 +97,12 @@ public struct FolderManagerView: View {
       } message: {
         Text(FolderManagerText.failedMessage)
       }
+      .sensoryFeedback(trigger: self.model.phase) { old, new in
+        FolderManagerHaptics.managerPhaseChanged(from: old, to: new, isAlertPresented: self.model.isAlertPresented)
+      }
+      .sensoryFeedback(trigger: self.model.isAlertPresented) { _, isPresented in
+        FolderManagerHaptics.alertPresented(isPresented)
+      }
   }
 }
 
@@ -114,6 +120,7 @@ private struct FolderManagerList: View {
       .appRowBackground()
     }
     .appScreenBackground()
+    .appAnimation(.list, value: self.model.folders.map(\.id))
   }
 
   private var folderSection: some View {

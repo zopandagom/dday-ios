@@ -209,3 +209,21 @@ private enum DetailPreviewSamples {
     .appTheme()
     .preferredColorScheme(.dark)
 }
+
+// MARK: - 동작 줄이기 (`AppMotion`: 카드 누름은 흐려지기만, 목록은 바로 바뀌고 칩 색은 짧은 크로스페이드)
+
+#Preview("움직임: 홈 동작 줄이기 라이트") {
+  @Previewable @State var model = ExampleScenario.customFolders.makeFlow(clock: ExampleClock()).homeModel
+  NavigationStack { HomeView(model: model) }
+    .appTheme()
+    .preferredColorScheme(.light)
+    .appReduceMotion(true)
+}
+
+#Preview("움직임: 홈 동작 줄이기 다크") {
+  @Previewable @State var model = ExampleScenario.customFolders.makeFlow(clock: ExampleClock()).homeModel
+  NavigationStack { HomeView(model: model) }
+    .appTheme()
+    .preferredColorScheme(.dark)
+    .appReduceMotion(true)
+}

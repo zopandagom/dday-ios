@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 /// 홈 필터 칩 (캡슐 버튼, 주아). 선택되면 폴더 색 배경(색이 없는 칩은 Blush Pink)에 진한 글자(`AppColor.onPastel`),
-/// 아니면 옅은 채우기(`AppColor.subtleFill`)에 글자색. 상태 없음.
+/// 아니면 옅은 채우기(`AppColor.subtleFill`)에 글자색. 고름이 바뀌면 색이 `AppMotion` 으로 바뀌고, 누르면 살짝 작아진다. 상태 없음.
 public struct FolderChip: View {
   private let title: Text
   private let color: FolderColor?
@@ -31,8 +31,7 @@ public struct FolderChip: View {
     Button(action: self.action) {
       HStack(spacing: 4) {
         if let icon = self.icon {
-          icon.image
-            .font(.caption)
+          FolderIconImage(icon, size: 14, relativeTo: .subheadline)
         }
         self.title
           .font(.display(.subheadline))
@@ -41,8 +40,9 @@ public struct FolderChip: View {
       .padding(.horizontal, 14)
       .padding(.vertical, 8)
       .background(Capsule().fill(self.background))
+      .appAnimation(.selection, value: self.isSelected)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.appPressable)
     .accessibilityAddTraits(self.isSelected ? .isSelected : [])
   }
 
