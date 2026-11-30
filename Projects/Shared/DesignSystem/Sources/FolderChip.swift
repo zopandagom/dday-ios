@@ -31,8 +31,7 @@ public struct FolderChip: View {
     Button(action: self.action) {
       HStack(spacing: 4) {
         if let icon = self.icon {
-          icon.image
-            .font(.caption)
+          FolderIconImage(icon, size: 14, relativeTo: .subheadline)
         }
         self.title
           .font(.display(.subheadline))
