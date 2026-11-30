@@ -8,6 +8,8 @@ import SwiftUI
 /// 목록이 있고 폴더가 하나라도 있으면 위에 칩 줄(전체·폴더들·미분류·폴더 관리)을 둔다 (필터 결과가 비어도 남는다).
 /// 폴더 관리는 목록이 있을 때 툴바 왼쪽 폴더 버튼으로도 연다 (폴더가 0개여도). 앱 정보는 툴바 왼쪽 정보 버튼으로 늘 연다.
 /// 배경·행·글꼴은 DesignSystem 팔레트·글꼴이다 (화면 배경 `appScreenBackground`, 카드 행 `appRowBackground`).
+/// 카드는 누르는 동안 살짝 작아지고(`appPressable`), 목록 바뀜은 `AppMotion` 이다 (둘 다 동작 줄이기를 따른다).
+/// 칩 고르기와 삭제 실패 알림창에 햅틱을 준다 (`HomeHaptics`).
 /// NavigationStack 과 상세(`DDayDetailView`) `navigationDestination` 은 App·Example 이 붙인다.
 public struct HomeView: View {
   let model: HomeModel
@@ -69,6 +71,12 @@ public struct HomeView: View {
       } message: {
         Text(HomeText.deleteFailedMessage)
       }
+      .sensoryFeedback(trigger: self.model.filter) { old, new in
+        HomeHaptics.filterChanged(from: old, to: new, folderIDs: self.model.folders.map(\.id))
+      }
+      .sensoryFeedback(trigger: self.model.isDeleteFailedAlertPresented) { _, isPresented in
+        HomeHaptics.deleteFailedAlertChanged(isPresented: isPresented)
+      }
       .task {
         await self.model.onAppear()
       }
@@ -129,7 +137,7 @@ public struct HomeView: View {
             .background(AppColor.background, ignoresSafeAreaEdges: [])
         }
       }
-      .animation(.default, value: items.map(\.id))
+      .appAnimation(.list, value: items.map(\.id))
     }
   }
 
@@ -221,7 +229,7 @@ public struct HomeView: View {
     } label: {
       DDayCardView(item: item)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.appPressable)
     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
       // 같은 차례에 숨기도록 Task 로 감싸지 않고 바로 부른다.
       Button(role: .destructive) {
