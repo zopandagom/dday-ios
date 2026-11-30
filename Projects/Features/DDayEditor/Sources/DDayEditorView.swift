@@ -9,6 +9,7 @@ import SwiftUI
 /// 상태를 읽어 그리기만 하고, 사용자 동작은 Model 의 이벤트 메서드로 넘긴다.
 /// 사진 선택 버튼은 App(실제 PhotosPicker)·Example(Fake)이 `photoPickerButton` 으로 주입한다 (Feature 는 PhotosUI 를 쓰지 않는다).
 /// 자르기 화면은 시트 안 내비게이션 push 다 (선택기 시트가 내려가는 중에도 모달 표시가 겹치지 않게).
+/// 저장·삭제 성공과 실패 알림창에 햅틱을 준다 (`DDayEditorHaptics`).
 public struct DDayEditorView<PickerButton: View>: View {
   let model: DDayEditorModel
   let photoPickerButton: @MainActor (PhotoPickerButtonConfiguration) -> PickerButton
@@ -116,6 +117,12 @@ public struct DDayEditorView<PickerButton: View>: View {
       }
     }
     .interactiveDismissDisabled(self.model.isDismissDisabled)
+    .sensoryFeedback(trigger: self.model.phase) { old, new in
+      DDayEditorHaptics.phaseChanged(from: old, to: new)
+    }
+    .sensoryFeedback(trigger: self.model.isAlertPresented) { _, isPresented in
+      DDayEditorHaptics.alertChanged(isPresented: isPresented, alert: self.model.alert)
+    }
   }
 
   // MARK: - 툴바
@@ -164,12 +171,13 @@ public struct DDayEditorView<PickerButton: View>: View {
   // MARK: - 폴더
 
   /// 메뉴 Picker (시트 안 자르기 push 와 내비게이션 방식이 섞이지 않게 `.navigationLink` 스타일은 쓰지 않는다).
+  /// 메뉴는 라벨의 Image·Text 만 쓰므로 아이콘 크기를 미리 정한 `FolderMenuLabel` 을 쓴다.
   private var folderSection: some View {
     Section {
       Picker(selection: Binding(get: { self.model.folderID }, set: { self.model.folderChanged($0) })) {
-        FolderLabel.unfiled.tag(UUID?.none)
+        FolderMenuLabel.unfiled.tag(UUID?.none)
         ForEach(self.model.folders) { folder in
-          FolderLabel(name: folder.name, color: folder.color, icon: folder.icon).tag(Optional(folder.id))
+          FolderMenuLabel(name: folder.name, icon: folder.icon).tag(Optional(folder.id))
         }
       } label: {
         Text(DDayEditorText.folderSection)
