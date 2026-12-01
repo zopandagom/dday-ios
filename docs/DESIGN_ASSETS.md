@@ -179,7 +179,7 @@ HOW TO DELIVER:
 | `IconAdd` | `plus` | 홈 툴바 [추가], 폴더 관리 [새 폴더] |
 | `IconHeart` | `heart`·`heart.fill` | 앱 정보·안내 약속 "무료·광고 없음" |
 | `IconPhone` | `iphone` | 앱 정보 약속 "기기 안에만" |
-| `IconLock` | `lock`·`lock.fill` | 앱 정보·안내 약속 "서버·로그인 없음" |
+| `IconLock` | `lock`·`lock.fill` | 앱 정보 약속 "서버·로그인 없음", 안내 약속 "기기 안에만" |
 | `IconLoadError` | `exclamationmark.triangle` | 홈 불러오기 오류 |
 | `IconFilterEmpty` | `tray` | 홈 필터 결과 없음 |
 | `IconPhotoPlaceholder` | `photo` | 편집 화면 사진 자리 |
