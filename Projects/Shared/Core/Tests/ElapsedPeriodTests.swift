@@ -120,4 +120,15 @@ struct ElapsedPeriodTests {
     #expect(DDayCalculator.elapsedPeriod(since: .solar(Self.day(2026, 12, 3)), today: today) == nil)
     #expect(DDayCalculator.elapsedPeriod(since: .lunar(LunarDate(year: 2051, month: 1, day: 1)), today: today) == nil)
   }
+
+  @Test("음력: 다음 주년을 음력 표로 구할 수 없으면(2051년 이후) 양력으로 센다")
+  func lunarBeyondTable() throws {
+    // 음력 2050-01-01 의 1주년(음력 2051-01-01)은 표 범위 밖
+    let lunar = LunarDate(year: 2050, month: 1, day: 1)
+    let start = try #require(KoreanLunarCalendar.solarDay(from: lunar))
+    let today = Self.day(2050, 12, 31)
+    let expected = try #require(ElapsedPeriod(from: start, to: today))
+    #expect(expected.months > 0)
+    #expect(DDayCalculator.elapsedPeriod(since: .lunar(lunar), today: today) == expected)
+  }
 }
