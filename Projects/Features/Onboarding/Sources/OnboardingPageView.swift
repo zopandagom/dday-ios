@@ -24,8 +24,8 @@ struct OnboardingPageView: View {
 
         if self.page == .folders {
           VStack(alignment: .leading, spacing: 8) {
-            self.promise(OnboardingText.promiseOnDevice, systemImage: "lock.fill")
-            self.promise(OnboardingText.promiseFree, systemImage: "heart.fill")
+            self.promise(OnboardingText.promiseOnDevice, image: .lock)
+            self.promise(OnboardingText.promiseFree, image: .heart)
           }
           .padding(.top, 4)
         }
@@ -39,14 +39,12 @@ struct OnboardingPageView: View {
     .accessibilityIdentifier("onboarding.page.\(self.page.rawValue + 1)")
   }
 
-  private func promise(_ title: LocalizedStringResource, systemImage: String) -> some View {
+  private func promise(_ title: LocalizedStringResource, image: AppImage) -> some View {
     Label {
       Text(title)
         .multilineTextAlignment(.leading)
     } icon: {
-      Image(systemName: systemImage)
-        .foregroundStyle(AppColor.accentText)
-        .accessibilityHidden(true)
+      AppImageIcon(image, size: 20, relativeTo: .subheadline)
     }
     .font(.readable(.subheadline))
   }
