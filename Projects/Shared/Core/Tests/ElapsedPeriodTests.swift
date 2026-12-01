@@ -1,0 +1,76 @@
+import Testing
+@testable import Core
+
+struct ElapsedPeriodTests {
+  private static func day(_ year: Int, _ month: Int, _ day: Int) -> CalendarDay {
+    CalendarDay(unchecked: year, month, day)
+  }
+
+  @Test(
+    "시작일부터 년·개월·일",
+    arguments: [
+      // 같은 날
+      (day(2026, 12, 2), day(2026, 12, 2), 0, 0, 0),
+      // 한 달이 안 됨
+      (day(2026, 11, 16), day(2026, 11, 26), 0, 0, 10),
+      (day(2026, 11, 3), day(2026, 12, 2), 0, 0, 29),
+      // 한 달 딱, 한 달 하고 며칠
+      (day(2026, 11, 2), day(2026, 12, 2), 0, 1, 0),
+      (day(2026, 10, 1), day(2026, 12, 2), 0, 2, 1),
+      // 해 넘김
+      (day(2025, 12, 31), day(2026, 1, 1), 0, 0, 1),
+      (day(2025, 12, 2), day(2026, 12, 2), 1, 0, 0),
+      (day(2024, 9, 15), day(2026, 12, 2), 2, 2, 17),
+      // 그 달에 없는 날은 그 달 마지막 날로 맞춘다 (1/31 + 1개월 = 2/28)
+      (day(2026, 1, 31), day(2026, 2, 28), 0, 1, 0),
+      (day(2026, 1, 31), day(2026, 3, 1), 0, 1, 1),
+      (day(2026, 1, 31), day(2026, 3, 31), 0, 2, 0),
+      // 2/29 의 1년 = 평년 2/28
+      (day(2024, 2, 29), day(2025, 2, 28), 1, 0, 0),
+      (day(2024, 2, 29), day(2025, 3, 1), 1, 0, 1),
+      // 끝 날짜의 날이 시작 날보다 작으면 한 달 덜 센다
+      (day(2026, 3, 20), day(2026, 5, 10), 0, 1, 20),
+    ]
+  )
+  func period(start: CalendarDay, end: CalendarDay, years: Int, months: Int, days: Int) {
+    #expect(ElapsedPeriod(from: start, to: end) == ElapsedPeriod(years: years, months: months, days: days))
+  }
+
+  @Test("끝 날짜가 시작일보다 앞이면 nil")
+  func endBeforeStart() {
+    #expect(ElapsedPeriod(from: Self.day(2026, 12, 3), to: Self.day(2026, 12, 2)) == nil)
+  }
+
+  @Test("표현 범위 끝까지 넘치지 않는다")
+  func extremeRange() {
+    #expect(
+      ElapsedPeriod(from: Self.day(1, 1, 1), to: Self.day(9999, 12, 31))
+        == ElapsedPeriod(years: 9998, months: 11, days: 30)
+    )
+  }
+
+  @Test("DDayStatus: D+·1일째는 시작 다음 날부터 지난 기간이 있고, 시작 전·당일·D-day 방식·계산 불가는 nil")
+  func statusElapsed() {
+    let today = Self.day(2026, 12, 2)
+    func status(_ date: DDayDate, _ style: CountingStyle, _ repeatRule: RepeatRule = .none) -> DDayStatus {
+      DDayStatus(schedule: DDaySchedule(date: date, repeatRule: repeatRule, countingStyle: style), today: today)
+    }
+    let start = DDayDate.solar(Self.day(2025, 10, 1))
+    let expected = ElapsedPeriod(years: 1, months: 2, days: 1)
+    #expect(status(start, .dPlus).elapsed == expected)
+    #expect(status(start, .dayOne).elapsed == expected)
+    // 반복 규칙은 보지 않는다
+    #expect(status(start, .dPlus, .yearly).elapsed == expected)
+    #expect(status(start, .dDay).elapsed == nil)
+    #expect(status(start, .dDay, .yearly).elapsed == nil)
+    #expect(status(.solar(today), .dPlus).elapsed == nil)
+    #expect(status(.solar(today), .dayOne).elapsed == nil)
+    #expect(status(.solar(Self.day(2026, 12, 3)), .dPlus).elapsed == nil)
+    // 음력은 양력으로 바꾼 시작일 기준 (음력 2026-10-07 = 양력 2026-11-15)
+    #expect(
+      status(.lunar(LunarDate(year: 2026, month: 10, day: 7)), .dPlus).elapsed
+        == ElapsedPeriod(years: 0, months: 0, days: 17)
+    )
+    #expect(status(.lunar(LunarDate(year: 2051, month: 1, day: 1)), .dayOne).elapsed == nil)
+  }
+}

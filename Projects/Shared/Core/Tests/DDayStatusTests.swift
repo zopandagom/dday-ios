@@ -113,13 +113,19 @@ struct DDayStatusTests {
     // dPlus 는 반복 규칙을 보지 않는다 (매년이어도 처음 날짜 기준).
     #expect(
       Self.dPlusAfter10.status
-        == DDayStatus(group: .counting, label: .daysPassed(10), date: Self.solar(2026, 11, 16), sortKey: 10)
+        == DDayStatus(
+          group: .counting,
+          label: .daysPassed(10),
+          date: Self.solar(2026, 11, 16),
+          elapsed: ElapsedPeriod(years: 0, months: 0, days: 10),
+          sortKey: 10
+        )
     )
   }
 
   // MARK: - 6. dayOne
 
-  @Test("dayOne: 시작 전은 다가오는, 시작 당일은 1일째(세는 중 맨 위), 10일 뒤는 11일째")
+  @Test("dayOne: 시작 전은 다가오는, 시작 당일은 1일째(세는 중 맨 위), 10일 뒤는 11일째. 지난 기간은 D+ 와 같다")
   func dayOne() {
     // dayOne 은 반복 규칙을 보지 않는다 (매년이어도 처음 날짜 기준).
     #expect(
@@ -136,7 +142,13 @@ struct DDayStatusTests {
     )
     #expect(
       Self.dayOneAfter10.status
-        == DDayStatus(group: .counting, label: .dayNumber(11), date: Self.solar(2026, 11, 16), sortKey: 10)
+        == DDayStatus(
+          group: .counting,
+          label: .dayNumber(11),
+          date: Self.solar(2026, 11, 16),
+          elapsed: ElapsedPeriod(years: 0, months: 0, days: 10),
+          sortKey: 10
+        )
     )
   }
 

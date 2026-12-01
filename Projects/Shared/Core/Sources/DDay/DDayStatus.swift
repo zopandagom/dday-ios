@@ -28,7 +28,7 @@ public enum DDayCountLabel: Hashable, Sendable {
   case unavailable
 }
 
-/// 디데이 하나의 오늘 기준 상태 (목록 그룹·카운트·날짜).
+/// 디데이 하나의 오늘 기준 상태 (목록 그룹·카운트·날짜·지난 기간).
 /// 불변식: `date == nil` ⇔ `group == .unavailable` ⇔ `label == .unavailable`.
 /// 날짜·일수는 `DDayCalculator` 로만 구하므로 `label` 에서 되돌린 값은 `DDayCalculator.dayCount` 와 같다.
 public struct DDayStatus: Hashable, Sendable {
@@ -38,6 +38,8 @@ public struct DDayStatus: Hashable, Sendable {
   /// 음력 디데이면 그 양력 날짜를 `KoreanLunarCalendar.lunarDate(from:)` 로 바꾼 `.lunar` (윤달·평달 대체·30→29일이 반영된 실제 음력).
   /// 계산 불가면 nil.
   public let date: DDayDate?
+  /// D+·1일째 방식에서 시작일부터 오늘까지 지난 기간 (양력 기준). 시작 전·시작 당일·D-day 방식·계산 불가면 nil.
+  public let elapsed: ElapsedPeriod?
   /// 같은 그룹 안 정렬 키 (작을수록 위).
   let sortKey: Int
 
@@ -58,14 +60,16 @@ public struct DDayStatus: Hashable, Sendable {
     }
     let days = reference.days(from: today)
     let (group, label) = Self.classify(schedule.countingStyle, days: days)
+    let elapsed = schedule.countingStyle == .dDay || days >= 0 ? nil : ElapsedPeriod(from: reference, to: today)
     // 모든 경우에 정렬 키는 |d|: 다가오는은 남은 날 적은 순, 세는 중·지난은 최근 순.
-    self.init(group: group, label: label, date: date, sortKey: abs(days))
+    self.init(group: group, label: label, date: date, elapsed: elapsed, sortKey: abs(days))
   }
 
-  init(group: DDayListGroup, label: DDayCountLabel, date: DDayDate?, sortKey: Int) {
+  init(group: DDayListGroup, label: DDayCountLabel, date: DDayDate?, elapsed: ElapsedPeriod? = nil, sortKey: Int) {
     self.group = group
     self.label = label
     self.date = date
+    self.elapsed = elapsed
     self.sortKey = sortKey
   }
 
