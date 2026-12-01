@@ -7,8 +7,8 @@ import SwiftUI
 /// - 버튼: ①·② [다음]·[건너뛰기], ③ 권한 nil·미결정 [알림 받기]·[나중에], 정해짐 [시작하기].
 ///   버튼 영역 높이는 장마다 같게 두어 넘길 때 일러스트가 위아래로 튀지 않는다 ([시작하기] 하나면 아래 칸을 비운다).
 /// - 움직임: 글자 버튼은 `.appPressable`, 장 표시 점 색 바뀜은 `appAnimation(.selection)`.
-///   장 넘김(밀기·[다음]·[건너뛰기])은 `appAnimation(.page)` 로 미끄러지고 동작 줄이기면 바로 바뀐다. 버튼은 상태만 바꾼다. 강조 버튼은 `appProminentButton()` 의
-/// 버튼 스타일이라 `.appPressable` 을 겹칠 수 없다.
+///   장 넘김(밀기·[다음]·[건너뛰기])은 `appAnimation(.page)` 로 미끄러지고 동작 줄이기면 바로 바뀐다. 버튼은 상태만 바꾼다.
+///   강조 버튼은 `appProminentButton()` 스타일(펠트 캡슐)이 같은 눌림을 갖고, 끝난 뒤 막히면 흐려진다.
 /// - 접근성 식별자(UI 테스트용): `onboarding.page.<1|2|3>`, `onboarding.next`, `onboarding.skip`,
 ///   `onboarding.notifications`, `onboarding.later`, `onboarding.start`.
 public struct OnboardingView: View {
@@ -108,7 +108,8 @@ public struct OnboardingView: View {
   }
 }
 
-/// 장 표시 점 3개. 모두 같은 크기(8×8)이고 색만 바뀐다 (동작 줄이기 켬·끔에서 모양이 같다).
+/// 장 표시 점 3개. 모두 같은 크기(8×8)의 펠트 원(`FeltCircle`)이고 색만 바뀐다 (동작 줄이기 켬·끔에서 모양이 같다).
+/// 현재 장은 강조색, 나머지는 `AppColor.pageDotInactive` 다.
 /// 점은 장식이고 전체를 접근성 문구 하나("전체 3장 중 1장")로 읽는다.
 struct OnboardingPageIndicator: View {
   let page: OnboardingPage
@@ -116,8 +117,7 @@ struct OnboardingPageIndicator: View {
   var body: some View {
     HStack(spacing: 8) {
       ForEach(OnboardingPage.allCases, id: \.self) { page in
-        Circle()
-          .fill(page == self.page ? AppColor.accent : AppColor.text.opacity(0.2))
+        FeltCircle(fill: page == self.page ? AppColor.accent : AppColor.pageDotInactive)
           .frame(width: 8, height: 8)
       }
     }

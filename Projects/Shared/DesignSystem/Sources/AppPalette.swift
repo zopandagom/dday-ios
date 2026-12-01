@@ -62,6 +62,17 @@ enum AppPalette {
   /// 다크 폴더 색(#A996F0 등) 위에서 밝은 글자는 2:1 안팎, 라이트 글자색도 4:1 이 안 되기 때문이다.
   static let onPastel = ColorToken(light: 0x4A3F4B, dark: 0x2A2430)
 
+  // 옅은 채우기 (불투명). 펠트 도형은 흰 펠트에 색을 곱해(`colorMultiply`) 칠하므로 반투명 색이면 깔린 색이 비쳐
+  // 질감과 색이 흐려진다. 그래서 글자색을 깔린 색 위에 합성한 값을 불투명 토큰으로 둔다.
+  // 값 = 글자색 × a + 바탕 × (1 − a), 채널마다 sRGB 0~255 정수로 반올림 (AppPaletteTests 가 식으로 본다).
+
+  /// 화면 배경 위 옅은 채우기 (글자 10% / 배경). 고르지 않은 칩.
+  static let subtleOnBackground = ColorToken(light: 0xEDE6E5, dark: 0x332F37)
+  /// 카드 위 옅은 채우기 (글자 10% / 카드). 고르지 않은 아이콘 칸, 미분류 폴더 원.
+  static let subtleOnCard = ColorToken(light: 0xEDECED, dark: 0x3E3844)
+  /// 현재 장이 아닌 장 표시 점 (글자 20% / 배경).
+  static let pageDotInactive = ColorToken(light: 0xDBD3D4, dark: 0x49444C)
+
   /// 폴더 색 다섯 개. Blush Pink 는 한 값뿐이라 라이트·다크가 같다.
   static func folder(_ color: FolderColor) -> ColorToken {
     switch color {
@@ -88,8 +99,15 @@ public enum AppColor {
   public static var accentText: Color { AppPalette.accentText.color() }
   /// 폴더 색·강조색처럼 파스텔 채우기 위의 글자 (#4A3F4B / #2A2430).
   public static var onPastel: Color { AppPalette.onPastel.color() }
-  /// 고르지 않은 칩·아이콘 칸·사진 자리 표시처럼 옅게 까는 채우기 (글자색을 흐리게).
+  /// 사진 자리 표시처럼 사각형에 옅게 까는 채우기 (글자색 10% 반투명). 펠트 도형에는 불투명 토큰
+  /// (`subtleOnBackground`·`subtleOnCard`·`pageDotInactive`)을 쓴다.
   public static var subtleFill: Color { AppPalette.text.color(opacity: 0.1) }
+  /// 화면 배경 위 옅은 채우기 (#EDE6E5 / #332F37, 글자 10%를 배경 위에 합성한 불투명 색). 고르지 않은 칩.
+  public static var subtleOnBackground: Color { AppPalette.subtleOnBackground.color() }
+  /// 카드 위 옅은 채우기 (#EDECED / #3E3844, 글자 10%를 카드 위에 합성한 불투명 색). 고르지 않은 아이콘 칸, 미분류 폴더 원.
+  public static var subtleOnCard: Color { AppPalette.subtleOnCard.color() }
+  /// 현재 장이 아닌 장 표시 점 (#DBD3D4 / #49444C, 글자 20%를 배경 위에 합성한 불투명 색).
+  public static var pageDotInactive: Color { AppPalette.pageDotInactive.color() }
 }
 
 public extension FolderColor {

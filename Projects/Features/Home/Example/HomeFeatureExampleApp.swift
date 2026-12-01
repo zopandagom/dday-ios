@@ -7,14 +7,17 @@ import SwiftUI
 /// 정상 시나리오는 사진 있는 카드와 없는 카드(폴더 색 기본 배경, 미분류는 기본 배경)가 섞여 있고 위에 폴더 칩 줄이 있다.
 /// 카드를 누르면 상세가 push 되고(`ExampleFlow`), 상세 [편집] 은 편집 화면 대신 흉내 확인창(사진 바꿔 저장·사진 지워 저장·
 /// 폴더 바꿔 저장·제목 바꿔 저장·삭제)을 띄워 결과를 홈·상세에 넘긴다. 홈 툴바 [앱 정보] 는 App 과 같이 앱 정보 시트를 띄운다.
-/// 목록 맨 위 "화면 모드" 로 라이트·다크를, "동작 줄이기" 로 움직임(`AppMotion`)을 고른다. 글꼴·팔레트는 App 과 같이 `AppAppearance.apply()`·`appTheme()` 로
-/// 둔다.
+/// 목록 맨 위 "화면 모드" 로 라이트·다크를, "동작 줄이기" 로 움직임(`AppMotion`)을, "글자 크기" 로 큰 글자를 고른다.
+/// 글꼴·팔레트는 App 과 같이 `AppAppearance.apply()`·`appTheme()` 로 둔다.
+/// 확인할 것(펠트 도형): 칩 줄의 펠트 캡슐(고름 색 바뀜, 아이콘 칩과 아이콘 없는 칩 높이가 같음), 빈 목록 [디데이 추가]·불러오기 오류
+/// [다시 시도] 펠트 버튼(누름 0.97배, 동작 줄이기면 흐려짐), 상세 폴더 행·미분류 행 원. AX5 에서 캡슐 양 끝이 반원 그대로인지.
 @main
 struct HomeFeatureExampleApp: App {
   @State private var clock = ExampleClock()
   @State private var session: ExampleSession?
   @State private var colorScheme = ExampleColorScheme.system
   @State private var reduceMotion = ExampleReduceMotion.system
+  @State private var dynamicTypeSize = ExampleDynamicTypeSize.system
 
   init() {
     AppAppearance.apply()
@@ -26,6 +29,7 @@ struct HomeFeatureExampleApp: App {
         List {
           ExampleColorSchemeSection(selection: self.$colorScheme)
           ExampleReduceMotionSection(selection: self.$reduceMotion)
+          ExampleDynamicTypeSizeSection(selection: self.$dynamicTypeSize)
           Section("시나리오") {
             ForEach(ExampleScenario.allCases) { scenario in
               Button(scenario.title) {
@@ -42,6 +46,7 @@ struct HomeFeatureExampleApp: App {
       .appTheme()
       .preferredColorScheme(self.colorScheme.colorScheme)
       .appReduceMotion(self.reduceMotion.value)
+      .exampleDynamicTypeSize(self.dynamicTypeSize.value)
     }
   }
 }

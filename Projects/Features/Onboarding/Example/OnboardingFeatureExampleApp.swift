@@ -11,8 +11,12 @@ import SwiftUI
 /// - 알림 권한: 읽기 전 → 1초 뒤 미결정·허용 / 미결정 / 허용 / 거부. 미결정·읽기 전이면 ③장 [알림 받기]·[나중에],
 ///   정해졌으면 [시작하기] 하나. "읽기 전 → 1초 뒤 허용" 은 ③장에서 1초 안에 버튼이 [시작하기] 로 바뀐다.
 /// - 화면 모드(라이트·다크)와 동작 줄이기: 장 표시 점 색 바뀜이 동작 줄이기면 짧은 easeInOut, 글자 버튼 눌림이 흐려짐.
+/// - 글자 크기: 시스템 / 기본 최대 / AX3 / AX5.
 /// 확인할 것: ①·② [다음]·[건너뛰기](→③)·밀어서 넘기기, [다음]·[건너뛰기] 장이 미끄러짐(동작 줄이기면 바로),
 /// 장마다 버튼 영역 높이가 같아 일러스트가 튀지 않음, 두 번 눌러도 한 번 끝남, 덮개 사라짐이 투명도(동작 줄이기면 바로).
+/// 펠트 도형: [다음]·[알림 받기]·[시작하기] 펠트 캡슐 버튼(누름 0.97배, 동작 줄이기면 흐려짐, 끝난 뒤 막히면 전체 흐림),
+/// 장 표시 점이 펠트 원. AX5 에서 버튼 양 끝이 반원 그대로이고, 영어(`-AppleLanguages (en)`) AX5 ③장
+/// [Turn On Notifications] 두 줄 글자가 펠트 안에 드는지.
 /// Example 은 [처음 실행] 으로 띄우므로 나타날 때도 투명도 애니메이션이 있다 (App 은 첫 프레임부터 바로 덮개).
 /// 글꼴·팔레트는 App 과 같이 `AppAppearance.apply()`·`appTheme()` 로 둔다. 문구는 개발용이라 String Catalog 밖.
 @main
@@ -21,6 +25,7 @@ struct OnboardingFeatureExampleApp: App {
   @State private var authorization = ExampleAuthorization.notDetermined
   @State private var colorScheme = ExampleColorScheme.system
   @State private var reduceMotion = ExampleReduceMotion.system
+  @State private var dynamicTypeSize = ExampleDynamicTypeSize.system
 
   init() {
     AppAppearance.apply()
@@ -32,6 +37,7 @@ struct OnboardingFeatureExampleApp: App {
         List {
           ExampleColorSchemeSection(selection: self.$colorScheme)
           ExampleReduceMotionSection(selection: self.$reduceMotion)
+          ExampleDynamicTypeSizeSection(selection: self.$dynamicTypeSize)
           ExampleAuthorizationSection(selection: self.$authorization)
           Section("실행") {
             Button("처음 실행") { self.launch.firstLaunchTapped(authorization: self.authorization) }
@@ -48,9 +54,10 @@ struct OnboardingFeatureExampleApp: App {
       }
       .appTheme()
       .onboardingOverlay(self.launch.session?.model)
-      // 화면 모드·동작 줄이기는 덮개 바깥에 둔다: 덮개 사라짐(`appAnimation`)이 자기 위치의 환경에서 동작 줄이기를 읽는다.
+      // 화면 모드·동작 줄이기·글자 크기는 덮개 바깥에 둔다: 덮개 사라짐(`appAnimation`)이 자기 위치의 환경에서 동작 줄이기를 읽는다.
       .preferredColorScheme(self.colorScheme.colorScheme)
       .appReduceMotion(self.reduceMotion.value)
+      .exampleDynamicTypeSize(self.dynamicTypeSize.value)
     }
   }
 

@@ -77,7 +77,7 @@ public extension View {
   }
 }
 
-/// 누르는 동안 살짝 작아지는 버튼 모양 (동작 줄이기면 크기 대신 흐려진다). 라벨은 그대로 그린다.
+/// 누르는 동안 살짝 작아지는 버튼 모양 (동작 줄이기면 크기 대신 흐려진다, `AppPressEffect`). 라벨은 그대로 그린다.
 public struct AppPressableButtonStyle: ButtonStyle {
   public init() {}
 
@@ -101,16 +101,26 @@ struct AppReduceMotionReader: DynamicProperty {
 
 private struct AppPressableLabel: View {
   let configuration: ButtonStyleConfiguration
-  private let reduceMotion = AppReduceMotionReader()
 
   var body: some View {
-    let isPressed = self.configuration.isPressed
-    let reduceMotion = self.reduceMotion.isOn
     self.configuration.label
       .contentShape(Rectangle())
-      .scaleEffect(AppMotion.pressScale(isPressed: isPressed, reduceMotion: reduceMotion))
-      .opacity(AppMotion.pressOpacity(isPressed: isPressed, reduceMotion: reduceMotion))
-      .animation(AppMotion.animation(.press, reduceMotion: reduceMotion), value: isPressed)
+      .modifier(AppPressEffect(isPressed: self.configuration.isPressed))
+  }
+}
+
+/// 눌림 효과: 누르는 동안 살짝 작아지고(동작 줄이기면 크기 대신 흐려짐) `AppMotion` 의 누름 애니메이션으로 바뀐다.
+/// `.appPressable` 과 강조 버튼(`AppProminentButtonStyle`)이 같이 쓴다.
+struct AppPressEffect: ViewModifier {
+  let isPressed: Bool
+  private let reduceMotion = AppReduceMotionReader()
+
+  func body(content: Content) -> some View {
+    let reduceMotion = self.reduceMotion.isOn
+    content
+      .scaleEffect(AppMotion.pressScale(isPressed: self.isPressed, reduceMotion: reduceMotion))
+      .opacity(AppMotion.pressOpacity(isPressed: self.isPressed, reduceMotion: reduceMotion))
+      .animation(AppMotion.animation(.press, reduceMotion: reduceMotion), value: self.isPressed)
   }
 }
 

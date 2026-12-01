@@ -55,6 +55,35 @@ public enum AppImage: CaseIterable, Sendable {
   }
 }
 
+public extension AppImage {
+  /// 흰 펠트 도형 에셋 (DesignSystem `Sources/Assets.xcassets/Shapes`). 화면 아이콘(`AppImage.allCases`)과 따로 둔다.
+  /// 흰색·무채색이라 쓰는 곳에서 `colorMultiply` 로 팔레트 색을 칠한다 (`FeltCircle`·`FeltCapsule`·`FeltBadge`).
+  /// 이름은 `assetName` 한 곳에서만 정한다.
+  enum Felt: CaseIterable, Sendable {
+    case capsule
+    case circle
+
+    /// 에셋 이름 (`Shape<Name>`).
+    public var assetName: String {
+      switch self {
+      case .capsule: "ShapeCapsule"
+      case .circle: "ShapeCircle"
+      }
+    }
+
+    /// 원래 색 이미지 (크기 조절 가능, 장식).
+    var image: Image {
+      self.baseImage.resizable()
+    }
+
+    /// 크기 조절 전 원래 색 이미지. `Canvas` 에서 그릴 때 쓴다 (`GraphicsContext.resolve`).
+    var baseImage: Image {
+      Image(decorative: self.assetName, bundle: .module)
+        .renderingMode(.original)
+    }
+  }
+}
+
 /// 화면 아이콘을 정사각형 칸에 맞춰 원래 색으로 그린다 (장식). 상태 없음.
 public struct AppImageIcon: View {
   private let image: AppImage
