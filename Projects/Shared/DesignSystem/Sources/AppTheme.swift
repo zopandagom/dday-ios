@@ -29,7 +29,8 @@ public extension View {
       .foregroundStyle(AppColor.onPastel)
   }
 
-  /// 목록·폼 안의 글자 버튼(파괴 동작이 아닌 것): 글자·아이콘을 글자 강조색(`AppColor.accentText`)으로, 막혀 있으면 흐린 글자색으로.
+  /// 목록·폼 안의 글자 버튼(파괴 동작이 아닌 것): 글자를 글자 강조색(`AppColor.accentText`)으로, 막혀 있으면 흐린 글자색으로.
+  /// 아이콘은 원래 색 에셋이라 칠하지 않고, 막혀 있으면 `AppImageIcon` 이 같은 값(`AppTheme.disabledOpacity`)으로 흐리게 한다.
   /// 루트 `appTheme()` 의 기본 글자색이 tint 보다 앞서 이런 버튼이 일반 글자처럼 보이기 때문에 따로 둔다 (iOS 27 시뮬레이터 실행 값).
   /// `.disabled` 는 이 modifier 바깥에 둔다 (막힘 여부를 환경에서 읽는다).
   func appTextButton() -> some View {
@@ -43,12 +44,19 @@ public extension View {
   }
 }
 
+/// DesignSystem 안에서 같이 쓰는 표시 값.
+enum AppTheme {
+  /// 막힌 버튼의 글자·아이콘 불투명도. 글자(`appTextButton()`)와 원래 색 아이콘(`AppImageIcon`·`FolderIconImage`)이 같이 쓴다.
+  /// Client Photo 의 사진 선택 버튼(`PhotoPickerButton`·`PhotoPickerButtonFake`)은 DesignSystem 을 쓰지 않아 같은 값을 다시 적는다.
+  static let disabledOpacity: Double = 0.4
+}
+
 /// `appTextButton()` 의 글자색. 막혀 있으면 글자색을 흐리게 한다.
 private struct AppTextButtonStyle: ViewModifier {
   @Environment(\.isEnabled) private var isEnabled
 
   func body(content: Content) -> some View {
-    content.foregroundStyle(self.isEnabled ? AppColor.accentText : AppColor.text.opacity(0.4))
+    content.foregroundStyle(self.isEnabled ? AppColor.accentText : AppColor.text.opacity(AppTheme.disabledOpacity))
   }
 }
 
