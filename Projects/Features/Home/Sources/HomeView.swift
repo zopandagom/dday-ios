@@ -32,7 +32,7 @@ public struct HomeView: View {
           Button {
             self.model.infoButtonTapped()
           } label: {
-            Image(systemName: "info.circle")
+            AppImage.info.renderedImage(side: AppImage.toolbarSide)
           }
           .accessibilityLabel(Text(HomeText.info))
         }
@@ -42,7 +42,7 @@ public struct HomeView: View {
             Button {
               self.model.folderManagerButtonTapped()
             } label: {
-              Image(systemName: "folder")
+              AppImage.folderManage.renderedImage(side: AppImage.toolbarSide)
             }
             .accessibilityLabel(Text(HomeText.folderManager))
           }
@@ -51,7 +51,7 @@ public struct HomeView: View {
           Button {
             self.model.addButtonTapped()
           } label: {
-            Image(systemName: "plus")
+            AppImage.add.renderedImage(side: AppImage.toolbarSide)
           }
           .accessibilityLabel(Text(HomeText.add))
         }
@@ -238,7 +238,7 @@ public struct HomeView: View {
         Label {
           Text(HomeText.delete)
         } icon: {
-          Image(systemName: "trash")
+          AppImage.trash.renderedImage(side: AppImage.swipeActionSide)
         }
       }
     }

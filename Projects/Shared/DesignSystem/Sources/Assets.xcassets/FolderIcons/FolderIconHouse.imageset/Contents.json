@@ -5,12 +5,11 @@
       "scale" : "1x"
     },
     {
-      "filename" : "FolderIconHouse@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "FolderIconHouse@3x.png",
+      "filename" : "FolderIconHouse.png",
       "idiom" : "universal",
       "scale" : "3x"
     }
@@ -20,6 +19,6 @@
     "version" : 1
   },
   "properties" : {
-    "template-rendering-intent" : "template"
+    "template-rendering-intent" : "original"
   }
 }

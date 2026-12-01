@@ -58,7 +58,7 @@ enum AppPalette {
   /// 글자로 쓰는 강조색(버튼·링크 글자, 토글). 라이트 배경에서 Blush Pink 는 대비가 약 2:1 이라
   /// 4.5:1 이상인 진한 핑크를 쓰고, 다크 배경에서는 Blush Pink(약 8:1) 그대로 쓴다.
   static let accentText = ColorToken(light: 0xC7366B, dark: 0xFF8FB1)
-  /// 폴더 색·강조색 같은 파스텔 채우기 위의 글자·아이콘. 라이트는 글자색, 다크는 카드색(#2A2430)이다:
+  /// 폴더 색·강조색 같은 파스텔 채우기 위의 글자. 라이트는 글자색, 다크는 카드색(#2A2430)이다:
   /// 다크 폴더 색(#A996F0 등) 위에서 밝은 글자는 2:1 안팎, 라이트 글자색도 4:1 이 안 되기 때문이다.
   static let onPastel = ColorToken(light: 0x4A3F4B, dark: 0x2A2430)
 
@@ -86,7 +86,7 @@ public enum AppColor {
   public static var accent: Color { AppPalette.accent.color() }
   /// 글자로 쓰는 강조색 (#C7366B / #FF8FB1). 루트 `appTheme()` 가 tint 로 둔다.
   public static var accentText: Color { AppPalette.accentText.color() }
-  /// 폴더 색·강조색처럼 파스텔 채우기 위의 글자·아이콘 (#4A3F4B / #2A2430).
+  /// 폴더 색·강조색처럼 파스텔 채우기 위의 글자 (#4A3F4B / #2A2430).
   public static var onPastel: Color { AppPalette.onPastel.color() }
   /// 고르지 않은 칩·아이콘 칸·사진 자리 표시처럼 옅게 까는 채우기 (글자색을 흐리게).
   public static var subtleFill: Color { AppPalette.text.color(opacity: 0.1) }

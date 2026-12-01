@@ -51,7 +51,7 @@ struct DDayEditorPhotoSection<PickerButton: View>: View {
     let model = self.model
     return PhotoPickerButtonConfiguration(
       title: model.hasPhoto ? DDayEditorText.photoChange : DDayEditorText.photoAdd,
-      systemImage: "photo.on.rectangle",
+      image: AppImage.photoAdd.resource,
       onPicked: { picked in
         model.photoPicked(picked)
       }

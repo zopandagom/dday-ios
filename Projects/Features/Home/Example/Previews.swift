@@ -227,3 +227,32 @@ private enum DetailPreviewSamples {
     .preferredColorScheme(.dark)
     .appReduceMotion(true)
 }
+
+// MARK: - 큰 글자 (AX5: 칩·폴더 행·약속 줄·빈 화면 아이콘이 글자 크기를 따라 커지는지)
+
+#Preview("큰 글자: 홈 (폴더 칩·툴바)") {
+  @Previewable @State var model = ExampleScenario.customFolders.makeFlow(clock: ExampleClock()).homeModel
+  NavigationStack { HomeView(model: model) }
+    .appTheme()
+    .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("큰 글자: 불러오기 오류") {
+  @Previewable @State var model = ExampleScenario.loadFailed.makeFlow(clock: ExampleClock()).homeModel
+  NavigationStack { HomeView(model: model) }
+    .appTheme()
+    .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("큰 글자: 상세 (가족 폴더)") {
+  @Previewable @State var model = DetailPreviewSamples.model(dDay: DetailPreviewSamples.inFamilyFolder)
+  NavigationStack { DDayDetailView(model: model) }
+    .appTheme()
+    .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("큰 글자: 앱 정보") {
+  AppInfoView()
+    .appTheme()
+    .dynamicTypeSize(.accessibility5)
+}

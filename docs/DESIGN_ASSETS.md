@@ -1,0 +1,213 @@
+# 디자인 에셋 (ChatGPT 이미지)
+
+프로젝트 소유 문서다. 앱 화면의 그림(SF Symbol·코드로 그린 도형·자리 표시 에셋)을 사용자가 ChatGPT 로 만든 이미지로 바꾸기 위한 목록과 프롬프트다. 이미지를 받으면 이 목록대로 에셋을 넣고 코드를 바꾼다. 바꾼 뒤의 규칙(에셋 이름을 정하는 곳, 크기, 다크 모드)은 PRODUCT §2 "디자인 에셋" 행에 쓴다.
+
+## 1. 스타일: 펠트 공예 사진
+손으로 만든 펠트·색종이 오브젝트를 찍은 사진처럼 만든다 (부드러운 자연광, 펠트 털, 바느질 자국). 2026-12-01 화풍 시험에서 소프트 3D 클레이·수채 손그림·펠트 공예 사진 중 사용자가 골랐다.
+- 고른 이유: 처음 시안(납작한 면·일정한 외곽선의 스티커)은 코드로 그린 벡터와 차이가 없었다. 원인은 프롬프트가 "flat shading, outline, simple, hex 팔레트만"을 요구한 것이라, 재질·조명·질감을 말하고 색은 이름으로 방향만 준다.
+- 작은 크기: 시험 케이크를 180·120·60·42px 로 줄여 보니 60px 이하에서는 펠트 질감이 거의 사라지지만 형태는 또렷했다 (클레이와 비슷하게 보인다). 그래서 작은 아이콘도 같은 스타일로 하고, 모양을 단순하게 요구한다.
+- 앱 아이콘도 같은 스타일이다 (앱을 열었을 때 같은 세계로 보이게). 아이콘만 펠트 배경으로 정사각형을 꽉 채운다 (§3 묶음 1).
+
+## 2. 범위
+| 묶음 | 내용 | 바꾸는 방법 | 진행 |
+|---|---|---|---|
+| A. 자리 표시 에셋 | 앱 아이콘, 폴더 아이콘 12개 + 미분류, 카드 기본 배경 6개, 일러스트 4개 | 같은 이름 그대로 그림만 바꾼다 (폴더 아이콘은 템플릿 → 컬러로 바뀌어 그리는 코드도 바꾼다) | PR① 완료 |
+| B. 화면 아이콘 | 화면에 직접 쓰는 SF Symbol (툴바·약속 줄·빈 화면·오류·사진·체크·삭제·행 화살표) | 새 에셋 이름을 만들고 `Image(systemName:)` 을 에셋으로 바꾼다 | PR① 완료 |
+| C. 도형 | 칩 캡슐, 강조 버튼 캡슐, 폴더 색 원, 아이콘 칸 원, 장 표시 점 | 흰 펠트 모양 두 개(캡슐·원)를 받아, 색별·다크용은 구현 때 팔레트 값(PRODUCT §2 "디자인 팔레트")으로 칠해 만든다. 캡슐은 가로로 늘려 쓴다 (양 끝을 고정하는 늘이기 영역) | PR② |
+
+바꾸지 않는 것:
+- 시스템이 그리는 것: 내비게이션 뒤로 가기 화살표, 메뉴, 알림창·확인 대화상자, 날짜 선택기, 권한 프롬프트. 앱이 바꿀 수 없다.
+- 카드·상세 사진의 둥근 모서리 자르기와 카드 아래쪽 어두운 그라데이션. 그림이 아니라 사진을 자르는 틀과 흰 글자를 읽게 하는 장치다.
+
+## 3. 만드는 방법
+§4 의 묶음 프롬프트 세 개를 **그대로 복사해** ChatGPT 에 붙여 넣는다. 고칠 곳은 없다.
+1. 새 대화에서 묶음 1 을 붙여 넣는다. 묶음 2·3 은 **같은 대화에서 이어서** 붙여 넣는다 (앞 묶음의 그림을 기준으로 재질·조명을 맞춘다).
+2. 묶음마다 다 만들면 ChatGPT 가 파일 이름을 붙인 ZIP(`dday-assets-1.zip` 등)을 준다. ZIP 을 만들지 못하면 그림마다 파일 이름을 캡션으로 달아 주므로 그 이름으로 저장한다.
+3. 중간에 멈추면 `continue` 라고 보낸다 (프롬프트가 멈춘 곳 다음 파일 이름을 알려 달라고 시킨다).
+4. 세 묶음의 파일을 한 폴더에 모아 경로를 알려 준다.
+
+**배경은 ChatGPT 에 투명으로 요청하지 않는다.** 첫 시안에서 투명 배경 그림의 가장자리에 흰 부스러기가 남았다. 앱 위에 올릴 그림(폴더 아이콘·화면 아이콘·일러스트·도형)은 밝은 회색(#EEEEEE) 단색 배경으로 받고, 구현 때 배경을 지운다 (맥의 Vision 피사체 분리 등, 품질은 실행해 보고 정한다). 앱에 넣을 크기로 줄이기도 구현 때 한다 (아이콘은 3x 한 장, 크기는 PRODUCT §2 "디자인 에셋").
+
+한 번에 만들 수 있는 장수, ChatGPT 의 Python 이 만든 이미지를 읽어 ZIP 으로 묶을 수 있는지는 직접 확인하지 못했다. 그래서 프롬프트에 캡션으로 대신하는 방법을 함께 넣었다.
+
+## 4. 붙여 넣을 프롬프트
+
+### 묶음 1 — 앱 아이콘·일러스트·카드 배경 (13장)
+```
+You are making image assets for an iOS app called "D-day", a cute pastel D-day counter for Korean women in their teens and twenties ("dakku" diary-decorating mood). Generate the images listed below, ONE IMAGE PER ITEM, in this exact order. Do not combine several items into one image.
+
+STYLE FOR EVERY IMAGE (keep it identical across the whole set):
+A real photograph of handmade craft objects made of soft wool felt and colored paper. Visible felt fibers, neat hand stitching along the edges, slightly imperfect handmade shapes, soft natural window light from the top left, gentle realistic shading. Sharp focus on the whole object (no blur, no shallow depth of field). Clean, calm product-photo look. Colors: soft pastel blush pink, lavender, peach, mint, butter yellow and cream, with natural light and shadow variation. It must NOT look like flat vector clip art: no flat color fills, no uniform outlines. No text, letters, numbers or watermark anywhere.
+
+BACKGROUND RULES:
+- "gray" = a plain seamless light gray (#EEEEEE) studio background, nothing else in the frame, the object fully inside the frame with an even margin, only a soft contact shadow directly under the object.
+- "full" = the whole canvas is the scene itself, edge to edge.
+
+ITEMS (filename | size | background | content):
+1. AppIcon.png | 1024x1024 | full | iOS app icon, square, do not draw rounded corners (iOS rounds them). One felt calendar page with two felt rings on top and a small stitched felt heart on the page, filling about 75% of the canvas, centered, on a cream felt background that fills the whole square. Strong contrast between the calendar and the background, simple bold silhouette that stays clear when shrunk to 60 points. Even soft light, no shadow touching the edges.
+2. AppIcon-Dark.png | 1024x1024 | full | The same icon as item 1 (same calendar, same pose, same size), placed on a deep plum (#1E1A22) felt background, light slightly dimmer.
+3. AppIcon-Tinted.png | 1024x1024 | full | The same icon as item 1 as a black-and-white photograph: light gray calendar on a near-black background, strong light-dark contrast, no color at all.
+4. OnboardingDDays.png | 1024x1024 | gray | Illustration: two overlapping felt D-day cards, one with a tiny felt photo of a flower and a small stitched heart, and a small felt calendar page beside them.
+5. OnboardingFolders.png | 1024x1024 | gray | Illustration: three felt folders (pink, mint, lavender) standing together with tiny felt icons on them (cake, house, heart), and a small felt padlock with a heart.
+6. OnboardingNotifications.png | 1024x1024 | gray | Illustration: a cheerful butter-yellow felt bell with a sewn smiling face, rosy cheeks and a pink felt ribbon, next to a small felt calendar page with a lavender top and a stitched heart.
+7. HomeEmptyIllustration.png | 1024x1024 | gray | Illustration: an empty felt calendar page with a big stitched felt plus sign on it and a tiny felt sparkle beside it, inviting the user to add something.
+8. FolderBackgroundBlushPink.png | 1536x1024 | full | Top-down photo of blush pink handmade paper with felt texture, with about six tiny stitched felt hearts (pastel pink, lavender, butter, mint, peach) placed only along the top quarter. The rest, especially the bottom third, is calm empty paper (white text will sit there).
+9. FolderBackgroundLavender.png | 1536x1024 | full | Same composition as item 8 on lavender handmade paper, with tiny stitched felt stars along the top quarter.
+10. FolderBackgroundPeach.png | 1536x1024 | full | Same composition as item 8 on peach handmade paper, with tiny felt cake slices and confetti along the top quarter.
+11. FolderBackgroundMint.png | 1536x1024 | full | Same composition as item 8 on mint handmade paper, with tiny felt leaves along the top quarter.
+12. FolderBackgroundButter.png | 1536x1024 | full | Same composition as item 8 on butter yellow handmade paper, with tiny felt sparkles along the top quarter.
+13. DefaultCardBackground.png | 1536x1024 | full | Same composition as item 8 on handmade paper that softly blends from blush pink (left) to lavender (right), with tiny felt hearts and stars along the top quarter.
+
+HOW TO DELIVER:
+- Under each image, write its exact filename as the caption (for example "1. AppIcon.png").
+- If you cannot finish all items in one reply, stop after the last finished item and tell me the next item number and filename. When I say "continue", go on from there.
+- When all items are done, use Python to save every generated image with its exact filename as an RGB PNG with no alpha channel, put them in one ZIP named dday-assets-1.zip, and give me the download link. If Python cannot access the generated images, say so and I will save them by the captions.
+```
+
+### 묶음 2 — 폴더 아이콘 (13장)
+```
+Continue making image assets for the same "D-day" app. Use exactly the same handmade felt craft photo style, light and colors as the previous images in this chat. Generate the images listed below, ONE IMAGE PER ITEM, in this exact order. Do not combine several items into one image.
+
+STYLE FOR EVERY IMAGE:
+A real photograph of one handmade object made of soft wool felt and colored paper. Visible felt fibers, neat hand stitching, soft natural window light from the top left, gentle realistic shading, sharp focus (no blur). Colors: soft pastel blush pink, lavender, peach, mint, butter yellow and cream. Not flat vector clip art. No text, letters, numbers or watermark.
+These are small app icons: one single object, front view, simple bold silhouette with few details, centered and filling about 80% of the canvas, so it is still readable when shrunk to 14 points.
+
+ALL ITEMS: 1024x1024, a plain seamless light gray (#EEEEEE) studio background, nothing else in the frame, the object fully inside the frame with an even margin, only a soft contact shadow directly under the object.
+
+ITEMS (filename | content):
+1. FolderIconCake.png | a small felt birthday cake with one candle
+2. FolderIconHouse.png | a cozy little felt house with a heart-shaped window
+3. FolderIconHeart.png | a puffy stitched felt heart
+4. FolderIconStar.png | a chubby stitched felt star
+5. FolderIconGift.png | a felt gift box with a ribbon bow
+6. FolderIconAirplane.png | a small felt airplane
+7. FolderIconBook.png | a closed felt book
+8. FolderIconBriefcase.png | a small felt briefcase
+9. FolderIconGraduationCap.png | a felt graduation cap with a tassel
+10. FolderIconMusicNote.png | a felt music note
+11. FolderIconPawprint.png | a felt pet paw print
+12. FolderIconSparkles.png | felt sparkles (one big four-point star and two small ones)
+13. FolderIconUnfiled.png | an empty little felt storage tray
+
+HOW TO DELIVER:
+- Under each image, write its exact filename as the caption (for example "1. FolderIconCake.png").
+- If you cannot finish all items in one reply, stop after the last finished item and tell me the next item number and filename. When I say "continue", go on from there.
+- When all items are done, use Python to save every generated image with its exact filename as an RGB PNG, put them in one ZIP named dday-assets-2.zip, and give me the download link. If Python cannot access the generated images, say so and I will save them by the captions.
+```
+
+### 묶음 3 — 화면 아이콘·도형 (15장)
+```
+Continue making image assets for the same "D-day" app. Use exactly the same handmade felt craft photo style, light and colors as the previous images in this chat. Generate the images listed below, ONE IMAGE PER ITEM, in this exact order. Do not combine several items into one image.
+
+STYLE FOR EVERY IMAGE:
+A real photograph of one handmade object made of soft wool felt and colored paper. Visible felt fibers, neat hand stitching, soft natural window light from the top left, gentle realistic shading, sharp focus (no blur). Colors: soft pastel blush pink, lavender, peach, mint, butter yellow and cream. Not flat vector clip art. No text, letters, numbers or watermark.
+These are small app icons: one single object, front view, simple bold silhouette with few details, centered and filling about 80% of the canvas, so it is still readable when shrunk to 20 points.
+
+ALL ITEMS: 1024x1024, a plain seamless light gray (#EEEEEE) studio background, nothing else in the frame, the object fully inside the frame with an even margin, only a soft contact shadow directly under the object.
+
+ITEMS (filename | content):
+1. IconInfo.png | a round felt badge with an "i" made of a felt dot and a short felt bar sewn on it (shapes, not a font letter)
+2. IconFolderManage.png | a pastel felt folder
+3. IconAdd.png | a chunky stitched felt plus sign
+4. IconHeart.png | a small felt heart, tilted slightly, different from a plain front-facing heart
+5. IconPhone.png | a small felt smartphone with a tiny stitched heart on the screen
+6. IconLock.png | a small felt padlock with a heart-shaped keyhole
+7. IconLoadError.png | a small sad felt cloud with a sewn frowning face and a tiny felt raindrop
+8. IconFilterEmpty.png | a small empty felt box, slightly open
+9. IconPhotoPlaceholder.png | a small felt photo frame with a felt mountain and sun inside
+10. IconPhotoAdd.png | a small stack of two felt photos with a tiny felt plus
+11. IconCheck.png | a chunky stitched felt check mark
+12. IconTrash.png | a small felt trash can
+13. IconChevron.png | a small rounded felt arrow pointing right
+14. ShapeCapsule.png | a plain horizontal capsule (pill) shape cut from white felt with stitching along the edge, no icon and no decoration, width about 3 times the height
+15. ShapeCircle.png | a plain circle cut from white felt with stitching along the edge, no icon and no decoration
+
+HOW TO DELIVER:
+- Under each image, write its exact filename as the caption (for example "1. IconInfo.png").
+- If you cannot finish all items in one reply, stop after the last finished item and tell me the next item number and filename. When I say "continue", go on from there.
+- When all items are done, use Python to save every generated image with its exact filename as an RGB PNG, put them in one ZIP named dday-assets-3.zip, and give me the download link. If Python cannot access the generated images, say so and I will save them by the captions.
+```
+
+## 5. 목록 (파일 이름 → 쓰는 곳)
+프롬프트(§4)에 있는 그림이 앱의 어디에 쓰이는지다. 구현 때 이 표로 에셋을 넣는다. "배경 지움"은 회색 배경으로 받아 구현 때 지우는 그림이다.
+
+### A1. 앱 아이콘 (묶음 1, 1024×1024, 불투명·알파 없음)
+| 파일 이름 | 쓰는 곳 |
+|---|---|
+| `AppIcon` | App `Resources/Assets.xcassets/AppIcon` 라이트 |
+| `AppIcon-Dark` | 같은 곳 다크 |
+| `AppIcon-Tinted` | 같은 곳 tinted (iOS 가 밝기를 기준으로 다시 칠한다) |
+
+### A2. 폴더 아이콘 (묶음 2, 1024×1024, 배경 지움)
+예전에는 글자색으로 칠하는 단색 템플릿이었고, 지금은 원래 색(컬러 사진)으로 폴더 색 원·칩 위에 그대로 올라간다.
+| 파일 이름 | 그림 (지금 키) |
+|---|---|
+| `FolderIconCake` | 케이크 (생일) |
+| `FolderIconHouse` | 집 (가족) |
+| `FolderIconHeart` | 하트 (연인) |
+| `FolderIconStar` | 별 (기타) |
+| `FolderIconGift` | 선물 |
+| `FolderIconAirplane` | 비행기 |
+| `FolderIconBook` | 책 |
+| `FolderIconBriefcase` | 서류가방 |
+| `FolderIconGraduationCap` | 학사모 |
+| `FolderIconMusicNote` | 음표 |
+| `FolderIconPawprint` | 발자국 |
+| `FolderIconSparkles` | 반짝이 |
+| `FolderIconUnfiled` | 미분류 (예전 SF Symbol `tray`) |
+
+### A3. 카드 기본 배경 (묶음 1, 1536×1024 가로, 불투명)
+사진이 없는 카드·상세의 배경이다. 카드 아래쪽에 흰 글자(제목·D-day)가 올라가므로 장식은 위쪽 1/4 에만 둔다.
+| 파일 이름 | 쓰는 곳 |
+|---|---|
+| `FolderBackgroundBlushPink`·`Lavender`·`Peach`·`Mint`·`Butter` | 그 색 폴더의 사진 없는 카드·상세 |
+| `DefaultCardBackground` | 미분류의 사진 없는 카드·상세 |
+
+### A4. 일러스트 (묶음 1, 1024×1024, 배경 지움)
+| 파일 이름 | 쓰는 곳 |
+|---|---|
+| `OnboardingDDays` | 첫 실행 안내 ①장 (280pt) |
+| `OnboardingFolders` | 첫 실행 안내 ②장 (280pt) |
+| `OnboardingNotifications` | 첫 실행 안내 ③장 (280pt) |
+| `HomeEmptyIllustration` | 홈 빈 화면 (160pt) |
+
+### B. 화면 아이콘 (묶음 3, 1024×1024, 배경 지움)
+| 파일 이름 | 예전 (SF Symbol) | 쓰는 곳 |
+|---|---|---|
+| `IconInfo` | `info.circle` | 홈 툴바 [앱 정보] |
+| `IconFolderManage` | `folder` | 홈 툴바 [폴더 관리] |
+| `IconAdd` | `plus` | 홈 툴바 [추가], 폴더 관리 [새 폴더] |
+| `IconHeart` | `heart`·`heart.fill` | 앱 정보·안내 약속 "무료·광고 없음" |
+| `IconPhone` | `iphone` | 앱 정보 약속 "기기 안에만" |
+| `IconLock` | `lock`·`lock.fill` | 앱 정보 약속 "서버·로그인 없음", 안내 약속 "기기 안에만" |
+| `IconLoadError` | `exclamationmark.triangle` | 홈 불러오기 오류 |
+| `IconFilterEmpty` | `tray` | 홈 필터 결과 없음 |
+| `IconPhotoPlaceholder` | `photo` | 편집 화면 사진 자리 |
+| `IconPhotoAdd` | `photo.on.rectangle` | 편집 화면 [사진 추가]·[사진 바꾸기] |
+| `IconCheck` | `checkmark` | 폴더 폼 색 고르기 선택 표시 |
+| `IconTrash` | `trash` | 홈·폴더 관리 밀어서 삭제 |
+| `IconChevron` | `chevron.right` | 폴더 관리 목록 행 화살표 |
+
+### C. 도형 (묶음 3, 1024×1024, 배경 지움)
+흰 펠트 모양 하나씩만 받는다. 색별(폴더 색 5·강조색·옅은 채우기)·다크용은 구현 때 이 모양을 팔레트 값으로 칠해 만들고(펠트 질감은 남긴다), 캡슐은 양 끝을 고정하고 가운데를 늘려 칩·버튼 길이에 맞춘다.
+| 파일 이름 | 쓰는 곳 |
+|---|---|
+| `ShapeCapsule` | 홈 필터 칩, 강조 버튼(다음·알림 받기·디데이 추가·다시 시도) |
+| `ShapeCircle` | 폴더 색 원(26pt·40pt), 아이콘 고르기 칸(44pt), 장 표시 점(8pt) |
+
+## 6. 구현 때 확인할 것 (이미지를 받은 뒤)
+문서만 보고 정하지 않고 시뮬레이터·실제 처리로 실행해 본 값으로 정한다.
+- 받은 파일: 41장이 모두 있는지, 크기가 맞는지, 앱 아이콘에 알파가 없는지(있으면 없애고 넣는다, PRODUCT §2 "디자인 에셋"), 앱 아이콘에 둥근 모서리나 글자가 그려졌으면 다시 받는다.
+- 배경 지우기: 펠트 털의 보송한 가장자리와 바닥 그림자가 라이트·다크 배경 위에서 깔끔한지. 그림자를 남길지 지울지, 품질이 부족하면 프롬프트를 바꿔 다시 받을지 정한다.
+  - 결과 (PR①): 배경을 지우고 바닥 그림자도 지운 준비본을 넣었다. 넣은 크기는 폴더·작은 화면 아이콘 216×216·큰 화면 아이콘 336×336(`3x` 한 장), 일러스트 840 이하·480, 배경 1200×800 JPEG, 앱 아이콘 1024 원본 그대로 (PRODUCT §2 "디자인 에셋").
+- 작은 크기: 칩 아이콘 14pt, 장 표시 점 8pt, 툴바 아이콘에서 알아볼 수 있는지. 안 되면 그 크기용 그림을 따로 받는다.
+  - 결과 (PR①): 칩 아이콘 14pt·툴바 24pt 는 기본 글자 크기에서 알아볼 수 있어 따로 받지 않았다. 장 표시 점은 PR② 에서 본다.
+- 도형 칠하기: 흰 펠트 모양을 팔레트 색으로 칠했을 때 질감이 남고 색이 팔레트와 맞는지, 캡슐 늘이기가 펠트 바느질 무늬를 어색하게 늘리지 않는지, 글자 크기 설정(Dynamic Type)·동작 줄이기(`appSelectionScale`·`.appPressable`)와 함께 깨지지 않는지.
+- 툴바·밀어서 삭제 버튼에 컬러 이미지를 넣으면 시스템이 단색(템플릿)으로 칠하는지. 칠하면 원래 색으로 그리게(`renderingMode(.original)`) 할 수 있는지, 밀어서 삭제는 시스템이 그리는 영역이라 단색이 남는지.
+  - 결과 (PR①): 툴바·밀어서 삭제 모두 미리 그린 원래 색 이미지(`AppImage.renderedImage(side:)`)가 컬러로 보이고 단색으로 칠해지지 않는다 (iOS 27.0 시뮬레이터, 라이트·다크).
+- 사진 선택 버튼(`PhotoPickerButtonConfiguration.systemImage`, Client Photo)은 SF Symbol 이름을 받으므로 이미지를 넘기는 방식으로 바꿔야 한다.
+  - 결과 (PR①): `image: ImageResource` 로 바꿨다 (Feature 가 `AppImage.photoAdd.resource` 를 넘긴다).
+- 폴더 아이콘이 컬러가 되면 `FolderIconImage`·`FolderMenuLabel` 의 템플릿 칠하기를 빼고, 시스템 메뉴 Picker 안에서도 컬러로 보이는지 본다.
+  - 결과 (PR①): 템플릿 칠하기를 뺐다 (에셋 `original`, 메뉴는 미리 그린 원래 색 이미지). 메뉴 Picker 접힌 행·펼친 메뉴(기본 글자 크기) 모두 컬러로 보이고, 큰 글자에서는 전처럼 펼친 메뉴의 아이콘을 시스템이 숨긴다 (iOS 27.0 시뮬레이터).
+- 앱 아이콘: 홈 화면(60pt)·설정(29pt)·알림(20pt) 크기에서 형태가 보이는지, tinted 모드에서 iOS 가 다시 칠한 모양이 뭉개지지 않는지.
+  - 결과 (PR①): 시뮬레이터 홈 화면(라이트)에서 형태가 보이고, 세 벌을 180·87·60·58·40px 로 줄여도 알아볼 수 있다. 시뮬레이터 홈 화면은 다크 모드에서도 아이콘 스타일이 라이트로 남고 아이콘 스타일(tinted)을 바꿀 수 없어, 다크·tinted 표시는 실기기에서 본다.

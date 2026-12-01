@@ -66,3 +66,14 @@ private func lastPageModel(_ authorization: NotificationAuthorization?) -> Onboa
   .appTheme()
   .onboardingOverlay(model)
 }
+
+#Preview("큰 글자: ② 폴더·약속") {
+  @Previewable @State var model = {
+    let model = OnboardingModel(notificationAuthorization: nil, onFinished: { _ in })
+    model.nextButtonTapped()
+    return model
+  }()
+  OnboardingView(model: model)
+    .appTheme()
+    .dynamicTypeSize(.accessibility5)
+}

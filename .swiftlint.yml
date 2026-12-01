@@ -77,6 +77,13 @@ custom_rules:
     message: "Model 상태는 private(set) 입니다. Binding(get:set:) 으로 이벤트 메서드를 호출하세요."
     severity: error
 
+  no_sf_symbol:
+    name: "SF Symbol 금지"
+    included: "Projects/(App/Sources|Features/[^/]+/Sources|Shared/DesignSystem/Sources|Clients/Photo/(Impl|Testing))/"
+    regex: "(Image\\s*\\(\\s*systemName\\s*:|\\bsystemImage\\s*:)"
+    message: "화면 아이콘은 DesignSystem AppImage 에셋(펠트 그림)을 씁니다 (docs/PRODUCT.md §3 색·글꼴 행)."
+    severity: error
+
   no_network:
     name: "네트워크 호출 금지"
     included: "Projects/"

@@ -80,3 +80,19 @@ import SwiftUI
     .preferredColorScheme(.dark)
     .appReduceMotion(true)
 }
+
+// MARK: - 큰 글자 (AX5: 사진 자리·[사진 추가]·폴더 메뉴 아이콘이 글자 크기를 따라 커지는지)
+
+#Preview("큰 글자: 수정 (사진 있음)") {
+  @Previewable @State var model = ExampleScenario.editWithPhoto.makePreviewModel()
+  DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
+    .appTheme()
+    .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("큰 글자: 추가 (사진 없음)") {
+  @Previewable @State var model = ExampleScenario.addEmptyTitle.makePreviewModel()
+  DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
+    .appTheme()
+    .dynamicTypeSize(.accessibility5)
+}
