@@ -83,6 +83,50 @@ struct ReminderModelAuthorizationTests {
     #expect(fake.requestAuthorizationCount == 1)
   }
 
+  @Test("미결정 + 안내 [알림 받기]: 한 번 요청하고 허용이면 예약, 콜백 .authorized")
+  func notDeterminedNotificationsRequestedAllowed() async {
+    let fake = LocalNotificationClientFake(status: .notDetermined, statusAfterRequest: .authorized)
+    let model = self.makeModel(fake)
+
+    await model.notificationsRequested()
+
+    #expect(fake.requestAuthorizationCount == 1)
+    #expect(model.authorization == .authorized)
+    #expect(fake.pending == ReminderSample.examRequests)
+    #expect(model.lastOutcome == .scheduled(count: 3))
+    #expect(self.harness.authorizationChanges == [.authorized])
+  }
+
+  @Test("미결정 + 안내 [알림 받기] → 거부: 비우고 .notAllowed, 콜백 .denied")
+  func notDeterminedNotificationsRequestedDenied() async {
+    let fake = LocalNotificationClientFake(status: .notDetermined, statusAfterRequest: .denied)
+    let model = self.makeModel(fake)
+
+    await model.notificationsRequested()
+
+    #expect(fake.requestAuthorizationCount == 1)
+    #expect(model.authorization == .denied)
+    #expect(fake.pending.isEmpty)
+    #expect(model.lastOutcome == .notAllowed)
+    #expect(self.harness.authorizationChanges == [.denied])
+  }
+
+  @Test("정해진 상태 + 안내 [알림 받기]: 요청하지 않는다", arguments: [
+    NotificationAuthorization.denied,
+    .authorized,
+    .provisional,
+  ])
+  func decidedNotificationsRequestedDoesNotRequest(status: NotificationAuthorization) async {
+    let fake = LocalNotificationClientFake(status: status)
+    let model = self.makeModel(fake)
+
+    await model.notificationsRequested()
+
+    #expect(fake.requestAuthorizationCount == 0)
+    #expect(model.authorization == status)
+    #expect(model.lastOutcome == (status == .denied ? .notAllowed : .scheduled(count: 3)))
+  }
+
   @Test("거부 + 디데이 변경(요청): 정해진 상태라 요청하지 않는다")
   func deniedDoesNotRequest() async {
     let fake = LocalNotificationClientFake(status: .denied)

@@ -118,6 +118,52 @@ struct ReminderModelOverlapTests {
     #expect(client.replaces.count == 2)
   }
 
+  @Test("앱 시작 교체 중 안내 [알림 받기]: 바로 돌아가고, 앞 회차가 끝난 뒤 다음 회차에서 요청 1회")
+  func notificationsRequestedDuringAppLaunchAsksInNextPass() async throws {
+    let client = ControlledNotificationClient(status: .notDetermined)
+    let model = self.harness.makeModel(store: DDayStoreClientFake(dDays: [ReminderSample.exam]), notifications: client)
+    let task = Task { await model.appLaunched() }
+    try await client.waitForPendingReplace()
+
+    await model.notificationsRequested()
+    #expect(client.requestAuthorizationCount == 0)
+    #expect(model.isScheduling)
+
+    try client.resumeReplace()
+    try await client.waitForPendingAuthorization()
+    #expect(client.requestAuthorizationCount == 1)
+
+    try client.resumeAuthorization(with: .authorized)
+    try await client.waitForPendingReplace()
+    try client.resumeReplace()
+    await task.value
+
+    #expect(client.requestAuthorizationCount == 1)
+    #expect(client.replaces == [[], ReminderSample.examRequests])
+    #expect(self.harness.authorizationChanges == [.notDetermined, .authorized])
+    #expect(!model.isScheduling)
+  }
+
+  @Test("프롬프트 중 안내 [알림 받기] 다시: 다음 회차는 정해진 상태라 요청은 총 1회")
+  func notificationsRequestedDuringPromptAsksOnce() async throws {
+    let client = ControlledNotificationClient(status: .notDetermined)
+    let model = self.harness.makeModel(store: DDayStoreClientFake(dDays: [ReminderSample.exam]), notifications: client)
+    let task = Task { await model.notificationsRequested() }
+    try await client.waitForPendingAuthorization()
+
+    await model.notificationsRequested()
+
+    try client.resumeAuthorization(with: .authorized)
+    try await client.waitForPendingReplace()
+    try client.resumeReplace()
+    try await client.waitForPendingReplace()
+    try client.resumeReplace()
+    await task.value
+
+    #expect(client.requestAuthorizationCount == 1)
+    #expect(client.replaces == [ReminderSample.examRequests, ReminderSample.examRequests])
+  }
+
   @Test("교체 실패 뒤 한 번 더 회차는 새로 교체한다")
   func failedReplaceThenRerun() async throws {
     let client = ControlledNotificationClient()

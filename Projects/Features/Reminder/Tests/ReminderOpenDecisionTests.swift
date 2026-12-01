@@ -35,6 +35,12 @@ struct ReminderOpenDecisionTests {
     #expect(self.decide(sheet: true, dDay: self.exam, detail: self.exam.id) == .ignore)
   }
 
+  @Test("첫 실행 안내가 떠 있으면(isSheetPresented) 홈 불러오는 중인 콜드 스타트 탭도 보류하지 않고 무시")
+  func onboardingCoverIgnoresColdStartTap() {
+    // App 은 안내 덮개를 시트와 같은 Bool 로 넘긴다. 콜드 스타트 탭은 홈 불러오기가 끝나기 전에 온다.
+    #expect(self.decide(sheet: true, home: .loading, dDay: nil) == .ignore)
+  }
+
   @Test("홈 불러오는 중: 보류 (상세가 떠 있어도)")
   func loadingHolds() {
     #expect(self.decide(home: .loading, dDay: nil) == .hold)
