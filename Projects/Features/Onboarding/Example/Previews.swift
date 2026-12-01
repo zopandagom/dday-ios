@@ -77,3 +77,22 @@ private func lastPageModel(_ authorization: NotificationAuthorization?) -> Onboa
     .appTheme()
     .dynamicTypeSize(.accessibility5)
 }
+
+// MARK: - 펠트 도형 (강조 버튼 펠트 캡슐·장 표시 펠트 원)
+
+#Preview("다크 ③ 막힘 전·동작 줄이기 (펠트 버튼·점)") {
+  @Previewable @State var model = lastPageModel(.notDetermined)
+  OnboardingView(model: model)
+    .appTheme()
+    .preferredColorScheme(.dark)
+    .appReduceMotion(true)
+}
+
+#Preview("③ 끝난 뒤 막힘 (펠트 버튼 전체 흐림)") {
+  @Previewable @State var model = {
+    let model = lastPageModel(.authorized)
+    model.startButtonTapped()
+    return model
+  }()
+  OnboardingView(model: model).appTheme()
+}

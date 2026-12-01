@@ -201,7 +201,9 @@ public struct HomeView: View {
         ForEach(self.model.folders) { folder in
           self.chip(folder.name.text, color: folder.color, icon: folder.icon, filter: .folder(folder.id))
         }
-        self.chip(Text(FolderText.unfiled), color: nil, icon: nil, filter: .unfiled)
+        FolderChip.unfiled(isSelected: self.model.filter == .unfiled) {
+          self.model.filterSelected(.unfiled)
+        }
         FolderChip(title: Text(HomeText.folderManager), color: nil, icon: nil, isSelected: false) {
           self.model.folderManagerButtonTapped()
         }
