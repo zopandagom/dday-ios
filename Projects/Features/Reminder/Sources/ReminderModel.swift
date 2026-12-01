@@ -10,9 +10,10 @@ import Observation
 ///   이 앱의 대기 요청을 모두 지운 뒤 새로 넣는다 (`LocalNotificationClient.replacePending`). 지난번과 같아도 건너뛰지 않는다.
 /// - 회차는 한 번에 하나만 돈다 (`ReminderSchedulePass`): 도는 중에 온 요청은 바로 돌아가고, 지금 회차가 끝나면 한 번만 더
 ///   돈다. 그래서 늦게 끝난 옛 회차가 새 회차의 결과를 덮지 않는다. 처음 부른 쪽만 마지막 회차까지 기다린다.
-/// - 권한: 요청은 `dDaysChanged(requestAuthorizationIfNeeded: true)` 로 온 바람이 있고 상태가 미결정일 때만, 회차당 한 번
-///   (`ReminderAuthorizationDecision`). 거부·미결정이면 대기 요청을 비운다(오류가 아니다). 읽은 권한이 바뀔 때마다
-///   `onAuthorizationChanged` 로 알린다 (App 이 떠 있는 편집 화면에 거부 안내를 넘긴다).
+/// - 권한: 요청은 `dDaysChanged(requestAuthorizationIfNeeded: true)`·`notificationsRequested()` 로 온 바람이 있고
+///   상태가 미결정일 때만, 회차당 한 번 (`ReminderAuthorizationDecision`). 거부·미결정이면 대기 요청을 비운다(오류가 아니다).
+///   읽은 권한이 바뀔 때마다 `onAuthorizationChanged` 로 알린다 (App 이 떠 있는 편집 화면에 거부 여부,
+///   첫 실행 안내에 상태를 넘긴다).
 /// - 실패: 저장소를 읽지 못하면 대기 요청을 그대로 두고, 추가가 일부 실패하면 들어간 것만 남긴다. 둘 다 다음 시점에 다시
 ///   전체 교체한다. 사용자에게 보이는 실패는 없다.
 /// - 썸네일: 사진이 있는 디데이의 요청에 썸네일을 붙인다. 첨부하지 못한 요청은 썸네일 없이 들어가고, 그 수는
@@ -88,6 +89,12 @@ public final class ReminderModel {
   /// 상태가 미결정일 때 한 번 요청한다.
   public func dDaysChanged(requestAuthorizationIfNeeded: Bool) async {
     await self.schedule(requestAuthorization: requestAuthorizationIfNeeded)
+  }
+
+  /// 사용자가 알림을 받겠다고 함 (첫 실행 안내 ③장 [알림 받기], App 이 안내 덮개를 내린 같은 차례에 부른다).
+  /// 이번 또는 다음 회차에서 상태가 미결정일 때 한 번 요청하고 예약한다 (정해졌으면 요청 없이 예약·비우기만).
+  public func notificationsRequested() async {
+    await self.schedule(requestAuthorization: true)
   }
 
   /// 편집 화면의 [설정 열기] (App 이 편집 콜백에서 부른다). 이 앱의 알림 설정 화면을 연다. 회차·상태와 무관하고 겹쳐도 그대로 연다.

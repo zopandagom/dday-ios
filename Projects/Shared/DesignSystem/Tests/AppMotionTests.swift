@@ -24,14 +24,16 @@ struct AppMotionTests {
     #expect(AppMotion.pressOpacity(isPressed: false, reduceMotion: true) == 1)
   }
 
-  @Test("동작 줄이기면 목록은 애니메이션이 없고 고름·누름은 짧은 easeInOut 이다")
+  @Test("동작 줄이기면 목록·장 넘김·덮개는 애니메이션이 없고 고름·누름은 짧은 easeInOut 이다")
   func reduceMotionAnimation() {
     #expect(AppMotion.animation(.list, reduceMotion: true) == nil)
+    #expect(AppMotion.animation(.page, reduceMotion: true) == nil)
+    #expect(AppMotion.animation(.overlay, reduceMotion: true) == nil)
     #expect(AppMotion.animation(.selection, reduceMotion: true) == .easeInOut(duration: 0.15))
     #expect(AppMotion.animation(.press, reduceMotion: true) == .easeInOut(duration: 0.15))
   }
 
-  @Test("동작 줄이기가 꺼져 있으면 모든 종류에 애니메이션이 있다", arguments: [AppMotion.Kind.list, .selection, .press])
+  @Test("동작 줄이기가 꺼져 있으면 모든 종류에 애니메이션이 있다", arguments: [AppMotion.Kind.list, .selection, .press, .page, .overlay])
   func animationWithoutReduceMotion(kind: AppMotion.Kind) {
     #expect(AppMotion.animation(kind, reduceMotion: false) != nil)
   }

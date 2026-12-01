@@ -29,6 +29,8 @@ public extension Client {
   /// 로컬 알림 (UserNotifications): 권한 상태·요청, 대기 요청 교체(썸네일 첨부), 알림 탭 전달(delegate)·떠 있을 때 배너,
   /// 이 앱의 알림 설정 화면 열기(UIKit).
   static let localNotification = Client("LocalNotification")
+  /// 앱 설정 값 (UserDefaults): 첫 실행 안내를 끝냈다는 표시. 동기 읽기·쓰기, 실패 없음.
+  static let appPreferences = Client("AppPreferences")
 }
 
 /// 화면 단위 기능 모듈. Feature 끼리는 서로 의존하지 않는다.
@@ -41,6 +43,8 @@ public enum Feature: String, CaseIterable {
   case folderManager = "FolderManager"
   /// 알림 예약 흐름 (권한·다시 예약·알림 탭 구독과 열기 판단). 앱에 보이는 화면은 없고 Example 만 있다.
   case reminder = "Reminder"
+  /// 첫 실행 안내 (3장: 디데이·사진 / 폴더·약속 / 알림). 결과는 App 이 받아 표시를 쓰고 알림 권한 요청 회차를 부른다.
+  case onboarding = "Onboarding"
 
   public var name: String { "\(self.rawValue)Feature" }
   public var tests: String { "\(self.name)Tests" }

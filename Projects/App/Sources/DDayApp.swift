@@ -1,3 +1,4 @@
+import AppPreferencesImpl
 import Core
 import DDayEditorFeature
 import DDayStoreImpl
@@ -6,10 +7,12 @@ import FolderManagerFeature
 import Foundation
 import HomeFeature
 import LocalNotificationImpl
+import OnboardingFeature
 import PhotoImpl
 import SwiftUI
 
 /// 조립 지점. Client Impl 을 만들어 Feature Model 에 주입하는 곳은 여기뿐이다.
+/// 첫 실행이면 홈 위에 안내 덮개를 띄운다 (`AppFlow.onboarding`, Onboarding `onboardingOverlay`).
 @main
 struct DDayApp: App {
   @State private var flow: AppFlow
@@ -28,10 +31,13 @@ struct DDayApp: App {
     // 로컬 알림 Client 는 만들 때(여기, `didFinishLaunching` 전) 알림 탭 delegate 를 붙이므로 앱에 하나만 둔다
     // (둘을 만들면 마지막 것이 delegate 를 가져간다). 설정 화면 열기도 이 Client 가 한다 (App 은 UIKit 을 import 하지 않는다).
     let notifications = LocalNotificationClientImpl()
+    // 첫 실행 안내를 끝냈다는 표시(UserDefaults). 앱에 하나, 흐름이 init 에서 동기로 읽어 첫 화면을 정한다.
+    let preferences = AppPreferencesClientImpl()
     self._flow = State(initialValue: AppFlow(
       store: store,
       photoClient: photoClient,
       notifications: notifications,
+      preferences: preferences,
       today: { CalendarDay(Date(), in: .autoupdatingCurrent) }
     ))
   }
@@ -104,6 +110,9 @@ struct DDayApp: App {
         DDayEditorView(model: session.model, photoPickerButton: PhotoPickerButton.init)
           .appTheme()
       }
+      // 첫 실행 안내 (홈 위 덮개). init 에서 만든 세션이라 첫 프레임부터 그린다. 아래 홈 불러오기·알림 회차는 그대로 돈다.
+      // 편집 시트는 흐름이 안내 중 열지 않는다 (시트는 덮개 위에 뜰 수 있어 덮개에 기대지 않는다).
+      .onboardingOverlay(self.flow.onboarding?.model)
       // 알림 다시 예약: 앱 시작·앱 복귀 (권한 요청 없음). 홈의 복귀 처리(HomeView)와 별개다.
       .task {
         await self.flow.reminderModel.appLaunched()

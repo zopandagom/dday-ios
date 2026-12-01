@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 앱 화면의 움직임. 애니메이션은 여기를 거쳐 손쉬운 사용의 '동작 줄이기'를 따른다:
-/// 켜져 있으면 크기·위치가 움직이는 효과를 빼고 색·투명도 바뀜만 짧게 남긴다 (목록 행 바뀜은 애니메이션 없이 바로).
+/// 켜져 있으면 크기·위치가 움직이는 효과를 빼고 색·투명도 바뀜만 짧게 남긴다 (목록·장 넘김·덮개 사라짐은 애니메이션 없이 바로).
 /// '동작 줄이기' 값은 `appReduceMotion(_:)` 로 덮어쓴 값이 있으면 그것, 없으면 시스템 값이다
 /// (시스템 `accessibilityReduceMotion` 은 읽기 전용이라 Example 이 덮어쓸 수 없어 따로 둔다).
 public enum AppMotion {
@@ -13,18 +13,29 @@ public enum AppMotion {
     case selection
     /// 눌림 (버튼을 누르는 동안 작아짐).
     case press
+    /// 장 넘김 (첫 실행 안내의 장이 옆으로 미끄러짐). 밀기·버튼 모두.
+    case page
+    /// 덮개 사라짐 (투명도).
+    case overlay
   }
 
-  /// 종류와 '동작 줄이기'에 맞는 애니메이션. 동작 줄이기면 목록은 애니메이션 없이 바로 바뀌고(nil), 나머지는 짧은 easeInOut 이다.
+  /// 종류와 '동작 줄이기'에 맞는 애니메이션. 동작 줄이기면 목록·장 넘김·덮개 사라짐은 애니메이션 없이 바로 바뀌고(nil),
+  /// 고르기·누름은 짧은 easeInOut 이다.
   /// 목록은 애니메이션이 있으면 곡선과 상관없이 List 가 행을 위아래로 미끄러뜨려서(iOS 27 시뮬레이터 실행 값) 없앤다.
+  /// 장 넘김은 애니메이션이 있어야 버튼으로 넘길 때도 장이 미끄러진다(없으면 한 프레임에 바뀜, iOS 27 시뮬레이터 실행 값).
   public static func animation(_ kind: Kind, reduceMotion: Bool) -> Animation? {
     if reduceMotion {
-      return kind == .list ? nil : .easeInOut(duration: 0.15)
+      return switch kind {
+      case .list, .page, .overlay: nil
+      case .selection, .press: .easeInOut(duration: 0.15)
+      }
     }
     return switch kind {
     case .list: .snappy
     case .selection: .spring(duration: 0.3, bounce: 0.4)
     case .press: .spring(duration: 0.2, bounce: 0.3)
+    case .page: .easeInOut(duration: 0.35)
+    case .overlay: .easeOut(duration: 0.3)
     }
   }
 

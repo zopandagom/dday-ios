@@ -8,7 +8,7 @@ import ReminderFeature
 import SwiftUI
 
 /// App 없이 알림 예약 흐름만 돌려 보는 데모 앱. 시나리오(권한·실패)를 고르면 Fake 로 `ReminderModel` 을 만들고,
-/// App 의 시점(앱 실행·복귀·디데이 변경)을 버튼으로 보내 상태와 예약 목록(`scheduledRequests`, 썸네일 유무)을 보인다.
+/// App 의 시점(앱 실행·복귀·디데이 변경·첫 실행 안내 [알림 받기])을 버튼으로 보내 상태와 예약 목록(`scheduledRequests`, 썸네일 유무)을 보인다.
 /// 알림 탭은 Fake 의 `simulateOpen` 으로 흉내 내고, 흉내 낸 화면 상태(시트·홈 상태·떠 있는 상세)로 계산한
 /// `ReminderOpenDecision` 을 "마지막 탭 판단" 에 보인다 (판단을 화면 상태에 적용하지는 않는다).
 /// 영어 문구는 `-AppleLanguages "(en)"` 로 실행해 본다.
@@ -193,6 +193,9 @@ struct ExampleSessionSections: View {
       }
       Button("디데이 변경") {
         Task { await self.session.send { await $0.dDaysChanged(requestAuthorizationIfNeeded: false) } }
+      }
+      Button("안내 [알림 받기] (권한 요청)") {
+        Task { await self.session.send { await $0.notificationsRequested() } }
       }
       Button("설정에서 허용으로 바꾸기") { Task { await self.session.allowInSettings() } }
       Button("설정 열기") { Task { await self.session.send { await $0.notificationSettingsRequested() } } }
