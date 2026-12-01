@@ -25,10 +25,36 @@ public struct ElapsedPeriod: Hashable, Sendable {
   }
 
   /// `months` ≥ 0 개월 뒤 같은 날 (없으면 그 달 마지막 날). 호출하는 쪽이 `end` 이하 범위만 넘겨 연도가 넘치지 않는다.
-  private static func adding(months: Int, to day: CalendarDay) -> CalendarDay {
+  static func adding(months: Int, to day: CalendarDay) -> CalendarDay {
     let index = day.month - 1 + months
     let year = day.year + index / 12
     let month = index % 12 + 1
     return CalendarDay(unchecked: year, month, min(day.day, CalendarDay.numberOfDays(year: year, month: month)))
+  }
+}
+
+public extension DDayCalculator {
+  /// 디데이 처음 날짜부터 `today` 까지 지난 기간. 시작일을 구할 수 없거나 `today` 가 시작일보다 앞이면 nil.
+  /// - 양력: `ElapsedPeriod(from: 시작일, to: today)`.
+  /// - 음력: 년은 `today` 까지 온 음력 N주년 수(`occurrence(of:inYear:)`, N주년 알림과 같은 날짜)이고,
+  ///   개월·일은 마지막 음력 주년(없으면 시작일)의 양력 날짜부터 양력으로 센다. 음력 한 해가 양력 1년보다 길면
+  ///   다음 주년 전까지 12개월이 될 수 있다 ("12개월 5일", 년으로 올리지 않는다).
+  ///   다음 주년을 음력 표로 구할 수 없으면(표 범위 밖) 양력과 같이 센다.
+  static func elapsedPeriod(since date: DDayDate, today: CalendarDay) -> ElapsedPeriod? {
+    guard let start = self.originalDay(of: date), start <= today else { return nil }
+    guard case let .lunar(lunar) = date else { return ElapsedPeriod(from: start, to: today) }
+    var years = 0
+    var anchor = start
+    while true {
+      // 시작일을 구할 수 있으면 음력 연도는 표 범위(2050년까지) 안이라 더해도 넘치지 않는다.
+      guard let next = self.occurrence(of: date, inYear: lunar.year + years + 1) else {
+        return ElapsedPeriod(from: start, to: today)
+      }
+      guard next <= today else { break }
+      years += 1
+      anchor = next
+    }
+    guard let rest = ElapsedPeriod(from: anchor, to: today) else { return nil }
+    return ElapsedPeriod(years: years, months: rest.years * 12 + rest.months, days: rest.days)
   }
 }
