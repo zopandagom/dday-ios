@@ -33,4 +33,23 @@ struct HomeAssetTests {
     #expect(Set(names).count == FolderColor.allCases.count)
     #expect(!names.contains(HomeAsset.defaultCardBackground))
   }
+
+  @Test("빈 화면 일러스트가 Feature 번들에 있고 알파 채널(투명 배경)이 있다")
+  func emptyIllustrationIsInBundleWithAlpha() throws {
+    let image = try #require(UIImage(
+      named: HomeAsset.emptyIllustration,
+      in: HomeFeatureResources.bundle,
+      with: nil
+    ))
+    #expect(image.size.width > 0)
+    let alphaInfo = try #require(image.cgImage?.alphaInfo)
+    #expect(![CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(alphaInfo))
+  }
+
+  @Test("빈 화면 일러스트 이름은 배경 이름들과 다르다")
+  func emptyIllustrationNameIsDistinct() {
+    let backgrounds = [nil] + FolderColor.allCases.map(Optional.some)
+    let names = Set(backgrounds.map { HomeAsset.cardBackground(for: $0) })
+    #expect(!names.contains(HomeAsset.emptyIllustration))
+  }
 }

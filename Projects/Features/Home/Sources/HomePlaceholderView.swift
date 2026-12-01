@@ -3,6 +3,7 @@ import SwiftUI
 
 /// 홈 목록이 아닌 상태의 안내 (불러오는 중·불러오기 오류·빈 목록·필터 결과 없음). 목록이 있으면 아무것도 그리지 않는다.
 /// `HomeView` 의 목록 안 안내 행으로 그린다. 제목·버튼은 주아, 설명은 고운돋움이다.
+/// 빈 목록(디데이 0개)은 일러스트(`HomeAsset.emptyIllustration`), 필터 결과 없음은 SF Symbol 이다.
 struct HomePlaceholderView: View {
   let model: HomeModel
 
@@ -65,7 +66,11 @@ struct HomePlaceholderView: View {
           Text(HomeText.emptyTitle)
             .font(.display(.title2))
         } icon: {
-          Image(systemName: "calendar.badge.plus")
+          Image(HomeAsset.emptyIllustration, bundle: .module)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 160, height: 160)
+            .accessibilityHidden(true)
         }
       } description: {
         Text(HomeText.emptyMessage)
