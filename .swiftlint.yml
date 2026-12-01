@@ -84,6 +84,14 @@ custom_rules:
     message: "화면 아이콘은 DesignSystem AppImage 에셋(펠트 그림)을 씁니다 (docs/PRODUCT.md §3 색·글꼴 행)."
     severity: error
 
+  no_code_shape:
+    name: "코드 도형 금지"
+    included: "Projects/(App/Sources|Features/[^/]+/Sources|Shared/DesignSystem/Sources)/"
+    regex: "(\\b(Circle|Capsule|Ellipse)\\s*\\(\\s*(\\)|style\\s*:)|[(,:]\\s*\\.(circle|capsule|ellipse)\\b|\\.buttonStyle\\s*\\(\\s*\\.(bordered|borderedProminent|glass|glassProminent)\\b|\\b(Bordered|BorderedProminent|Glass|GlassProminent)ButtonStyle\\b)"
+    excluded_match_kinds: [comment, doccomment, doccomment.field, string, comment.mark, comment.url]
+    message: "원·캡슐은 DesignSystem 펠트 도형(FeltCircle·FeltCapsule·FeltBadge), 채운 강조 버튼은 appProminentButton() 을 씁니다 (docs/PRODUCT.md §3 색·글꼴 행)."
+    severity: error
+
   no_network:
     name: "네트워크 호출 금지"
     included: "Projects/"
