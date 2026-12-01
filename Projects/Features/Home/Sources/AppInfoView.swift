@@ -15,9 +15,9 @@ public struct AppInfoView: View {
       List {
         Group {
           Section {
-            self.promise(HomeText.infoPromiseFree, systemImage: "heart")
-            self.promise(HomeText.infoPromiseOnDevice, systemImage: "iphone")
-            self.promise(HomeText.infoPromiseNoServer, systemImage: "lock")
+            self.promise(HomeText.infoPromiseFree, image: .heart)
+            self.promise(HomeText.infoPromiseOnDevice, image: .phone)
+            self.promise(HomeText.infoPromiseNoServer, image: .lock)
           } header: {
             Text(HomeText.infoPromises)
           }
@@ -58,12 +58,11 @@ public struct AppInfoView: View {
     }
   }
 
-  private func promise(_ text: LocalizedStringResource, systemImage: String) -> some View {
+  private func promise(_ text: LocalizedStringResource, image: AppImage) -> some View {
     Label {
       Text(text)
     } icon: {
-      Image(systemName: systemImage)
-        .foregroundStyle(AppColor.accentText)
+      AppImageIcon(image, size: 24, relativeTo: .body)
     }
   }
 }
