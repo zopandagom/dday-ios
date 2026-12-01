@@ -131,3 +131,14 @@ private func previewForm(_ mode: FolderFormMode, name: String? = nil) -> FolderF
   .appTheme()
   .dynamicTypeSize(.accessibility5)
 }
+
+// MARK: - 펠트 도형 (색 원·아이콘 칸 배지, 다크 큰 글자에서 격자 열 수가 줄어드는지)
+
+#Preview("다크 큰 글자: 폼 (펠트 원·배지)") {
+  NavigationStack {
+    FolderFormView(model: previewForm(.edit(ExampleFolders.defaults[0])))
+  }
+  .appTheme()
+  .preferredColorScheme(.dark)
+  .dynamicTypeSize(.xxxLarge)
+}

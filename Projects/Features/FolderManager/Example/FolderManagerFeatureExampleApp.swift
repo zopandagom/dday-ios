@@ -10,13 +10,16 @@ import SwiftUI
 /// App 없이 폴더 관리 화면만 띄우는 데모 앱. 시나리오를 고르면 App 과 같은 방식(시트 안 NavigationStack + 관리 화면 +
 /// 폼 push)으로 띄우고, 받은 콜백(폴더 순서·이름, 지운 디데이 수)을 "마지막 콜백" 섹션에 보인다.
 /// 흐름은 `ExampleFlow` (App `AppFlow` 의 관리 시트 부분과 같은 규칙).
-/// 목록 맨 위 "화면 모드" 로 라이트·다크를, "동작 줄이기" 로 움직임(`AppMotion`)을 고른다. 글꼴·팔레트는 App 과 같이 `AppAppearance.apply()`·`appTheme()` 로
-/// 둔다.
+/// 목록 맨 위 "화면 모드" 로 라이트·다크를, "동작 줄이기" 로 움직임(`AppMotion`)을, "글자 크기" 로 큰 글자를 고른다.
+/// 글꼴·팔레트는 App 과 같이 `AppAppearance.apply()`·`appTheme()` 로 둔다.
+/// 확인할 것(펠트 도형): 관리 목록 행 원, 폼 미리보기 칩, 색 고르기(고른 색은 테두리 + 체크, 1.1배로 부드럽게 커짐),
+/// 아이콘 칸(고르지 않음은 회색 통 원, 고름은 폴더 색 테두리). AX5 에서 아이콘 칸이 커지고 격자가 2열이 되는지.
 @main
 struct FolderManagerFeatureExampleApp: App {
   @State private var flow = ExampleFlow()
   @State private var colorScheme = ExampleColorScheme.system
   @State private var reduceMotion = ExampleReduceMotion.system
+  @State private var dynamicTypeSize = ExampleDynamicTypeSize.system
 
   init() {
     AppAppearance.apply()
@@ -28,6 +31,7 @@ struct FolderManagerFeatureExampleApp: App {
         List {
           ExampleColorSchemeSection(selection: self.$colorScheme)
           ExampleReduceMotionSection(selection: self.$reduceMotion)
+          ExampleDynamicTypeSizeSection(selection: self.$dynamicTypeSize)
           Section("마지막 콜백") {
             Text(self.flow.lastFolders)
             Text("지운 디데이 수: \(self.flow.deletedDDayCount)")
@@ -64,11 +68,14 @@ struct FolderManagerFeatureExampleApp: App {
               }
           }
           .appTheme()
+          // 글자 크기는 시트 안으로 이어지지 않아 시트 내용에도 건다.
+          .exampleDynamicTypeSize(self.dynamicTypeSize.value)
         }
       }
       .appTheme()
       .preferredColorScheme(self.colorScheme.colorScheme)
       .appReduceMotion(self.reduceMotion.value)
+      .exampleDynamicTypeSize(self.dynamicTypeSize.value)
     }
   }
 }
