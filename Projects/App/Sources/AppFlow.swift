@@ -1,3 +1,4 @@
+import AppPreferencesInterface
 import Core
 import DDayEditorFeature
 import DDayStoreInterface
@@ -6,10 +7,11 @@ import Foundation
 import HomeFeature
 import LocalNotificationInterface
 import Observation
+import OnboardingFeature
 import PhotoInterface
 import ReminderFeature
 
-/// 화면 흐름(홈 → 상세 push → 편집 시트) 상태. App 이 `@State` 로 소유한다.
+/// 화면 흐름(첫 실행 안내 덮개, 홈 → 상세 push → 편집 시트) 상태. App 이 `@State` 로 소유한다.
 ///
 /// - 홈의 추가 버튼은 추가 모드 편집 시트를, 카드 탭은 그 디데이의 상세 화면(NavigationStack push)을 연다.
 ///   상세의 [편집] 은 수정 모드 편집 시트를 연다. 시트는 NavigationStack 바깥이라 상세 위에서도 전체를 덮는다.
@@ -38,15 +40,22 @@ import ReminderFeature
 /// - 알림: 다시 예약하는 `reminderModel`(Feature `Reminder`, 화면 없음)을 여기서 만들어 소유한다. 앱 시작·복귀는 App 루트가,
 ///   디데이 변경은 여기서 알린다: 편집 결과(saved·savedAsNew·deleted, 끌어내려 닫은 뒤 늦게 끝난 옛 편집 포함), 폴더와 함께 지운
 ///   디데이, 홈 스와이프 삭제 성공(`.notFound` 포함). 홈·상세 반영과 시트 내림 뒤에 부르고 결과는 기다리지 않는다.
-///   권한은 알림 날짜가 하나 이상 켜진 디데이(`reminder.scheduledDaysBefore` 가 비어 있지 않음)를 저장한 결과에서만 요청하고
-///   (시트를 내린 같은 차례, 상태가 미결정일 때만 `reminderModel` 이 프롬프트를 띄운다), 앱 시작·복귀·삭제에서는 요청하지 않는다.
+///   권한은 첫 실행 안내 ③장 [알림 받기](덮개를 내린 같은 차례, `reminderModel.notificationsRequested()`)와 알림 날짜가 하나 이상
+///   켜진 디데이(`reminder.scheduledDaysBefore` 가 비어 있지 않음)를 저장한 결과(시트를 내린 같은 차례)에서만 요청하고
+///   (상태가 미결정일 때만 `reminderModel` 이 프롬프트를 띄운다), 앱 시작·복귀·삭제에서는 요청하지 않는다.
 ///   편집 화면에는 열 때 권한 거부 여부(`reminderModel.authorization == .denied`)를 넘기고, 열린 동안 권한이 바뀌면
-///   (`onAuthorizationChanged`) 떠 있는 편집 모델에 다시 넘긴다. 편집 화면의 [설정 열기] 는
+///   (`onAuthorizationChanged`) 떠 있는 편집 모델에 다시 넘긴다. 떠 있는 첫 실행 안내에도 읽은 권한을 넘긴다(③장 버튼 모양). 편집 화면의 [설정 열기] 는
 ///   `reminderModel.notificationSettingsRequested()` 로 잇는다 (설정 화면은 Client 가 연다).
 /// - 앱 정보: 홈의 [앱 정보]가 앱 정보 시트(`AppInfoView`)를 연다(`infoPresentationChanged`). 편집·폴더 관리 시트와 동시에
-///   뜨지 않고(서로 열지 않는다), 떠 있는 동안 온 알림 탭은 다른 시트와 같이 무시한다.
+///   뜨지 않고(서로 열지 않는다), 첫 실행 안내 중에도 열지 않는다. 떠 있는 동안 온 알림 탭은 다른 시트와 같이 무시한다.
+/// - 첫 실행 안내: init 에서 `preferences.hasCompletedOnboarding()` 을 동기로 읽어 표시가 없으면 `onboarding` 세션을 만든다
+///   (권한은 아직 읽기 전 nil, `appLaunched` 회차가 읽으면 넘긴다). 덮개 표시는 App 루트가 `onboardingOverlay` 로 한다. ③장 버튼 결과는
+///   같은 차례에 세션 id 확인 → 표시 쓰기 → `onboarding = nil`(덮개 내림, 투명도로 사라짐) → [알림 받기]면 `reminderModel.notificationsRequested()`
+///   (결과는 기다리지 않는다, 프롬프트는 사라지는 덮개·홈 위에 뜬다). 중간에 앱을 끄면 표시가 없어 다음 실행에 다시 보인다.
+///   안내가 떠 있는 동안 편집·폴더 관리·앱 정보는 열지 않고, 알림 탭은 시트와 같이 무시한다(보류하지 않는다).
+///   덮개 아래의 홈 불러오기·알림 회차·알림 탭 구독은 그대로 돈다. 세션은 끝나면 nil 이고 이번 실행에 다시 생기지 않는다.
 /// - 알림 탭: App 루트가 `reminderModel.notificationOpensObserved()` 로 구독하고, 탭한 디데이 id 가
-///   `onNotificationOpened` 로 온다. 열기·보류·무시 판단은 Feature 의 순수 값 `ReminderOpenDecision` 이 하고(시트 → 무시,
+///   `onNotificationOpened` 로 온다. 열기·보류·무시 판단은 Feature 의 순수 값 `ReminderOpenDecision` 이 하고(시트·안내 → 무시,
 ///   홈 불러오는 중 → 보류, 불러오기 실패 → 무시, 디데이 없음 → 떠 있는 상세 닫기, 같은 디데이 → 그대로, 다른 상세 → 바꾸기,
 ///   상세 없음 → 열기), 여기서는 반환값대로 `detail`·`pendingOpenedDDayID` 를 바꾸기만 한다. 디데이는 홈이 불러온 목록에서
 ///   찾는다(`homeModel.dDay(id:)`, 필터 무관·삭제 중 제외).
@@ -57,46 +66,6 @@ import ReminderFeature
 @MainActor
 @Observable
 final class AppFlow {
-  /// 떠 있는 편집 시트 하나. id 는 `DDayEditorPresentation` 이 돌려준 세션 id 다.
-  struct EditorSession: Identifiable {
-    let id: UUID
-    let model: DDayEditorModel
-  }
-
-  /// 떠 있는 상세 화면 하나. `==`·`hash` 는 세션 id 만 본다 (모델이 바뀌어도 같은 push 로 본다).
-  struct DetailSession: Identifiable, Hashable {
-    let id: UUID
-    let model: DDayDetailModel
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-      lhs.id == rhs.id
-    }
-
-    func hash(into hasher: inout Hasher) {
-      hasher.combine(self.id)
-    }
-  }
-
-  /// 떠 있는 폴더 관리 시트 하나. id 는 `FolderManagerPresentation` 이 돌려준 세션 id 다.
-  struct FolderManagerSession: Identifiable {
-    let id: UUID
-    let model: FolderManagerModel
-  }
-
-  /// 관리 시트 안에 push 된 폴더 폼 하나. `==`·`hash` 는 세션 id 만 본다 (DetailSession 과 같다).
-  struct FolderFormSession: Identifiable, Hashable {
-    let id: UUID
-    let model: FolderFormModel
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-      lhs.id == rhs.id
-    }
-
-    func hash(into hasher: inout Hasher) {
-      hasher.combine(self.id)
-    }
-  }
-
   let homeModel: HomeModel
   /// 알림 권한·다시 예약. App 루트가 앱 시작·복귀를 알린다.
   let reminderModel: ReminderModel
@@ -106,6 +75,8 @@ final class AppFlow {
   private(set) var folderForm: FolderFormSession?
   /// 앱 정보 시트가 떠 있음.
   private(set) var isInfoPresented = false
+  /// 떠 있는(또는 첫 화면에 띄울) 첫 실행 안내. init 에서 표시를 읽어 정하고, 끝나면 nil. 다시 생기지 않는다.
+  private(set) var onboarding: OnboardingSession?
 
   @ObservationIgnored private var presentation = DDayEditorPresentation()
   @ObservationIgnored private var folderPresentation = FolderManagerPresentation()
@@ -114,6 +85,8 @@ final class AppFlow {
   @ObservationIgnored private var lastFolderFormModel: FolderFormModel?
   @ObservationIgnored private let store: any DDayStoreClient
   @ObservationIgnored private let photoClient: any PhotoClient
+  /// 첫 실행 안내를 끝냈다는 표시 (동기 읽기·쓰기).
+  @ObservationIgnored private let preferences: any AppPreferencesClient
   @ObservationIgnored private let today: @MainActor () -> CalendarDay
   /// 홈이 불러오는 중에 온 알림 탭의 디데이 id (마지막 하나). 홈 불러오기가 끝나면 다시 판단하고 지운다.
   /// 화면에 보이지 않는 값이라 관찰하지 않는다.
@@ -123,12 +96,14 @@ final class AppFlow {
     store: any DDayStoreClient,
     photoClient: any PhotoClient,
     notifications: any LocalNotificationClient,
+    preferences: any AppPreferencesClient,
     today: @escaping @MainActor () -> CalendarDay
   ) {
     // 홈·알림 콜백이 self 를 강하게 잡지 않도록 약한 참조 상자를 넘기고 init 끝에서 채운다.
     let flowReference = WeakAppFlowReference()
     self.store = store
     self.photoClient = photoClient
+    self.preferences = preferences
     self.today = today
     self.homeModel = HomeModel(
       store: store,
@@ -148,6 +123,15 @@ final class AppFlow {
       onAuthorizationChanged: { flowReference.flow?.notificationAuthorizationChanged($0) },
       onNotificationOpened: { flowReference.flow?.notificationOpened($0) }
     )
+    // 첫 화면을 정하려고 표시를 동기로 읽는다 (UserDefaults, 실패 없음).
+    if !preferences.hasCompletedOnboarding() {
+      let sessionID = UUID()
+      self.onboarding = OnboardingSession(id: sessionID, model: OnboardingModel(
+        // 아직 읽기 전. `appLaunched` 회차가 읽으면 `notificationAuthorizationChanged` 로 넘긴다.
+        notificationAuthorization: nil,
+        onFinished: { flowReference.flow?.onboardingFinished($0, sessionID: sessionID) }
+      ))
+    }
     flowReference.flow = self
   }
 
@@ -174,9 +158,9 @@ final class AppFlow {
     self.folderForm = nil
   }
 
-  /// 앱 정보 시트: 홈의 [앱 정보](true. 편집·관리 시트가 떠 있으면 무시)와 시트 바인딩의 set(false)(닫기·끌어내림).
+  /// 앱 정보 시트: 홈의 [앱 정보](true. 편집·관리 시트나 첫 실행 안내가 떠 있으면 무시)와 시트 바인딩의 set(false)(닫기·끌어내림).
   func infoPresentationChanged(_ isPresented: Bool) {
-    guard !isPresented || (self.editor == nil && self.folderManager == nil) else { return }
+    guard !isPresented || (self.editor == nil && self.folderManager == nil && self.onboarding == nil) else { return }
     self.isInfoPresented = isPresented
   }
 
@@ -210,8 +194,8 @@ final class AppFlow {
 
   /// - Parameter defaultFolderID: 추가 모드의 처음 폴더 (홈에서 고른 칩). 수정 모드는 쓰지 않는다.
   private func openEditor(_ mode: DDayEditorMode, defaultFolderID: UUID? = nil) {
-    // 관리·앱 정보 시트가 떠 있으면 편집을 열지 않는다 (시트는 동시에 뜨지 않는다).
-    guard !self.folderPresentation.isPresented, !self.isInfoPresented else { return }
+    // 관리·앱 정보 시트나 첫 실행 안내가 떠 있으면 편집을 열지 않는다 (시트는 동시에 뜨지 않는다).
+    guard self.onboarding == nil, !self.folderPresentation.isPresented, !self.isInfoPresented else { return }
     guard let sessionID = self.presentation.open(newID: UUID()) else { return }
     let model = DDayEditorModel(
       mode: mode,
@@ -274,18 +258,32 @@ final class AppFlow {
     Task { await reminderModel.dDaysChanged(requestAuthorizationIfNeeded: requestAuthorizationIfNeeded) }
   }
 
-  /// 읽은 알림 권한이 바뀜 (`reminderModel` 의 `onAuthorizationChanged`): 떠 있는 편집 모델에 거부 여부를 넘긴다.
-  /// 편집이 떠 있지 않으면 아무것도 하지 않는다 (다음에 열 때 `reminderModel.authorization` 을 읽는다).
-  /// 끌어내려 닫는 중인 모델은 `phase == .finished` 라 무시한다.
+  /// 읽은 알림 권한이 바뀜 (`reminderModel` 의 `onAuthorizationChanged`): 떠 있는 편집 모델에 거부 여부를,
+  /// 떠 있는 첫 실행 안내에 상태를 넘긴다(③장 버튼 모양). 둘 다 없으면 아무것도 하지 않는다
+  /// (편집은 다음에 열 때 `reminderModel.authorization` 을 읽는다). 끌어내려 닫는 중인 편집 모델은 `phase == .finished` 라 무시한다.
   private func notificationAuthorizationChanged(_ status: NotificationAuthorization) {
     self.editor?.model.notificationAuthorizationChanged(isDenied: status == .denied)
+    self.onboarding?.model.notificationAuthorizationChanged(status)
+  }
+
+  /// 첫 실행 안내 ③장 버튼. 떠 있는 세션일 때만: 표시 쓰기 → 덮개 내림 → ([알림 받기]면) 권한 요청 회차.
+  /// 같은 차례에 덮개를 내리고 요청하므로 프롬프트는 사라지는 덮개·홈 위에 뜬다. 결과는 기다리지 않는다.
+  private func onboardingFinished(_ outcome: OnboardingOutcome, sessionID: UUID) {
+    guard self.onboarding?.id == sessionID else { return }
+    self.preferences.markOnboardingCompleted()
+    self.onboarding = nil
+    if outcome == .requestNotifications {
+      let reminderModel = self.reminderModel
+      Task { await reminderModel.notificationsRequested() }
+    }
   }
 }
 
 extension AppFlow {
-  /// 홈의 [폴더 관리]: 관리 시트를 연다. 떠 있거나, 편집·앱 정보 시트가 떠 있거나, 이전 관리·폼 작업이 끝나지 않았으면 무시한다.
+  /// 홈의 [폴더 관리]: 관리 시트를 연다. 떠 있거나, 편집·앱 정보 시트나 첫 실행 안내가 떠 있거나,
+  /// 이전 관리·폼 작업이 끝나지 않았으면 무시한다.
   private func openFolderManager() {
-    guard !self.isInfoPresented else { return }
+    guard self.onboarding == nil, !self.isInfoPresented else { return }
     let isPreviousWorkInFlight = self.lastFolderManagerModel?.isBusy == true
       || self.lastFolderFormModel?.phase == .saving
     guard let sessionID = self.folderPresentation.open(
@@ -362,7 +360,9 @@ extension AppFlow {
   private func applyOpen(_ id: UUID) {
     self.pendingOpenedDDayID = nil
     let decision = ReminderOpenDecision.decide(
-      isSheetPresented: self.editor != nil || self.folderManager != nil || self.isInfoPresented,
+      // 첫 실행 안내(홈 위 덮개)도 시트와 같이 넘긴다: 안내 중 탭은 보류하지 않고 무시한다.
+      isSheetPresented: self.editor != nil || self.folderManager != nil || self.isInfoPresented
+        || self.onboarding != nil,
       home: self.homeState,
       dDay: self.homeModel.dDay(id: id),
       presentedDetailDDayID: self.detail?.model.dDay.id
