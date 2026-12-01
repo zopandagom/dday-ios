@@ -20,13 +20,10 @@ public extension View {
       .containerBackground(AppColor.background, for: .navigation)
   }
 
-  /// 강조 버튼 (채운 캡슐): 채우기는 Blush Pink(`AppColor.accent`), 글자는 파스텔 위 글자색(`AppColor.onPastel`).
-  /// 기본 tint(글자 강조색)로 채우면 다크 모드에서 Blush Pink 위에 밝은 글자가 올라가 대비가 약 2:1 이 된다.
+  /// 강조 버튼 (`AppProminentButtonStyle`): Blush Pink(`AppColor.accent`) 펠트 캡슐에 파스텔 위 글자색(`AppColor.onPastel`).
+  /// 누르는 동안은 `.appPressable` 과 같은 눌림이고, 막히면(`.disabled` 는 이 modifier 바깥) 캡슐·글자 모두 흐려진다.
   func appProminentButton() -> some View {
-    self
-      .buttonStyle(.borderedProminent)
-      .tint(AppColor.accent)
-      .foregroundStyle(AppColor.onPastel)
+    self.buttonStyle(AppProminentButtonStyle())
   }
 
   /// 목록·폼 안의 글자 버튼(파괴 동작이 아닌 것): 글자를 글자 강조색(`AppColor.accentText`)으로, 막혀 있으면 흐린 글자색으로.
@@ -46,9 +43,50 @@ public extension View {
 
 /// DesignSystem 안에서 같이 쓰는 표시 값.
 enum AppTheme {
-  /// 막힌 버튼의 글자·아이콘 불투명도. 글자(`appTextButton()`)와 원래 색 아이콘(`AppImageIcon`·`FolderIconImage`)이 같이 쓴다.
+  /// 막힌 버튼의 글자·아이콘 불투명도. 글자(`appTextButton()`), 원래 색 아이콘(`AppImageIcon`·`FolderIconImage`),
+  /// 강조 버튼(`AppProminentButtonStyle`, 캡슐·글자 전체)이 같이 쓴다.
   /// Client Photo 의 사진 선택 버튼(`PhotoPickerButton`·`PhotoPickerButtonFake`)은 DesignSystem 을 쓰지 않아 같은 값을 다시 적는다.
   static let disabledOpacity: Double = 0.4
+}
+
+/// 펠트 캡슐 강조 버튼. 채우기는 Blush Pink(`AppColor.accent`), 글자는 파스텔 위 글자색(`AppColor.onPastel`):
+/// 기본 tint(글자 강조색)로 쓰면 다크 모드에서 Blush Pink 위에 밝은 글자가 올라가 대비가 약 2:1 이 된다.
+/// 캡슐은 라벨 크기(글자 줄 + 여백)를 따라가고 양 끝은 높이/2 반원이다(`FeltCapsule`). 큰 글자에서 라벨이 두 줄이 되면
+/// 가운데 정렬한다. 눌림은 `AppPressEffect`(`.appPressable` 과 같음), 막히면 전체를 `AppTheme.disabledOpacity` 로 흐린다.
+/// 여백은 환경의 `controlSize` 를 따른다 (`padding(for:)`). 상태 없음.
+public struct AppProminentButtonStyle: ButtonStyle {
+  public init() {}
+
+  public func makeBody(configuration: Configuration) -> some View {
+    AppProminentButtonLabel(configuration: configuration)
+  }
+
+  /// controlSize 별 라벨 여백 (pt): `.large` 와 그보다 큰 것은 가로 20·세로 14, 그 밖(`.regular`·`.small`·`.mini`)은 가로 16·세로 8.
+  static func padding(for controlSize: ControlSize) -> EdgeInsets {
+    switch controlSize {
+    case .large, .extraLarge:
+      EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 20)
+    default:
+      EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16)
+    }
+  }
+}
+
+private struct AppProminentButtonLabel: View {
+  let configuration: ButtonStyleConfiguration
+  @Environment(\.controlSize) private var controlSize
+  @Environment(\.isEnabled) private var isEnabled
+
+  var body: some View {
+    self.configuration.label
+      .multilineTextAlignment(.center)
+      .foregroundStyle(AppColor.onPastel)
+      .padding(AppProminentButtonStyle.padding(for: self.controlSize))
+      .background(FeltCapsule(fill: AppColor.accent))
+      .contentShape(Rectangle())
+      .opacity(self.isEnabled ? 1 : AppTheme.disabledOpacity)
+      .modifier(AppPressEffect(isPressed: self.configuration.isPressed))
+  }
 }
 
 /// `appTextButton()` 의 글자색. 막혀 있으면 글자색을 흐리게 한다.

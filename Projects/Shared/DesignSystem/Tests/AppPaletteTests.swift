@@ -55,6 +55,50 @@ struct AppPaletteTests {
     #expect(Self.contrast(AppPalette.onPastel.dark, token.dark) >= 4.5)
   }
 
+  /// 합성 토큰 한 개: 토큰, 깔린 색, 글자 불투명도 × 10, PRODUCT §2 에 적은 값.
+  struct BlendCase {
+    let token: ColorToken
+    let base: ColorToken
+    let a10: UInt32
+    let expected: ColorToken
+  }
+
+  @Test("옅은 채우기·점 토큰은 글자색을 바탕 위에 합성한 불투명 값이다 (라이트·다크, PRODUCT §2 값)")
+  func blendedTokens() {
+    let text = AppPalette.text
+    let cases = [
+      BlendCase(
+        token: AppPalette.subtleOnBackground, base: AppPalette.background, a10: 1,
+        expected: ColorToken(light: 0xEDE6E5, dark: 0x332F37)
+      ),
+      BlendCase(
+        token: AppPalette.subtleOnCard, base: AppPalette.card, a10: 1,
+        expected: ColorToken(light: 0xEDECED, dark: 0x3E3844)
+      ),
+      BlendCase(
+        token: AppPalette.pageDotInactive, base: AppPalette.background, a10: 2,
+        expected: ColorToken(light: 0xDBD3D4, dark: 0x49444C)
+      ),
+    ]
+    for item in cases {
+      #expect(item.token.light == Self.blend(text.light, over: item.base.light, a10: item.a10))
+      #expect(item.token.dark == Self.blend(text.dark, over: item.base.dark, a10: item.a10))
+      #expect(item.token == item.expected)
+    }
+  }
+
+  /// 글자색 `foreground` 를 불투명도 a10/10 으로 `background` 위에 합성한 색. 채널마다 sRGB 0~255 정수로
+  /// (f·a10 + b·(10 − a10) + 5) / 10 (정수 나눗셈이라 반올림, .5 는 올림). 실수 식으로 바꾸면 반올림 경계 값이 달라질 수 있다.
+  static func blend(_ foreground: UInt32, over background: UInt32, a10: UInt32) -> UInt32 {
+    var result: UInt32 = 0
+    for shift: UInt32 in [16, 8, 0] {
+      let front = (foreground >> shift) & 0xFF
+      let back = (background >> shift) & 0xFF
+      result |= ((front * a10 + back * (10 - a10) + 5) / 10) << shift
+    }
+    return result
+  }
+
   static func contrast(_ first: UInt32, _ second: UInt32) -> Double {
     let (high, low) = (
       max(self.luminance(first), self.luminance(second)),

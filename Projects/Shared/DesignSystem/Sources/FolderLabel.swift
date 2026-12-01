@@ -1,29 +1,35 @@
 import Core
 import SwiftUI
 
-/// 폴더 한 줄: 폴더 색 원 안의 원래 색 아이콘 + 이름. 상세의 폴더 행·폴더 관리 목록이 쓴다.
+/// 폴더 한 줄: 폴더 색 펠트 원 안의 카드색 펠트 원 위 원래 색 아이콘(`FeltBadge`) + 이름. 상세의 폴더 행·폴더 관리 목록이 쓴다.
+/// 원은 caption 기준 `@ScaledMetric`(기본 26pt)이라 큰 글자에서 안의 아이콘과 같이 커진다.
 /// 시스템 메뉴 Picker 안에서는 `FolderMenuLabel` 을 쓴다. 상태 없음.
 public struct FolderLabel: View {
   private let title: Text
   private let fill: Color
   private let image: Image
+  private let isInnerVisible: Bool
+  @ScaledMetric(relativeTo: .caption) private var circleSide: CGFloat = 26
 
   public init(name: FolderName, color: FolderColor, icon: FolderIcon) {
-    self.init(title: name.text, fill: color.color, image: icon.image)
+    self.init(title: name.text, fill: color.color, image: icon.image, isInnerVisible: true)
   }
 
-  private init(title: Text, fill: Color, image: Image) {
+  private init(title: Text, fill: Color, image: Image, isInnerVisible: Bool) {
     self.title = title
     self.fill = fill
     self.image = image
+    self.isInnerVisible = isInnerVisible
   }
 
-  /// 미분류: 옅은 채우기(`AppColor.subtleFill`) 원 안의 미분류 아이콘(`AppImage.folderUnfiled`) + "미분류".
+  /// 미분류: 카드 위 옅은 채우기(`AppColor.subtleOnCard`) 펠트 통 원(안쪽 원 없음) 안의 미분류 아이콘
+  /// (`AppImage.folderUnfiled`) + "미분류". 회색 위라 아이콘이 묻히지 않아 안쪽 원이 필요 없다.
   public static var unfiled: some View {
     FolderLabel(
       title: Text(FolderText.unfiled),
-      fill: AppColor.subtleFill,
-      image: AppImage.folderUnfiled.image
+      fill: AppColor.subtleOnCard,
+      image: AppImage.folderUnfiled.image,
+      isInnerVisible: false
     )
   }
 
@@ -31,9 +37,9 @@ public struct FolderLabel: View {
     Label {
       self.title
     } icon: {
-      FolderIconImage(image: self.image, size: 15, relativeTo: .caption)
-        .frame(width: 26, height: 26)
-        .background(Circle().fill(self.fill))
+      FeltBadge(fill: self.fill, side: self.circleSide, isInnerVisible: self.isInnerVisible) {
+        FolderIconImage(image: self.image, size: 15, relativeTo: .caption)
+      }
     }
   }
 }
