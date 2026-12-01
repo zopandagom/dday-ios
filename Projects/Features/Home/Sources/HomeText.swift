@@ -72,6 +72,41 @@ enum HomeText {
     }
   }
 
+  /// 목록 카드의 날짜 문구. 양력은 요일을 붙이고("2026년 12월 2일(수)"), 음력·계산 불가는 `dateText` 와 같다.
+  static func cardDateText(_ date: DDayDate?, locale: Locale) -> String {
+    guard case let .solar(day) = date else { return self.dateText(date, locale: locale) }
+    return self.solarTextWithWeekday(day, locale: locale)
+  }
+
+  /// 목록 카드에서 음력 날짜 아래에 붙이는 양력 줄 ("(양력 2026년 12월 2일(수))"). 양력이거나 변환할 수 없으면 nil.
+  static func cardSolarDate(_ date: DDayDate?, locale: Locale) -> String? {
+    guard case let .lunar(lunar) = date, let day = KoreanLunarCalendar.solarDay(from: lunar) else { return nil }
+    return self.localized(
+      self.resource("home.card.solarDate \(self.solarTextWithWeekday(day, locale: locale))"),
+      locale: locale
+    )
+  }
+
+  /// 목록 카드에서 D+·1일째 카운트 아래에 붙이는 지난 기간 ("(1년 2개월 3일)").
+  /// 0 인 년·개월·일은 빼고(아직 1년·1개월이 안 지났으면 년·개월 없음), 모두 0 이면 nil.
+  static func elapsedText(_ period: ElapsedPeriod?, locale: Locale) -> String? {
+    guard let period else { return nil }
+    let parts: [LocalizedStringResource] = [
+      period.years == 0 ? nil
+        : period.years == 1 ? self.resource("home.elapsed.year \(String(period.years))")
+        : self.resource("home.elapsed.years \(String(period.years))"),
+      period.months == 0 ? nil
+        : period.months == 1 ? self.resource("home.elapsed.month \(String(period.months))")
+        : self.resource("home.elapsed.months \(String(period.months))"),
+      period.days == 0 ? nil
+        : period.days == 1 ? self.resource("home.elapsed.day \(String(period.days))")
+        : self.resource("home.elapsed.days \(String(period.days))"),
+    ].compactMap(\.self)
+    guard !parts.isEmpty else { return nil }
+    let joined = parts.map { self.localized($0, locale: locale) }.joined(separator: " ")
+    return self.localized(self.resource("home.elapsed \(joined)"), locale: locale)
+  }
+
   /// 상세의 반복 문구 (편집 화면의 `editor.repeat.*` 와 같은 값).
   static func repeatText(_ rule: RepeatRule) -> LocalizedStringResource {
     switch rule {
@@ -108,6 +143,22 @@ enum HomeText {
       calendar: calendar,
       timeZone: .gmt
     ))
+  }
+
+  /// 양력 날짜와 짧은 요일 ("2026년 12월 2일(수)", "December 2, 2026 (Wed)"). 요일도 GMT 로 구해 날짜와 어긋나지 않는다.
+  private static func solarTextWithWeekday(_ day: CalendarDay, locale: Locale) -> String {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    guard let date = calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day)) else {
+      return self.localized(self.dateUnavailable, locale: locale)
+    }
+    let weekday = date.formatted(
+      Date.FormatStyle(locale: locale, calendar: calendar, timeZone: .gmt).weekday(.abbreviated)
+    )
+    return self.localized(
+      self.resource("home.card.dateWithWeekday \(self.solarText(day, locale: locale)) \(weekday)"),
+      locale: locale
+    )
   }
 
   private static func localized(_ resource: LocalizedStringResource, locale: Locale) -> String {
