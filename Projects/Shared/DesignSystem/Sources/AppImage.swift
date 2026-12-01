@@ -111,20 +111,27 @@ enum RenderedImageCache {
   private struct Key: Hashable {
     let name: String
     let side: CGFloat
+    let dimmed: Bool
   }
 
   private static var images: [Key: UIImage] = [:]
 
   /// `side` pt 정사각형으로 그린 원래 색(`.alwaysOriginal`) 이미지. 에셋을 못 읽으면 빈 `UIImage()` (캐시하지 않는다).
-  static func image(named name: String, side: CGFloat) -> UIImage {
-    let key = Key(name: name, side: side)
+  /// `dimmed` 면 막힌 상태처럼 `AppTheme.disabledOpacity` 로 흐리게 그린다. 메뉴 Picker 는 라벨에서 Image 만 꺼내
+  /// `.opacity` 같은 수정자를 믿을 수 없어서, 흐림을 그림 자체에 넣는다.
+  static func image(named name: String, side: CGFloat, dimmed: Bool = false) -> UIImage {
+    let key = Key(name: name, side: side, dimmed: dimmed)
     if let image = self.images[key] {
       return image
     }
     guard let asset = UIImage(named: name, in: .module, with: nil) else { return UIImage() }
     let rendered = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
       context.cgContext.interpolationQuality = .high
-      asset.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+      asset.draw(
+        in: CGRect(x: 0, y: 0, width: side, height: side),
+        blendMode: .normal,
+        alpha: dimmed ? AppTheme.disabledOpacity : 1
+      )
     }
     // 렌더러 결과는 `.automatic` 이라 시스템이 템플릿으로 칠할 수 있어 원래 색으로 고정한다.
     let image = rendered.withRenderingMode(.alwaysOriginal)

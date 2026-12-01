@@ -61,6 +61,35 @@ struct AppImageTests {
     #expect(larger.size == CGSize(width: 30, height: 30))
   }
 
+  @Test("흐리게 그린 이미지는 따로 캐시되고, 가장 진한 픽셀의 알파가 막힘 불투명도만큼 낮다")
+  @MainActor
+  func renderedImageDimmed() throws {
+    let name = AppImage.heart.assetName
+    let normal = RenderedImageCache.image(named: name, side: 24)
+    let dimmed = RenderedImageCache.image(named: name, side: 24, dimmed: true)
+    #expect(dimmed !== normal)
+    #expect(RenderedImageCache.image(named: name, side: 24, dimmed: true) === dimmed)
+    #expect(dimmed.renderingMode == .alwaysOriginal)
+    let normalAlpha = try #require(Self.maxAlpha(of: normal))
+    let dimmedAlpha = try #require(Self.maxAlpha(of: dimmed))
+    #expect(normalAlpha > 0.95)
+    #expect(abs(dimmedAlpha - AppTheme.disabledOpacity) < 0.02)
+  }
+
+  /// 이미지의 가장 큰 알파 (0~1). 읽지 못하면 nil.
+  private static func maxAlpha(of image: UIImage) -> Double? {
+    guard let cgImage = image.cgImage else { return nil }
+    let width = cgImage.width, height = cgImage.height
+    var pixels = [UInt8](repeating: 0, count: width * height * 4)
+    guard let context = CGContext(
+      data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else { return nil }
+    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+    let alpha = stride(from: 3, to: pixels.count, by: 4).map { pixels[$0] }.max() ?? 0
+    return Double(alpha) / 255
+  }
+
   @Test("없는 에셋 이름이면 빈 이미지를 준다")
   @MainActor
   func renderedImageMissingAsset() {
