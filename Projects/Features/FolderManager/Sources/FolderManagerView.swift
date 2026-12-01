@@ -149,7 +149,7 @@ private struct FolderManagerList: View {
           Text(FolderManagerText.add)
             .font(.display(.body))
         } icon: {
-          Image(systemName: "plus")
+          AppImageIcon(.add, size: 24, relativeTo: .body)
         }
       }
       .appTextButton()
@@ -170,9 +170,7 @@ private struct FolderManagerList: View {
         Spacer()
         Text(FolderManagerText.dDayCount(self.model.dDayCounts[folder.id] ?? 0))
           .foregroundStyle(.secondary)
-        Image(systemName: "chevron.right")
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(.tertiary)
+        AppImageIcon(.chevron, size: 14, relativeTo: .footnote)
       }
       .contentShape(Rectangle())
     }
@@ -189,7 +187,7 @@ private struct FolderManagerList: View {
           Label {
             Text(FolderManagerText.delete)
           } icon: {
-            Image(systemName: "trash")
+            AppImage.trash.renderedImage(side: AppImage.swipeActionSide)
           }
         }
         .tint(.red)

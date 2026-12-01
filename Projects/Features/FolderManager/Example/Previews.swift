@@ -113,3 +113,21 @@ private func previewForm(_ mode: FolderFormMode, name: String? = nil) -> FolderF
   .preferredColorScheme(.dark)
   .appReduceMotion(true)
 }
+
+// MARK: - 큰 글자 (AX5: 폴더 행·화살표·[새 폴더]·아이콘 칸이 글자 크기를 따라 커지는지)
+
+#Preview("큰 글자: 관리") {
+  NavigationStack {
+    FolderManagerView(model: previewManager(.customFolders))
+  }
+  .appTheme()
+  .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("큰 글자: 폼 수정") {
+  NavigationStack {
+    FolderFormView(model: previewForm(.edit(ExampleFolders.defaults[0])))
+  }
+  .appTheme()
+  .dynamicTypeSize(.accessibility5)
+}

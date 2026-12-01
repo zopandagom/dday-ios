@@ -3,7 +3,7 @@ import DesignSystem
 import SwiftUI
 
 /// 폴더 추가·수정 폼 (관리 시트 안 push). 이름·색 5·아이콘 12. 상태를 읽어 그리기만 하고 입력은 이벤트로 넘긴다.
-/// 배경·행은 팔레트, 폴더 색 위의 체크·아이콘은 `AppColor.onPastel`, 고르지 않은 아이콘 칸은 `AppColor.subtleFill` 이다.
+/// 배경·행은 팔레트, 체크·아이콘은 원래 색 에셋(`AppImage.check`·`FolderIconImage`), 고르지 않은 아이콘 칸은 `AppColor.subtleFill` 이다.
 /// 저장 중에는 뒤로 가기와 시트 끌어내림을 막는다. 고른 색·아이콘 칸은 `AppMotion` 으로 조금 커지고(동작 줄이기면 그대로),
 /// 고르기·저장 성공·저장 실패에 햅틱을 준다 (`FolderManagerHaptics`).
 public struct FolderFormView: View {
@@ -149,9 +149,7 @@ public struct FolderFormView: View {
         .frame(width: 40, height: 40)
         .overlay {
           if isSelected {
-            Image(systemName: "checkmark")
-              .font(.body.weight(.bold))
-              .foregroundStyle(AppColor.onPastel)
+            AppImageIcon(.check, size: 22, relativeTo: nil)
           }
         }
         .appSelectionScale(isSelected: isSelected)
@@ -168,7 +166,6 @@ public struct FolderFormView: View {
       self.model.iconSelected(icon)
     } label: {
       FolderIconImage(icon, size: 24, relativeTo: .title3)
-        .foregroundStyle(isSelected ? AppColor.onPastel : AppColor.text)
         .frame(width: 44, height: 44)
         .background(Circle().fill(isSelected ? self.model.color.color : AppColor.subtleFill))
         .appSelectionScale(isSelected: isSelected)
