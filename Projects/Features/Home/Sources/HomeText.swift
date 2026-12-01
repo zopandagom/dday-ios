@@ -55,7 +55,8 @@ enum HomeText {
     }
   }
 
-  /// 카드의 날짜 문구. 양력은 `locale` 의 긴 날짜 형식, 음력은 카탈로그 문구, 계산 불가는 안내 문구.
+  /// 상세의 날짜 문구 (카드의 음력·계산 불가에도 쓴다). 양력은 `locale` 의 긴 날짜 형식(요일 없음),
+  /// 음력은 카탈로그 문구, 계산 불가는 안내 문구. 카드의 양력(요일 포함)은 `cardDateText`.
   static func dateText(_ date: DDayDate?, locale: Locale) -> String {
     switch date {
     case let .solar(day):
