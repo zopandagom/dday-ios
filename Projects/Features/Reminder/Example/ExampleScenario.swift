@@ -104,14 +104,14 @@ enum ExampleDDays {
         3,
         "우리 사귄 날",
         DDaySchedule(date: .solar(coupleStart), repeatRule: .none, countingStyle: .dPlus),
-        .default,
+        .defaults(for: .dPlus),
         hasPhoto: true
       ),
       self.dDay(
         4,
         "매일 공부하기",
         DDaySchedule(date: .solar(studyStart), repeatRule: .none, countingStyle: .dayOne),
-        self.reminder([0])
+        self.reminder([0], countingStyle: .dayOne)
       ),
       self.dDay(
         5,
@@ -122,8 +122,20 @@ enum ExampleDDays {
     ]
   }
 
-  private static func reminder(_ daysBefore: Set<Int>, isEnabled: Bool = true) -> ReminderSettings {
-    ReminderSettings(isEnabled: isEnabled, enabledDaysBefore: daysBefore, time: .defaultReminderTime)
+  /// 세 범주 모두 같은 날짜, 범주 켜짐은 세는 방식의 새 디데이 기본값(`ReminderSettings.defaults(for:)`)을 따른다.
+  private static func reminder(
+    _ daysBefore: Set<Int>,
+    countingStyle: CountingStyle = .dDay,
+    isEnabled: Bool = true
+  ) -> ReminderSettings {
+    let defaults = ReminderSettings.defaults(for: countingStyle)
+    return ReminderSettings(
+      isEnabled: isEnabled,
+      time: .defaultReminderTime,
+      dDay: ReminderCategorySettings(isEnabled: defaults.dDay.isEnabled, enabledDaysBefore: daysBefore),
+      anniversary: ReminderCategorySettings(isEnabled: defaults.anniversary.isEnabled, enabledDaysBefore: daysBefore),
+      hundredDays: ReminderCategorySettings(isEnabled: defaults.hundredDays.isEnabled, enabledDaysBefore: daysBefore)
+    )
   }
 
   private static func dDay(

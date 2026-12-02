@@ -30,7 +30,7 @@ struct DDayEditorModelSaveTests {
   func editSaveSuccessUpdates() async throws {
     let (model, fake) = makeEditEditor(recorder: self.recorder)
     model.titleChanged("아빠 생일")
-    model.reminderDayEnabledChanged(daysBefore: 30, isEnabled: false)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 30, isEnabled: false)
 
     await model.saveButtonTapped()?.value
 
@@ -39,8 +39,8 @@ struct DDayEditorModelSaveTests {
     #expect(saved.id == EditorSample.originalID)
     #expect(saved.createdAt == EditorSample.createdAt)
     #expect(saved.title == "아빠 생일")
-    #expect(saved.reminder.enabledDaysBefore == [0])
-    #expect(saved.reminder.scheduledDaysBefore == [0])
+    #expect(saved.reminder.dDay.enabledDaysBefore == [0])
+    #expect(saved.reminder.scheduledDaysBefore(for: .dDay) == [0])
     #expect(self.recorder.outcomes == [.saved(saved)])
   }
 
@@ -101,11 +101,11 @@ struct DDayEditorModelSaveTests {
     model.solarDayChanged(EditorSample.day(2030, 1, 1))
     model.repeatRuleChanged(.none)
     model.countingStyleChanged(.dDay)
-    model.everyHundredDaysReminderChanged(false)
-    model.anniversaryReminderChanged(false)
+    model.reminderCategoryEnabledChanged(.hundredDays, isEnabled: false)
+    model.reminderCategoryEnabledChanged(.anniversary, isEnabled: false)
     model.reminderEnabledChanged(false)
-    model.reminderDayEnabledChanged(daysBefore: 0, isEnabled: false)
-    model.reminderDayEnabledChanged(daysBefore: 30, isEnabled: true)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 0, isEnabled: false)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 30, isEnabled: true)
     model.reminderTimeChanged(EditorSample.time(1, 0))
 
     #expect(model.draft == draft)

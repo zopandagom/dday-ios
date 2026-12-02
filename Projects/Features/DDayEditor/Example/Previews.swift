@@ -33,8 +33,13 @@ import SwiftUI
   DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
 }
 
-#Preview("D+ 기념일 알림") {
+#Preview("D+ 연·100일 단위 알림") {
   @Previewable @State var model = ExampleScenario.dPlusReminder.makePreviewModel()
+  DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
+}
+
+#Preview("지난 디데이 (디데이 알림 숨김)") {
+  @Previewable @State var model = ExampleScenario.pastDDay.makePreviewModel()
   DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
 }
 

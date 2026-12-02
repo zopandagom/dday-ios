@@ -7,6 +7,8 @@ struct ReminderIdentifierTests {
   private let idB = UUID(uuidString: "00000000-0000-0000-0000-00000000000B") ?? UUID()
   private let idC = UUID(uuidString: "00000000-0000-0000-0000-00000000000C") ?? UUID()
   private let idD = UUID(uuidString: "00000000-0000-0000-0000-00000000000D") ?? UUID()
+  private let idE = UUID(uuidString: "00000000-0000-0000-0000-00000000000E") ?? UUID()
+  private let idF = UUID(uuidString: "00000000-0000-0000-0000-00000000000F") ?? UUID()
   /// `NotificationPlannerMilestoneTests` 의 같은 날 100일·주년 픽스처 (2015-03-01 이 23주년이자 8400일).
   private let today = CalendarDay(unchecked: 2015, 2, 20)
 
@@ -18,23 +20,35 @@ struct ReminderIdentifierTests {
     hundred: Bool = false,
     years: Bool = false
   ) -> ReminderSource {
-    ReminderSource(
+    let days = [0, 2, 7, 30]
+    return ReminderSource(
       dDayID: id,
       schedule: DDaySchedule(date: date, repeatRule: repeatRule, countingStyle: style),
-      daysBefore: [0, 2, 7, 30],
       time: .defaultReminderTime,
-      remindsEveryHundredDays: hundred,
-      remindsAnniversaries: years
+      dDayDaysBefore: days,
+      anniversaryDaysBefore: years ? days : [],
+      hundredDayDaysBefore: hundred ? days : []
     )
   }
 
-  /// 매년 D-day + D+ 기념일 둘 다(같은 날 100일·주년 포함) + 1일째 시작일 미래(기념일 둘 다).
+  /// 매년 D-day + D+ 기념일 둘 다(같은 날 100일·주년 포함) + 1일째 시작일 미래(기념일 둘 다)
+  /// + D-day 방식 연·100일 단위 켜짐: 매년(다음 날짜 2015-03-01 = 8400일, 같은 날 디데이·100일)과
+  /// 반복 없음(지난 날짜, 같은 날 100일·주년).
   private var mixedSources: [ReminderSource] {
     [
       self.source(self.idA, .solar(CalendarDay(unchecked: 2010, 3, 5)), repeatRule: .yearly, style: .dDay),
       self.source(self.idB, .solar(CalendarDay(unchecked: 1992, 3, 1)), style: .dPlus, hundred: true, years: true),
       self.source(self.idC, .solar(CalendarDay(unchecked: 2015, 3, 10)), style: .dayOne, hundred: true, years: true),
       self.source(self.idD, .solar(CalendarDay(unchecked: 2014, 6, 1)), style: .dayOne, hundred: true, years: true),
+      self.source(
+        self.idE,
+        .solar(CalendarDay(unchecked: 1992, 3, 1)),
+        repeatRule: .yearly,
+        style: .dDay,
+        hundred: true,
+        years: true
+      ),
+      self.source(self.idF, .solar(CalendarDay(unchecked: 1992, 3, 1)), style: .dDay, hundred: true, years: true),
     ]
   }
 
@@ -73,5 +87,12 @@ struct ReminderIdentifierTests {
     #expect(plan.contains { $0.dDayID == self.idB && $0.milestone == .years(23) })
     #expect(!plan.contains { $0.dDayID == self.idB && $0.milestone == .hundredDays(8400) })
     #expect(Set(plan.map(\.daysBefore)) == [0, 2, 7, 30])
+    // D-day 방식: 같은 날 디데이·100일은 디데이, 같은 날 100일·주년은 주년 하나.
+    let birthday = CalendarDay(unchecked: 2015, 3, 1)
+    #expect(plan.contains { $0.dDayID == self.idE && $0.milestone == nil && $0.day == birthday })
+    #expect(!plan.contains { $0.dDayID == self.idE && $0.milestone == .hundredDays(8400) })
+    #expect(plan.contains { $0.dDayID == self.idF && $0.milestone == .years(23) && $0.day == birthday })
+    #expect(!plan.contains { $0.dDayID == self.idF && $0.milestone == .hundredDays(8400) })
+    #expect(plan.contains { $0.dDayID == self.idF && $0.milestone == .hundredDays(8500) })
   }
 }

@@ -545,57 +545,6 @@
         }
       }
     },
-    "editor.milestone.anniversaries" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every Year (Anniversary)"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "매년 (N주년)"
-          }
-        }
-      }
-    },
-    "editor.milestone.everyHundredDays" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every 100 Days"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "100일마다"
-          }
-        }
-      }
-    },
-    "editor.milestone.footer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Also reminds you for every 100th day and each anniversary, on the days and at the time above."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "100일·200일… 과 N주년에도 위 알림 날짜와 시간에 맞춰 알려 드려요."
-          }
-        }
-      }
-    },
     "editor.notFound.message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -796,6 +745,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "사진이 너무 커서 쓸 수 없어요. 다른 사진을 골라 주세요."
+          }
+        }
+      }
+    },
+    "editor.reminder.category.anniversary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly reminders"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연 단위 알림"
+          }
+        }
+      }
+    },
+    "editor.reminder.category.anniversary.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminds you on each anniversary of the date."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "디데이 날짜부터 1주년·2주년…에 알려 드려요."
+          }
+        }
+      }
+    },
+    "editor.reminder.category.dDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D-day reminders"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "디데이 알림"
+          }
+        }
+      }
+    },
+    "editor.reminder.category.hundredDays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100-day reminders"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100일 단위 알림"
+          }
+        }
+      }
+    },
+    "editor.reminder.category.hundredDays.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminds you every 100 days from the date."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "디데이 날짜부터 100일·200일…에 알려 드려요."
           }
         }
       }
@@ -1021,19 +1055,19 @@
         }
       }
     },
-    "editor.section.milestones" : {
+    "editor.section.folder" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Milestone Reminders"
+            "value" : "Folder"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기념일 알림"
+            "value" : "폴더"
           }
         }
       }
@@ -1136,23 +1170,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "제목을 입력해 주세요"
-          }
-        }
-      }
-    },
-    "editor.section.folder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Folder"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "폴더"
           }
         }
       }

@@ -7,6 +7,7 @@ struct NotificationPlannerTests {
   private let nine = TimeOfDay.defaultReminderTime
   private let idA = UUID(uuidString: "00000000-0000-0000-0000-00000000000A") ?? UUID()
   private let idB = UUID(uuidString: "00000000-0000-0000-0000-00000000000B") ?? UUID()
+  private let idC = UUID(uuidString: "00000000-0000-0000-0000-00000000000C") ?? UUID()
 
   private func time(_ hour: Int, _ minute: Int = 0) throws -> TimeOfDay {
     try #require(TimeOfDay(hour: hour, minute: minute))
@@ -22,13 +23,36 @@ struct NotificationPlannerTests {
     hundred: Bool = false,
     years: Bool = false
   ) -> ReminderSource {
+    self.source(
+      id,
+      date,
+      repeatRule: repeatRule,
+      style: style,
+      time: time,
+      dDay: daysBefore,
+      anniversary: years ? daysBefore : [],
+      hundredDays: hundred ? daysBefore : []
+    )
+  }
+
+  /// 범주마다 며칠 전을 따로 주는 소스.
+  private func source(
+    _ id: UUID,
+    _ date: DDayDate,
+    repeatRule: RepeatRule = .none,
+    style: CountingStyle = .dDay,
+    time: TimeOfDay = .defaultReminderTime,
+    dDay: [Int],
+    anniversary: [Int],
+    hundredDays: [Int]
+  ) -> ReminderSource {
     ReminderSource(
       dDayID: id,
       schedule: DDaySchedule(date: date, repeatRule: repeatRule, countingStyle: style),
-      daysBefore: daysBefore,
       time: time,
-      remindsEveryHundredDays: hundred,
-      remindsAnniversaries: years
+      dDayDaysBefore: dDay,
+      anniversaryDaysBefore: anniversary,
+      hundredDayDaysBefore: hundredDays
     )
   }
 
@@ -107,24 +131,6 @@ struct NotificationPlannerTests {
     ])
   }
 
-  @Test("D-day 방식은 기념일 토글을 켜도 결과가 같다")
-  func dDayStyleIgnoresMilestoneFlags() throws {
-    let date = DDayDate.solar(CalendarDay(unchecked: 2020, 12, 25))
-    let off = try NotificationPlanner.plan(
-      [self.source(self.idA, date, repeatRule: .yearly)],
-      today: self.today,
-      now: self.time(8)
-    )
-    let withFlags = try NotificationPlanner.plan(
-      [self.source(self.idA, date, repeatRule: .yearly, hundred: true, years: true)],
-      today: self.today,
-      now: self.time(8)
-    )
-    #expect(off.count == 6)
-    #expect(withFlags == off)
-    #expect(withFlags.allSatisfy { $0.milestone == nil })
-  }
-
   @Test("매년 반복은 다음 날짜 2번까지")
   func yearlyTwoOccurrences() throws {
     let plan = try NotificationPlanner.plan(
@@ -136,15 +142,22 @@ struct NotificationPlannerTests {
     #expect(plan.count == 6)
   }
 
-  @Test("음수·중복 '며칠 전'은 무시한다, 비어 있으면 알림 없음")
+  @Test("음수·중복 '며칠 전'은 범주마다 무시한다, 비어 있으면 그 범주 알림 없음")
   func offsetsNormalized() throws {
     let date = DDayDate.solar(CalendarDay(unchecked: 2026, 12, 25))
     let plan = try NotificationPlanner.plan(
-      [self.source(self.idA, date, daysBefore: [1, 1, -3]), self.source(self.idB, date, daysBefore: [])],
+      [
+        self.source(self.idA, date, style: .dPlus, dDay: [1, 1, -3], anniversary: [5, 5, -2], hundredDays: []),
+        self.source(self.idB, date, style: .dPlus, dDay: [], anniversary: [], hundredDays: []),
+      ],
       today: self.today,
       now: self.time(8)
     )
-    #expect(plan.map(\.daysBefore) == [1])
+    #expect(plan.map(\.day) == [
+      CalendarDay(unchecked: 2026, 12, 24), CalendarDay(unchecked: 2027, 12, 20), CalendarDay(unchecked: 2028, 12, 20),
+    ])
+    #expect(plan.map(\.daysBefore) == [1, 5, 5])
+    #expect(plan.map(\.milestone) == [nil, .years(1), .years(2)])
   }
 
   @Test("여러 디데이를 날짜 → 시각 → id 순으로 섞어 정렬한다")
@@ -153,7 +166,8 @@ struct NotificationPlannerTests {
       [
         self.source(self.idB, .solar(CalendarDay(unchecked: 2026, 12, 1)), daysBefore: [0], time: self.time(8)),
         self.source(self.idA, .solar(CalendarDay(unchecked: 2026, 12, 1)), daysBefore: [0], time: self.time(8)),
-        self.source(self.idA, .solar(CalendarDay(unchecked: 2026, 12, 3)), daysBefore: [2], time: self.time(7)),
+        // 같은 디데이의 같은 날은 하나라 다른 디데이(idC)로 둔다.
+        self.source(self.idC, .solar(CalendarDay(unchecked: 2026, 12, 3)), daysBefore: [2], time: self.time(7)),
         self.source(self.idB, .solar(CalendarDay(unchecked: 2026, 11, 30)), daysBefore: [0]),
       ],
       today: self.today,

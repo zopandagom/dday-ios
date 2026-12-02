@@ -24,7 +24,7 @@ struct ReminderMessageKindTests {
     #expect(reminder.messageKind(countingStyle: .dayOne) == .start(daysBefore: daysBefore))
   }
 
-  @Test("100일 단위는 D+ 면 daysSince, 1일째면 dayCount (dDay 방식에 오면 daysSince)", arguments: [0, 7])
+  @Test("100일 단위는 D+ 면 daysSince, 1일째면 dayCount (D-day 방식도 daysSince)", arguments: [0, 7])
   func hundredDays(daysBefore: Int) {
     let reminder = self.planned(daysBefore: daysBefore, milestone: .hundredDays(200))
     #expect(reminder.messageKind(countingStyle: .dPlus) == .daysSince(200, daysBefore: daysBefore))

@@ -29,14 +29,9 @@ public final class DDayEditorModel: Identifiable {
   public private(set) var date: DDayDate
   public private(set) var repeatRule: RepeatRule
   public private(set) var countingStyle: CountingStyle
-  public private(set) var reminderIsEnabled: Bool
-  /// 켜진 알림 날짜 (`ReminderSettings.daysBeforeChoices` 안). 화면 순서는 `reminderDayChoices`.
-  public private(set) var enabledReminderDays: Set<Int>
-  public private(set) var reminderTime: TimeOfDay
-  /// D+·1일째 방식에서 100일 단위 기념일에도 알린다. 다른 방식에서도 값은 남긴다.
-  public private(set) var remindsEveryHundredDays: Bool
-  /// D+·1일째 방식에서 N주년에도 알린다. 같은 규칙.
-  public private(set) var remindsAnniversaries: Bool
+  /// 알림 입력 (전체 스위치·공통 시각·범주 3개). 바꾸는 길은 `EditorReminderState` 의 전이뿐이다.
+  /// 읽기 이름(`reminderIsEnabled`·`dDayReminder` 등)은 `DDayEditorModel+Derived.swift`. 날짜 화면 순서는 `reminderDayChoices`.
+  public private(set) var reminder: EditorReminderState
   /// 목록 카드·상세에 날짜를 생일로 본 나이를 보인다. 세는 방식·반복과 무관.
   public private(set) var showsAge: Bool
   public private(set) var phase: Phase = .editing
@@ -61,6 +56,8 @@ public final class DDayEditorModel: Identifiable {
   public private(set) var isNotificationDenied: Bool
 
   @ObservationIgnored let mode: DDayEditorMode
+  /// 범주 적용(노출) 판단의 오늘. App 이 열 때 넘긴 값이고 열린 동안 다시 구하지 않는다.
+  @ObservationIgnored let today: CalendarDay
   @ObservationIgnored let initialDraft: DDayDraft
   @ObservationIgnored private let store: any DDayStoreClient
   @ObservationIgnored private let onFinished: @MainActor (DDayEditorOutcome) -> Void
@@ -71,7 +68,8 @@ public final class DDayEditorModel: Identifiable {
   /// 진행 중인 사진 처리 Task (닫기·불러오기 취소가 취소한다). 요청 id 는 `photoState` 가 갖는다.
   @ObservationIgnored private var photoTask: Task<Void, Never>?
 
-  /// - Parameter today: 추가 모드의 시작 날짜 (양력 지원 범위로 맞춘다). 수정 모드는 쓰지 않는다. 폴더 인자는 `EditorFolderSelection`.
+  /// - Parameter today: 추가 모드의 시작 날짜 (양력 지원 범위로 맞춘다)이자 두 모드 모두의 알림 범주 노출 판단 기준.
+  ///   폴더 인자는 `EditorFolderSelection`.
   /// - Parameter isNotificationDenied: 열 때의 알림 권한 거부 여부. `onNotificationSettingsTapped` 는 거부 안내의 [설정 열기].
   public init(
     mode: DDayEditorMode,
@@ -85,6 +83,7 @@ public final class DDayEditorModel: Identifiable {
     onFinished: @escaping @MainActor (DDayEditorOutcome) -> Void
   ) {
     self.mode = mode
+    self.today = today
     self.store = store
     self.photoClient = photoClient
     self.onFinished = onFinished
@@ -97,11 +96,7 @@ public final class DDayEditorModel: Identifiable {
     self.date = initial.date
     self.repeatRule = initial.schedule.repeatRule
     self.countingStyle = initial.schedule.countingStyle
-    self.reminderIsEnabled = initial.reminder.isEnabled
-    self.enabledReminderDays = initial.reminder.enabledDaysBefore
-    self.reminderTime = initial.reminder.time
-    self.remindsEveryHundredDays = initial.reminder.remindsEveryHundredDays
-    self.remindsAnniversaries = initial.reminder.remindsAnniversaries
+    self.reminder = EditorReminderState(settings: initial.reminder, followsCountingStyleDefaults: mode == .add)
     self.showsAge = initial.showsAge
     self.isEditingExisting = initial.isEditingExisting
     self.isDateAdjusted = initial.isDateAdjusted
@@ -156,43 +151,36 @@ public extension DDayEditorModel {
     self.repeatRule = rule
   }
 
-  /// 알림 값(기념일 토글 포함)은 건드리지 않는다. D-day 로 바꾸면 기념일 토글은 숨기기만 한다.
+  /// 스위치를 건드리기 전이면 연·100일 단위 켜짐을 새 방식의 기본값으로 바꾼다 (날짜는 그대로,
+  /// `EditorReminderState.countingStyleChanged(to:)`). 그 밖에는 알림 값을 건드리지 않고 범주 노출만 다시 계산된다.
   func countingStyleChanged(_ style: CountingStyle) {
     guard self.phase == .editing else { return }
     self.countingStyle = style
+    self.reminder.countingStyleChanged(to: style)
   }
 
-  /// 켜진 알림 날짜는 그대로 둔다.
+  /// 전체 켜짐만 바꾼다. 범주·날짜·시각은 그대로 둔다.
   func reminderEnabledChanged(_ isEnabled: Bool) {
     guard self.phase == .editing else { return }
-    self.reminderIsEnabled = isEnabled
+    self.reminder.setEnabled(isEnabled)
   }
 
-  /// 그 날짜의 켜짐을 바꾼다. 고정 선택지(`ReminderSettings.daysBeforeChoices`) 밖이면 무시.
-  func reminderDayEnabledChanged(daysBefore: Int, isEnabled: Bool) {
-    guard self.phase == .editing, ReminderSettings.daysBeforeChoices.contains(daysBefore) else { return }
-    if isEnabled {
-      self.enabledReminderDays.insert(daysBefore)
-    } else {
-      self.enabledReminderDays.remove(daysBefore)
-    }
+  /// 범주 켜짐을 바꾼다 (날짜는 그대로). 보이는 범주가 아니면 무시 (값 보존). 연·100일 단위를 바꾸면 기본값을 따라가지 않는다.
+  func reminderCategoryEnabledChanged(_ category: ReminderCategory, isEnabled: Bool) {
+    guard self.phase == .editing, self.visibleReminderCategories.contains(category) else { return }
+    self.reminder.setCategoryEnabled(category, isEnabled: isEnabled)
+  }
+
+  /// 그 범주의 날짜 하나의 켜짐을 바꾼다. 숨은 범주이거나 고정 선택지(`ReminderSettings.daysBeforeChoices`) 밖이면 무시.
+  /// 범주·전체 켜짐은 보지 않는다 (View 가 숨긴다).
+  func reminderDayEnabledChanged(category: ReminderCategory, daysBefore: Int, isEnabled: Bool) {
+    guard self.phase == .editing, self.visibleReminderCategories.contains(category) else { return }
+    self.reminder.setDay(category: category, daysBefore: daysBefore, isEnabled: isEnabled)
   }
 
   func reminderTimeChanged(_ time: TimeOfDay) {
     guard self.phase == .editing else { return }
-    self.reminderTime = time
-  }
-
-  /// D+·1일째 방식일 때만 (`showsMilestoneReminders`). 알림 켜짐은 보지 않는다 (View 가 숨긴다).
-  func everyHundredDaysReminderChanged(_ isOn: Bool) {
-    guard self.phase == .editing, self.showsMilestoneReminders else { return }
-    self.remindsEveryHundredDays = isOn
-  }
-
-  /// D+·1일째 방식일 때만 (`showsMilestoneReminders`). 알림 켜짐은 보지 않는다 (View 가 숨긴다).
-  func anniversaryReminderChanged(_ isOn: Bool) {
-    guard self.phase == .editing, self.showsMilestoneReminders else { return }
-    self.remindsAnniversaries = isOn
+    self.reminder.setTime(time)
   }
 
   func showsAgeChanged(_ isOn: Bool) {

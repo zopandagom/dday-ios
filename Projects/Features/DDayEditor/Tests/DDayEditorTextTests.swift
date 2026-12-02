@@ -75,18 +75,25 @@ struct DDayEditorTextTests {
     #expect(self.text(DDayEditorText.openNotificationSettings, Self.english) == "Open Settings")
   }
 
-  @Test("기념일 알림 섹션 문구 (ko·en)")
-  func milestoneLabels() {
-    #expect(self.text(DDayEditorText.milestoneSection, Self.korean) == "기념일 알림")
-    #expect(self.text(DDayEditorText.milestoneSection, Self.english) == "Milestone Reminders")
-    #expect(self.text(DDayEditorText.milestoneEveryHundredDays, Self.korean) == "100일마다")
-    #expect(self.text(DDayEditorText.milestoneEveryHundredDays, Self.english) == "Every 100 Days")
-    #expect(self.text(DDayEditorText.milestoneAnniversaries, Self.korean) == "매년 (N주년)")
-    #expect(self.text(DDayEditorText.milestoneAnniversaries, Self.english) == "Every Year (Anniversary)")
-    #expect(self.text(DDayEditorText.milestoneFooter, Self.korean)
-      == "100일·200일… 과 N주년에도 위 알림 날짜와 시간에 맞춰 알려 드려요.")
-    #expect(self.text(DDayEditorText.milestoneFooter, Self.english)
-      == "Also reminds you for every 100th day and each anniversary, on the days and at the time above.")
+  @Test("알림 범주 이름·설명 문구 (ko·en), 디데이 알림은 설명이 없다")
+  func reminderCategoryLabels() throws {
+    #expect(self.text(DDayEditorText.reminderEnabled, Self.korean) == "알림 받기")
+    #expect(self.text(DDayEditorText.reminderTime, Self.korean) == "알림 시간")
+    #expect(self.text(DDayEditorText.reminderTime, Self.english) == "Time")
+    #expect(self.text(DDayEditorText.reminderCategory(.dDay), Self.korean) == "디데이 알림")
+    #expect(self.text(DDayEditorText.reminderCategory(.dDay), Self.english) == "D-day reminders")
+    #expect(self.text(DDayEditorText.reminderCategory(.anniversary), Self.korean) == "연 단위 알림")
+    #expect(self.text(DDayEditorText.reminderCategory(.anniversary), Self.english) == "Yearly reminders")
+    #expect(self.text(DDayEditorText.reminderCategory(.hundredDays), Self.korean) == "100일 단위 알림")
+    #expect(self.text(DDayEditorText.reminderCategory(.hundredDays), Self.english) == "100-day reminders")
+
+    #expect(DDayEditorText.reminderCategoryFooter(.dDay) == nil)
+    let anniversaryFooter = try #require(DDayEditorText.reminderCategoryFooter(.anniversary))
+    #expect(self.text(anniversaryFooter, Self.korean) == "디데이 날짜부터 1주년·2주년…에 알려 드려요.")
+    #expect(self.text(anniversaryFooter, Self.english) == "Reminds you on each anniversary of the date.")
+    let hundredDaysFooter = try #require(DDayEditorText.reminderCategoryFooter(.hundredDays))
+    #expect(self.text(hundredDaysFooter, Self.korean) == "디데이 날짜부터 100일·200일…에 알려 드려요.")
+    #expect(self.text(hundredDaysFooter, Self.english) == "Reminds you every 100 days from the date.")
   }
 
   @Test("나이 표시 문구 (ko·en)")

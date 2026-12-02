@@ -42,6 +42,20 @@ struct MilestoneTests {
     #expect(nextDay == [MilestoneDay(milestone: .hundredDays(200), day: CalendarDay(unchecked: 2027, 3, 6))])
   }
 
+  @Test("D-day 방식의 100일 단위는 D+ 와 같은 날(날짜 + 100k일)", arguments: [RepeatRule.none, .yearly])
+  func dDayStyleHundredDaysMatchDPlus(repeatRule: RepeatRule) {
+    // 매년 반복 D-day 도 처음 날짜부터 센다.
+    let date = DDayDate.solar(CalendarDay(unchecked: 2026, 8, 18))
+    let dDay = DDaySchedule(date: date, repeatRule: repeatRule, countingStyle: .dDay)
+    let dPlus = DDaySchedule(date: date, countingStyle: .dPlus)
+    let expected = [
+      MilestoneDay(milestone: .hundredDays(100), day: CalendarDay(unchecked: 2026, 11, 26)),
+      MilestoneDay(milestone: .hundredDays(200), day: CalendarDay(unchecked: 2027, 3, 6)),
+    ]
+    #expect(DDayCalculator.hundredDayMilestones(of: dDay, onOrAfter: self.today, limit: 2) == expected)
+    #expect(DDayCalculator.hundredDayMilestones(of: dPlus, onOrAfter: self.today, limit: 2) == expected)
+  }
+
   @Test("시작일이 미래여도 첫 기념일은 100 (시작일 자체는 기념일이 아니다)")
   func hundredDaysOfFutureStartBeginAtHundred() {
     let milestones = DDayCalculator.hundredDayMilestones(of: self.solar(2026, 12, 25), onOrAfter: self.today, limit: 1)
@@ -57,7 +71,7 @@ struct MilestoneTests {
 
   // MARK: - N주년
 
-  @Test("N주년은 세는 방식과 상관없이 시작일과 같은 날짜", arguments: [CountingStyle.dPlus, .dayOne])
+  @Test("N주년은 세는 방식과 상관없이 시작일과 같은 날짜", arguments: CountingStyle.allCases)
   func anniversariesUseSameDate(style: CountingStyle) {
     let schedule = self.solar(2020, 12, 25, style)
     #expect(DDayCalculator.anniversaries(of: schedule, onOrAfter: self.today, limit: 2) == [
@@ -100,15 +114,15 @@ struct MilestoneTests {
   // MARK: - 없음
 
   @Test(
-    "D-day 방식이나 시작일을 구할 수 없는 디데이는 기념일이 없다",
+    "시작일을 구할 수 없는 디데이는 기념일이 없다",
     arguments: [
-      DDaySchedule(date: .solar(CalendarDay(unchecked: 2020, 12, 25)), countingStyle: .dDay),
+      DDaySchedule(date: .lunar(LunarDate(year: 2026, month: 6, day: 1, isLeapMonth: true)), countingStyle: .dDay),
       DDaySchedule(date: .lunar(LunarDate(year: 2026, month: 6, day: 1, isLeapMonth: true)), countingStyle: .dPlus),
       DDaySchedule(date: .lunar(LunarDate(year: 2051, month: 1, day: 1)), countingStyle: .dPlus),
       DDaySchedule(date: .lunar(LunarDate(year: .max, month: 1, day: 1)), countingStyle: .dayOne),
     ]
   )
-  func noMilestonesForDDayOrUnavailableStart(schedule: DDaySchedule) {
+  func noMilestonesForUnavailableStart(schedule: DDaySchedule) {
     #expect(DDayCalculator.hundredDayMilestones(of: schedule, onOrAfter: self.today, limit: 2).isEmpty)
     #expect(DDayCalculator.anniversaries(of: schedule, onOrAfter: self.today, limit: 2).isEmpty)
   }

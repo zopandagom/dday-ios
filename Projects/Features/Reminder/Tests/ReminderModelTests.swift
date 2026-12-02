@@ -139,10 +139,10 @@ struct ReminderModelTests {
       ReminderSource(
         dDayID: dDay.id,
         schedule: dDay.schedule,
-        daysBefore: dDay.reminder.scheduledDaysBefore,
         time: dDay.reminder.time,
-        remindsEveryHundredDays: true,
-        remindsAnniversaries: true
+        dDayDaysBefore: dDay.reminder.scheduledDaysBefore(for: .dDay),
+        anniversaryDaysBefore: dDay.reminder.scheduledDaysBefore(for: .anniversary),
+        hundredDayDaysBefore: dDay.reminder.scheduledDaysBefore(for: .hundredDays)
       )
     }
     let all = NotificationPlanner.plan(

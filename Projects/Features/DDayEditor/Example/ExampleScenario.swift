@@ -31,6 +31,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
   case editLunarLeap
   case lunarBoundary
   case dPlusReminder
+  case pastDDay
   case saveFailed
   case alreadyDeleted
   case deleteFailed
@@ -56,7 +57,8 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     case .editSolarYearly: "수정 (양력·매년)"
     case .editLunarLeap: "수정 (음력 윤달)"
     case .lunarBoundary: "음력 경계 (2050-11-10)"
-    case .dPlusReminder: "D+ 기념일 알림"
+    case .dPlusReminder: "D+ 연·100일 단위 알림"
+    case .pastDDay: "지난 디데이 (디데이 알림 숨김)"
     case .saveFailed: "저장 실패 (한 번)"
     case .alreadyDeleted: "이미 지워진 디데이"
     case .deleteFailed: "삭제 실패"
@@ -78,10 +80,8 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     case .addEmptyTitle:
       let fake = ExampleSamples.fake()
       return ExampleSetup(mode: .add, store: fake, fake: fake)
-    case .addInFolder, .editWithFolder, .editFolderMissing, .noFolders:
+    case .addInFolder, .editWithFolder, .editFolderMissing, .noFolders, .editSolarYearly:
       return self.makeFolderSetup() ?? Self.editing(ExampleSamples.birthday)
-    case .editSolarYearly:
-      return Self.editing(ExampleSamples.birthday)
     case .editLunarLeap:
       return Self.editing(ExampleSamples.dDay(
         "윤달 기념일",
@@ -93,7 +93,14 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
       return Self.editing(ExampleSamples.dDay(
         "우리 만난 날",
         .solar(CalendarDay(year: 2025, month: 5, day: 1) ?? ExampleSamples.fallbackDay),
-        countingStyle: .dPlus
+        countingStyle: .dPlus,
+        reminder: ReminderSettings.defaults(for: .dPlus)
+      ))
+    case .pastDDay:
+      // 반복 없는 지난 D-day: 디데이 알림이 숨고 연·100일 단위만 보인다 (값은 남는다).
+      return Self.editing(ExampleSamples.dDay(
+        "지난 시험",
+        .solar(CalendarDay(year: 2025, month: 5, day: 1) ?? ExampleSamples.fallbackDay)
       ))
     case .saveFailed, .alreadyDeleted, .deleteFailed, .slowStore:
       return self.makeStoreFailureSetup() ?? Self.editing(ExampleSamples.birthday)
@@ -246,8 +253,14 @@ enum ExampleSamples {
     "엄마 생일",
     .solar(CalendarDay(year: 2027, month: 3, day: 14) ?? ExampleSamples.fallbackDay),
     repeatRule: .yearly,
-    // 30일 전·7일 전·당일 켜짐, 2일 전 꺼짐: 저장값이 기본값과 다르게 보이도록.
-    reminder: ReminderSettings(enabledDaysBefore: [0, 7, 30], time: .defaultReminderTime)
+    // 디데이 알림 30일 전·7일 전·당일 켜짐, 2일 전 꺼짐: 저장값이 기본값과 다르게 보이도록.
+    // 매년 반복이라 연 단위는 숨고, 100일 단위는 꺼져 보인다.
+    reminder: ReminderSettings(
+      time: .defaultReminderTime,
+      dDay: ReminderCategorySettings(enabledDaysBefore: [0, 7, 30]),
+      anniversary: ReminderCategorySettings(isEnabled: false, enabledDaysBefore: [0, 2, 7]),
+      hundredDays: ReminderCategorySettings(isEnabled: false, enabledDaysBefore: [0, 2, 7])
+    )
   )
 
   /// 직접 만든 샘플 사진 (개인 데이터 아님).

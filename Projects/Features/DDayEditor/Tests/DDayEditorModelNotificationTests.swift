@@ -34,7 +34,7 @@ struct DDayEditorModelNotificationTests {
 
   // MARK: 안내 표시
 
-  @Test("거부 상태이고 알림과 알림 날짜(기본)가 켜져 있으면 안내가 보인다")
+  @Test("거부 상태이고 알림과 디데이 알림 날짜(기본)가 켜져 있으면 안내가 보인다")
   func noticeShownWhenDeniedAndEnabled() {
     let model = self.makeModel(isDenied: true)
 
@@ -54,19 +54,54 @@ struct DDayEditorModelNotificationTests {
     #expect(model.showsNotificationDeniedNotice)
   }
 
-  @Test("거부 상태여도 알림 날짜를 모두 끄면 안내가 사라지고, 하나를 켜면 보인다 (예약 기준과 같다)")
-  func noticeFollowsReminderDays() {
+  @Test("거부 상태여도 보이는 범주의 날짜를 모두 끄거나 범주를 끄면 안내가 사라진다 (예약 기준과 같다)")
+  func noticeFollowsReminderCategories() {
+    // 추가 모드 기본: 디데이 알림만 켜짐 (연·100일 단위 꺼짐).
     let model = self.makeModel(isDenied: true)
 
-    for daysBefore in model.enabledReminderDays {
-      model.reminderDayEnabledChanged(daysBefore: daysBefore, isEnabled: false)
+    for daysBefore in model.dDayReminder.enabledDaysBefore {
+      model.reminderDayEnabledChanged(category: .dDay, daysBefore: daysBefore, isEnabled: false)
     }
     #expect(model.reminderIsEnabled)
-    #expect(model.enabledReminderDays.isEmpty)
+    #expect(model.dDayReminder.isEnabled)
+    #expect(model.dDayReminder.enabledDaysBefore.isEmpty)
     #expect(!model.showsNotificationDeniedNotice)
 
-    model.reminderDayEnabledChanged(daysBefore: 30, isEnabled: true)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 30, isEnabled: true)
     #expect(model.showsNotificationDeniedNotice)
+
+    model.reminderCategoryEnabledChanged(.dDay, isEnabled: false)
+    #expect(!model.showsNotificationDeniedNotice)
+
+    // 다른 보이는 범주를 켜면 (날짜는 기본 당일·2일 전·7일 전) 다시 보인다.
+    model.reminderCategoryEnabledChanged(.hundredDays, isEnabled: true)
+    #expect(model.showsNotificationDeniedNotice)
+  }
+
+  @Test("거부 상태에서 숨은 범주만 켜져 있으면 안내가 없다")
+  func noticeHiddenWhenOnlyHiddenCategoryEnabled() {
+    // 지난 반복 없음 D-day: 디데이 알림만 켜져 있지만 숨은 범주다.
+    let past = EditorSample.dDay(
+      date: .solar(EditorSample.day(2025, 5, 1)),
+      repeatRule: .none,
+      reminder: EditorSample.reminder([0, 30])
+    )
+    let pastModel = self.makeModel(.edit(past), store: DDayStoreClientFake(dDays: [past]), isDenied: true)
+    #expect(!pastModel.visibleReminderCategories.contains(.dDay))
+    #expect(!pastModel.showsNotificationDeniedNotice)
+
+    // 보이는 연 단위를 켜면 안내가 보인다.
+    pastModel.reminderCategoryEnabledChanged(.anniversary, isEnabled: true)
+    #expect(pastModel.showsNotificationDeniedNotice)
+
+    // 매년 D-day: 연 단위만 켜져 있지만 숨은 범주다.
+    let yearly = EditorSample.dDay(
+      repeatRule: .yearly,
+      reminder: EditorSample.reminder([0, 30], dDay: false, anniversary: true)
+    )
+    let yearlyModel = self.makeModel(.edit(yearly), store: DDayStoreClientFake(dDays: [yearly]), isDenied: true)
+    #expect(!yearlyModel.visibleReminderCategories.contains(.anniversary))
+    #expect(!yearlyModel.showsNotificationDeniedNotice)
   }
 
   @Test("거부 상태가 아니면 안내가 없다 (기본값도 거부 아님)")
@@ -81,10 +116,12 @@ struct DDayEditorModelNotificationTests {
 
   @Test("수정 모드에서 알림을 끈 디데이는 거부 상태여도 안내가 없다")
   func noticeHiddenForDisabledReminderInEditMode() {
-    let dDay = EditorSample.dDay(reminder: ReminderSettings(
+    let dDay = EditorSample.dDay(reminder: EditorSample.reminder(
+      [0],
       isEnabled: false,
-      enabledDaysBefore: [0],
-      time: EditorSample.time(9, 0)
+      time: EditorSample.time(9, 0),
+      anniversary: true,
+      hundredDays: true
     ))
     let model = self.makeModel(.edit(dDay), store: DDayStoreClientFake(dDays: [dDay]), isDenied: true)
 
