@@ -20,11 +20,13 @@ extension AppFlow {
     detail.model.timelineDismissed()
   }
 
-  /// 기념일 보기(목록 체크) 저장 성공: 다음에 상세를 열 때 쓰는 홈·달력의 디데이 값에 반영한다. 상세 모델은 홈·달력이 가진
-  /// 디데이로 새로 만들어서(`presentDetail`), 넘기지 않으면 다시 열 때 옛 체크가 보인다. 홈 카드·달력 화면은 체크를 쓰지 않아
-  /// 보이는 변화는 없다. 알림은 다시 예약하지 않는다(체크는 알림과 무관).
+  /// 기념일 보기(목록 체크) 저장 성공: 다음에 상세를 열 때 쓰는 홈·달력의 디데이 값에 체크만 반영한다. 상세 모델은 홈·달력이 가진
+  /// 디데이로 새로 만들어서(`presentDetail`), 넘기지 않으면 다시 열 때 옛 체크가 보인다. 받은 DDay 의 다른 필드(제목·스케줄·폴더)는
+  /// 체크 쓰기가 행을 읽은 순간 값이라 겹친 편집 저장보다 낡았을 수 있어 넘기지 않는다(`dDaySaved` 로 통째 넣으면 옛 제목이 남는다).
+  /// 반대로 홈·달력의 `dDaySaved`(편집 결과)는 가진 체크를 두므로, 늦게 온 편집 결과도 체크를 되돌리지 않는다.
+  /// 홈 카드·달력 화면은 체크를 쓰지 않아 보이는 변화는 없다. 알림은 다시 예약하지 않는다(체크는 알림과 무관).
   func timelineFilterSaved(_ dDay: DDay) {
-    self.homeModel.dDaySaved(dDay)
-    self.calendar?.model.dDaySaved(dDay)
+    self.homeModel.timelineFilterSaved(id: dDay.id, filter: dDay.timelineFilter)
+    self.calendar?.model.timelineFilterSaved(id: dDay.id, filter: dDay.timelineFilter)
   }
 }
