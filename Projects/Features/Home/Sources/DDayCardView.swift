@@ -6,7 +6,8 @@ import SwiftUI
 /// 날짜(고운돋움, 양력은 요일 포함, 음력이면 양력 줄 추가), 나이 표시를 켠 디데이의 나이 줄(고운돋움)과
 /// D+·1일째의 지난 기간 줄(고운돋움).
 ///
-/// 큰 글자: 카드 높이는 3:2 와 글자 줄 높이 중 큰 값이라(`CardFrameLayout`) 글자가 카드 위로 잘리지 않는다.
+/// 큰 글자: 카드 높이는 3:2 와 글자 줄 높이 중 큰 값이라(`CardFrameLayout`) 글자가 카드 위로 잘리지 않는다
+/// (카드가 길어지면 배경 사진은 높이에 맞춰 채워져 좌우가 더 잘린다. 저장된 사진은 그대로).
 /// 손쉬운 사용 크기(AX1~AX5)에서는 카운트를 글자 줄 아래로 내려 글자 줄이 카드 너비를 다 쓰고, 제목·날짜·나이·지난 기간을
 /// 말줄임·축소 없이 줄바꿈한다 (카운트만 한 줄로 두고 자리가 모자라면 줄인다).
 public struct DDayCardView: View {
@@ -23,8 +24,15 @@ public struct DDayCardView: View {
       self.labels
     }
     .background {
-      self.background
-        .accessibilityHidden(true)
+      ZStack {
+        self.background
+        // 쌓으면 글자 줄이 카드 위쪽까지 올라올 수 있어 카드 전체를 덮는 그라데이션을 깐다 (글자 줄 배경에 깔면
+        // 글자 줄이 3:2 안에 들어갈 때 카드 중간에서 어두운 띠가 끊긴다). 위도 어둡게 해 제목이 밝은 사진 위에서도 읽히게 한다.
+        if self.isStacked {
+          LinearGradient(colors: [.black.opacity(0.35), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+        }
+      }
+      .accessibilityHidden(true)
     }
     .clipShape(RoundedRectangle(cornerRadius: 16))
     .contentShape(RoundedRectangle(cornerRadius: 16))
@@ -62,12 +70,10 @@ public struct DDayCardView: View {
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background {
-      // 쌓으면 글자 줄이 카드 위쪽까지 올라오므로 위도 어둡게 해 제목이 밝은 사진 위에서도 읽히게 한다.
-      LinearGradient(
-        colors: [.black.opacity(self.isStacked ? 0.35 : 0), .black.opacity(0.55)],
-        startPoint: .top,
-        endPoint: .bottom
-      )
+      // 나란히 둘 때는 글자 줄 영역만 아래로 갈수록 어둡게 한다 (쌓을 때는 카드 전체에 깐다).
+      if !self.isStacked {
+        LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+      }
     }
   }
 
