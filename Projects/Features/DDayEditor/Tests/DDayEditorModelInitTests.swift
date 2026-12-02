@@ -49,6 +49,61 @@ struct DDayEditorModelInitTests {
     #expect(!model.hasChanges)
   }
 
+  @Test("추가 모드 initialDate 가 지난 날이면 그 날 양력으로 시작하고, 알림 범주는 today 기준이라 디데이 알림이 숨는다")
+  func addModeStartsOnPastInitialDate() {
+    let pastDay = EditorSample.day(2025, 5, 1)
+    let model = makeEditor(.add, initialDate: pastDay)
+
+    #expect(model.date == .solar(pastDay))
+    #expect(model.repeatRule == RepeatRule.none)
+    #expect(model.countingStyle == .dDay)
+    #expect(model.visibleReminderCategories == [.anniversary, .hundredDays])
+    #expect(!model.hasChanges)
+    #expect(!model.isDateAdjusted)
+  }
+
+  @Test("추가 모드 initialDate 가 미래면 그 날로 시작하고 디데이 알림이 보인다")
+  func addModeStartsOnFutureInitialDate() {
+    let futureDay = EditorSample.day(2027, 3, 14)
+    let model = makeEditor(.add, initialDate: futureDay)
+
+    #expect(model.date == .solar(futureDay))
+    #expect(model.visibleReminderCategories == [.dDay, .anniversary, .hundredDays])
+    #expect(!model.hasChanges)
+  }
+
+  @Test("추가 모드 initialDate 가 nil 이면 오늘로 시작한다")
+  func addModeWithoutInitialDateStartsToday() {
+    let model = makeEditor(.add, initialDate: nil)
+
+    #expect(model.date == .solar(EditorSample.today))
+    #expect(!model.hasChanges)
+  }
+
+  @Test(
+    "추가 모드 initialDate 는 양력 지원 범위로 맞춘다",
+    arguments: [
+      (EditorSample.day(2051, 1, 1), EditorSample.day(2050, 12, 31)),
+      (EditorSample.day(1900, 1, 30), EditorSample.day(1900, 1, 31)),
+    ]
+  )
+  func addModeClampsInitialDateIntoRange(initialDate: CalendarDay, expected: CalendarDay) {
+    let model = makeEditor(.add, initialDate: initialDate)
+
+    #expect(model.date == .solar(expected))
+    #expect(!model.hasChanges)
+  }
+
+  @Test("수정 모드는 initialDate 를 무시하고 저장된 날짜로 시작한다")
+  func editModeIgnoresInitialDate() {
+    let dDay = EditorSample.dDay()
+    let fake = DDayStoreClientFake(dDays: [dDay])
+    let model = makeEditor(.edit(dDay), store: fake, initialDate: EditorSample.day(2025, 5, 1))
+
+    #expect(model.date == dDay.schedule.date)
+    #expect(!model.hasChanges)
+  }
+
   @Test("수정 모드는 저장된 값으로 시작하고 변경 없음이다 (앞뒤 공백 제목 포함)", arguments: ["엄마 생일", " 생일 "])
   func editModeStartsWithStoredValues(title: String) {
     let dDay = EditorSample.dDay(title: title, reminder: ReminderSettings(

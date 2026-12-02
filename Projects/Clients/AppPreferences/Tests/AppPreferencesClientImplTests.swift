@@ -56,4 +56,55 @@ struct AppPreferencesClientImplTests {
       #expect(defaults.object(forKey: "onboarding.completed") as? Bool == true)
     }
   }
+
+  @Test("음력 보기는 처음 꺼짐")
+  func lunarInitiallyOff() {
+    self.withSuite { suiteName in
+      #expect(!AppPreferencesClientImpl(suiteName: suiteName).showsLunarInCalendar())
+    }
+  }
+
+  @Test("음력 보기 켬·끔 왕복")
+  func lunarRoundTrip() {
+    self.withSuite { suiteName in
+      let preferences = AppPreferencesClientImpl(suiteName: suiteName)
+      preferences.setShowsLunarInCalendar(true)
+      #expect(preferences.showsLunarInCalendar())
+      preferences.setShowsLunarInCalendar(false)
+      #expect(!preferences.showsLunarInCalendar())
+    }
+  }
+
+  @Test("같은 suite 의 새 인스턴스가 남긴 음력 보기 값을 읽는다")
+  func lunarPersistsAcrossInstances() {
+    self.withSuite { suiteName in
+      AppPreferencesClientImpl(suiteName: suiteName).setShowsLunarInCalendar(true)
+      #expect(AppPreferencesClientImpl(suiteName: suiteName).showsLunarInCalendar())
+    }
+  }
+
+  @Test("음력 보기 키 이름은 calendar.showsLunar 이고 Bool 로 남는다")
+  func lunarStoredKeyAndType() throws {
+    try self.withSuite { suiteName in
+      #expect(AppPreferencesKey.calendarShowsLunar == "calendar.showsLunar")
+      AppPreferencesClientImpl(suiteName: suiteName).setShowsLunarInCalendar(true)
+      let defaults = try #require(UserDefaults(suiteName: suiteName))
+      #expect(defaults.object(forKey: "calendar.showsLunar") as? Bool == true)
+      AppPreferencesClientImpl(suiteName: suiteName).setShowsLunarInCalendar(false)
+      #expect(defaults.object(forKey: "calendar.showsLunar") as? Bool == false)
+    }
+  }
+
+  @Test("음력 보기와 안내 표시는 서로 독립이다")
+  func lunarIndependentOfOnboarding() {
+    self.withSuite { suiteName in
+      let preferences = AppPreferencesClientImpl(suiteName: suiteName)
+      preferences.setShowsLunarInCalendar(true)
+      #expect(!preferences.hasCompletedOnboarding())
+      preferences.markOnboardingCompleted()
+      #expect(preferences.showsLunarInCalendar())
+      preferences.setShowsLunarInCalendar(false)
+      #expect(preferences.hasCompletedOnboarding())
+    }
+  }
 }

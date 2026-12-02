@@ -10,14 +10,14 @@
 - 양력·음력(윤달 포함, 한국천문연구원 기준) 날짜, 매년 반복, 세는 방식(D-day / D+ / 시작일=1일)
 - 디데이마다 이미지 (내 사진 또는 기본 배경, 카드 비율 자르기)
 - 폴더: 기본 폴더(생일·가족·연인·친구·기타) + 직접 만든 폴더
-- 달력으로 보기: 월 달력에 디데이와 켜 둔 기념일(N주년·100일 단위), 날짜를 누르면 그 날 목록
+- 달력으로 보기: 월 달력에 디데이와 켜 둔 기념일(N주년·100일 단위), 날짜를 누르면 그 날 목록, 폴더 필터, 고른 날짜에서 바로 디데이 추가, 음력 날짜 표시, 연월 바로 이동
 - 로컬 알림: 기본 7일 전·2일 전·당일 오전 9시, 디데이마다 끄기·시간 설정, 디데이 알림·연 단위(N주년) 알림·100일 단위(100·200·300…일) 알림을 디데이마다 켜고 끄고 범주마다 알림 날짜(30일 전·7일 전·2일 전·당일) 켜기·끄기, 알림에 디데이 사진 썸네일 첨부, 알림을 누르면 그 디데이 상세
 - 한국어·영어, 다크 모드, 첫 실행 안내
 
 ## 기술 스택
 - SwiftUI (규칙 기반 단방향 MV), Swift 6 strict concurrency, iOS 18.0+ (iPhone)
 - Tuist 모듈러 아키텍처 (Feature / Client Interface·Impl·Testing / Shared)
-- SwiftData (디데이·폴더·이미지 저장), UserNotifications (로컬 알림), UserDefaults (첫 실행 안내 표시), PhotosUI (사진 선택), String Catalog (ko/en). BackgroundTasks(알림 재예약 보조)는 후속
+- SwiftData (디데이·폴더·이미지 저장), UserNotifications (로컬 알림), UserDefaults (첫 실행 안내 표시·달력 음력 보기), PhotosUI (사진 선택), String Catalog (ko/en). BackgroundTasks(알림 재예약 보조)는 후속
 
 ## 시작하기
 ```bash

@@ -1,10 +1,11 @@
+import AppPreferencesTesting
 import Core
 import DDayStoreInterface
 import Foundation
 import Testing
 @testable import CalendarFeature
 
-/// 바꿀 수 있는 오늘과 항목 탭 기록.
+/// 바꿀 수 있는 오늘, 항목 탭·[이 날 추가] 기록, 앱 설정 Fake.
 @MainActor
 final class CalendarModelHarness {
   /// 모델의 클로저가 잡는 값 (메인 액터 클래스라 Sendable).
@@ -12,14 +13,22 @@ final class CalendarModelHarness {
   final class Box {
     var today: CalendarDay
     var selected: [DDay] = []
+    var added: [AddCall] = []
 
     init(today: CalendarDay) {
       self.today = today
     }
   }
 
+  /// [이 날 추가] 콜백 한 번.
+  struct AddCall: Equatable {
+    let day: CalendarDay
+    let folderID: UUID?
+  }
+
   private let box: Box
   let model: CalendarModel
+  let preferences: AppPreferencesClientFake
 
   var today: CalendarDay {
     get { self.box.today }
@@ -28,32 +37,45 @@ final class CalendarModelHarness {
 
   var selected: [DDay] { self.box.selected }
 
+  var added: [AddCall] { self.box.added }
+
   init(
     today: CalendarDay = CalendarSample.day(2026, 12, 2),
     dDays: [DDay] = [],
-    folders: [DDayFolder] = CalendarSample.folders
+    folders: [DDayFolder] = CalendarSample.folders,
+    filter: CalendarFilter = .all,
+    showsLunar: Bool = false
   ) {
     let box = Box(today: today)
+    let preferences = AppPreferencesClientFake(showsLunarInCalendar: showsLunar)
     self.box = box
+    self.preferences = preferences
     self.model = CalendarModel(
       dDays: dDays,
       folders: folders,
       today: { box.today },
-      onDDaySelected: { box.selected.append($0) }
+      onDDaySelected: { box.selected.append($0) },
+      filter: filter,
+      preferences: preferences,
+      onAddTapped: { day, folderID in box.added.append(AddCall(day: day, folderID: folderID)) }
     )
   }
 
-  /// 불변식 C1·C2·C3.
+  /// 불변식 C1·C2·C3'·C4·C5.
   func expectInvariants() {
     let model = self.model
     #expect(model.month.contains(model.selectedDay))
     #expect(model.entriesByDay.keys.allSatisfy { model.month.contains($0) })
     #expect(model.entriesByDay == CalendarEntryBuilder.entries(
-      dDays: model.dDays,
+      dDays: CalendarFilter.dDays(model.dDays, matching: model.filter, folders: model.folders),
       folders: model.folders,
       month: model.month,
       today: model.today
     ))
+    if case let .folder(id) = model.filter {
+      #expect(model.folders.contains { $0.id == id })
+    }
+    #expect(model.lunarDays == (model.showsLunar ? CalendarLunar.days(in: model.month) : [:]))
   }
 }
 
@@ -143,6 +165,21 @@ struct CalendarModelTests {
     model.todayButtonTapped()
     #expect(model.selectedDay == CalendarSample.day(2026, 12, 2))
     harness.expectInvariants()
+  }
+
+  @Test("오늘 버튼 막힘: 오늘을 고른 동안만 막히고, 다른 날·다른 달이면 누를 수 있다")
+  func canGoToToday() {
+    let harness = CalendarModelHarness()
+    let model = harness.model
+    #expect(model.canGoToToday == false)
+    model.daySelected(CalendarSample.day(2026, 12, 25))
+    #expect(model.canGoToToday)
+    model.todayButtonTapped()
+    #expect(model.canGoToToday == false)
+    model.nextMonthTapped()
+    #expect(model.canGoToToday)
+    model.todayButtonTapped()
+    #expect(model.canGoToToday == false)
   }
 
   @Test("날짜 고르기: 보이는 달의 날짜면 바뀌고 다른 달 날짜면 무시")

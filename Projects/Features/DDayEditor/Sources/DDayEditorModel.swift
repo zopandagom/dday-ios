@@ -68,14 +68,18 @@ public final class DDayEditorModel: Identifiable {
   /// 진행 중인 사진 처리 Task (닫기·불러오기 취소가 취소한다). 요청 id 는 `photoState` 가 갖는다.
   @ObservationIgnored private var photoTask: Task<Void, Never>?
 
-  /// - Parameter today: 추가 모드의 시작 날짜 (양력 지원 범위로 맞춘다)이자 두 모드 모두의 알림 범주 노출 판단 기준.
+  /// - Parameter today: 두 모드 모두의 알림 범주 노출 판단 기준이자, `initialDate` 가 nil 일 때 추가 모드의 시작 날짜.
   ///   폴더 인자는 `EditorFolderSelection`.
+  /// - Parameter initialDate: 추가 모드의 시작 날짜 (달력 [이 날 추가] 의 고른 날). nil 이면 `today`.
+  ///   양력 지원 범위로 맞춘다(`clampedSolar`). 수정 모드는 무시한다. `today` 와 따로 두는 것은 지난 날을 `today` 로
+  ///   넘기면 알림 범주 노출 판단이 그 날 기준이 되어 잘못 보이기 때문이다.
   /// - Parameter isNotificationDenied: 열 때의 알림 권한 거부 여부. `onNotificationSettingsTapped` 는 거부 안내의 [설정 열기].
   public init(
     mode: DDayEditorMode,
     store: any DDayStoreClient,
     photoClient: any PhotoClient,
     today: CalendarDay,
+    initialDate: CalendarDay? = nil,
     folders: [DDayFolder] = [],
     defaultFolderID: UUID? = nil,
     isNotificationDenied: Bool = false,
@@ -91,7 +95,7 @@ public final class DDayEditorModel: Identifiable {
     self.onNotificationSettingsTapped = onNotificationSettingsTapped
     let folderSelection = EditorFolderSelection(mode: mode, folders: folders, defaultFolderID: defaultFolderID)
     self.folderSelection = folderSelection
-    let initial = Self.initialInput(mode: mode, today: today)
+    let initial = Self.initialInput(mode: mode, today: today, initialDate: initialDate)
     self.title = initial.title
     self.date = initial.date
     self.repeatRule = initial.schedule.repeatRule

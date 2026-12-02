@@ -1,9 +1,27 @@
+import DDayEditorFeature
 import Foundation
 import HomeFeature
+import LocalNotificationInterface
+import OnboardingFeature
 import ReminderFeature
 
-// 알림 탭 판단. `AppFlow` 가 길어져(file_length) 상태·전이 코드와 나눠 둔다 (흐름 설명은 `AppFlow` 머리 주석 "알림 탭").
+// 알림 탭 판단·알림 다시 예약·권한 바뀜 전달. `AppFlow` 가 길어져(file_length) 상태·전이 코드와 나눠 둔다
+// (흐름 설명은 `AppFlow` 머리 주석 "알림 탭").
 extension AppFlow {
+  /// 디데이가 바뀜: 알림을 다시 예약한다. 결과는 기다리지 않는다 (겹친 요청은 `reminderModel` 이 한 번 더로 모은다).
+  func rescheduleReminders(requestAuthorizationIfNeeded: Bool) {
+    let reminderModel = self.reminderModel
+    Task { await reminderModel.dDaysChanged(requestAuthorizationIfNeeded: requestAuthorizationIfNeeded) }
+  }
+
+  /// 읽은 알림 권한이 바뀜 (`reminderModel` 의 `onAuthorizationChanged`): 떠 있는 편집 모델에 거부 여부를,
+  /// 떠 있는 첫 실행 안내에 상태를 넘긴다(③장 버튼 모양). 둘 다 없으면 아무것도 하지 않는다
+  /// (편집은 다음에 열 때 `reminderModel.authorization` 을 읽는다). 끌어내려 닫는 중인 편집 모델은 `phase == .finished` 라 무시한다.
+  func notificationAuthorizationChanged(_ status: NotificationAuthorization) {
+    self.editor?.model.notificationAuthorizationChanged(isDenied: status == .denied)
+    self.onboarding?.model.notificationAuthorizationChanged(status)
+  }
+
   /// 알림 탭 (`reminderModel` 의 `onNotificationOpened`).
   func notificationOpened(_ id: UUID) {
     self.applyOpen(id)

@@ -23,13 +23,23 @@ public struct AppPreferencesClientImpl: AppPreferencesClient {
     self.defaults.set(true, forKey: AppPreferencesKey.onboardingCompleted)
   }
 
+  public func showsLunarInCalendar() -> Bool {
+    self.defaults.bool(forKey: AppPreferencesKey.calendarShowsLunar)
+  }
+
+  public func setShowsLunarInCalendar(_ isOn: Bool) {
+    self.defaults.set(isOn, forKey: AppPreferencesKey.calendarShowsLunar)
+  }
+
   private var defaults: UserDefaults {
     self.suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard
   }
 }
 
-/// UserDefaults 키. 바꾸면 이미 안내를 본 사용자에게 안내가 다시 보인다.
+/// UserDefaults 키. 바꾸면 남긴 값을 잃는다(안내를 본 사용자에게 안내가 다시 보이고, 켜 둔 음력 보기가 꺼진다).
 enum AppPreferencesKey {
   /// 첫 실행 안내를 끝냄 (Bool, 없으면 false).
   static let onboardingCompleted = "onboarding.completed"
+  /// 달력 [음력 보기] 켬 (Bool, 없으면 false).
+  static let calendarShowsLunar = "calendar.showsLunar"
 }

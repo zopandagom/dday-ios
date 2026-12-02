@@ -16,6 +16,7 @@
 | C. 도형 | 칩 캡슐, 강조 버튼 캡슐, 폴더 색 원, 아이콘 칸 원, 장 표시 점 | 흰 펠트 모양 두 개(캡슐·원)를 받아, 색별·다크용은 구현 때 팔레트 값(PRODUCT §2 "디자인 팔레트")으로 칠해 만든다. 캡슐은 가로로 늘려 쓴다 (높이에 비례한 세 조각: 양 끝 반원, 가운데 늘이기) | PR② 완료 |
 | D. 폴더 확장 | 폴더 아이콘 12개 추가(친구·병원·시험 등, 24종), 폴더 색 15개 추가(20색)에 맞춘 카드 배경 15개 | 묶음 4 를 받아 새 키·에셋을 더한다 (A2·A3 와 같은 준비) | 완료 |
 | E. 달력 | 달력 보기의 홈 툴바 달력 아이콘, 이전 달 화살표, 기념일 표시 아이콘 2개(N주년·100일 단위), 빈 날 일러스트, 그리드 종이 질감 | 처음에는 기존 펠트 에셋으로 만든 같은 이름·같은 크기의 자리 표시본으로 개발하고, 묶음 5 를 받아 같은 이름 그대로 그림만 바꿨다 (아이콘·일러스트는 B 처럼 배경을 지우고, 종이는 C 처럼 흰 무채색으로 넣어 실행 중 카드색을 곱해 칠한다) | 완료 |
+| F. 달력 후속 | 연월 창 화살표, 음력 보기 토글, [오늘] 아이콘 | E 와 같이 자리 표시본으로 먼저 개발하고, 묶음 6 을 받아 같은 이름 그대로 그림만 바꿨다 | 완료 |
 
 바꾸지 않는 것:
 - 시스템이 그리는 것: 내비게이션 뒤로 가기 화살표, 메뉴, 알림창·확인 대화상자, 날짜 선택기, 권한 프롬프트. 앱이 바꿀 수 없다.
@@ -217,6 +218,31 @@ HOW TO DELIVER:
 - When all items are done, use Python to save every generated image with its exact filename as an RGB PNG with no alpha channel, put them in one ZIP named dday-assets-5.zip, and give me the download link. If Python cannot access the generated images, say so and I will save them by the captions.
 ```
 
+### 묶음 6 — 달력 후속 (3장)
+달력 후속(§5 "F. 달력 후속": 연월 창 화살표·음력 보기 토글·[오늘] 아이콘)용이다. 받기 전에는 기존 에셋으로 만든 같은 이름·같은 크기의 자리 표시본으로 개발했고(묶음 5 와 같은 방식), 받은 3장으로 같은 이름 그대로 바꿨다(§6 "묶음 6"). 원본이 없으면 레포의 `FolderIconCake.png`·`IconChevron.png`(배경을 지운 216px 앱용 파일)를 첨부해도 된다.
+새 대화에서, `FolderIconCake.png`(`~/Downloads/dday-assets-1`)와 `IconChevron.png` 를 함께 첨부한다.
+```
+You are making image assets for an iOS app called "D-day", a cute pastel D-day counter for Korean women in their teens and twenties ("dakku" diary-decorating mood). I attached two images from the existing set: FolderIconCake.png and IconChevron.png. Match their material, lighting, colors, framing and level of detail exactly, so the new images look like the same set.
+Generate the 3 images listed below, ONE IMAGE PER ITEM, in this exact order. Do not combine several items into one image.
+
+STYLE FOR EVERY IMAGE (identical across the whole set):
+A real photograph of one handmade craft object made of soft wool felt and colored paper. Visible felt fibers, neat hand stitching along the edges, slightly imperfect handmade shapes, soft natural window light from the top left, gentle realistic shading. Sharp focus on everything (no blur, no shallow depth of field). Clean, calm product-photo look. Colors: soft pastel blush pink, lavender, peach, mint, butter yellow and cream. It must NOT look like flat vector clip art: no flat color fills, no uniform outlines. No text, letters, numbers or watermark anywhere.
+
+FRAMING FOR EVERY IMAGE:
+- 1024x1024, a plain seamless light gray (#EEEEEE) studio background, nothing else in the frame, the object fully inside the frame with an even margin, only a soft contact shadow directly under the object.
+- Small app icons: one single object, front view, simple bold silhouette with few details, centered and filling about 80% of the canvas, still readable when shrunk to 20 points.
+
+ITEMS (filename | content):
+1. IconChevronDown.png | a small rounded felt arrow pointing DOWN: the same arrow as the attached IconChevron.png (same color, thickness and stitching) but rotated to point downward, light still coming from the top left
+2. IconMoon.png | a chubby butter-yellow felt crescent moon with neat stitching along its edge and one tiny stitched lavender star tucked beside its inner curve, no face
+3. IconToday.png | a small felt desk calendar page with two felt binder rings on top, a mint top band, and one round blush-pink felt dot stitched in the middle of the blank cream page (meaning "today"), no digits and no grid lines
+
+HOW TO DELIVER:
+- Under each image, write its exact filename as the caption (for example "1. IconChevronDown.png").
+- If you cannot finish all items in one reply, stop after the last finished item and tell me the next item number and filename. When I say "continue", go on from there.
+- When all items are done, use Python to save every generated image with its exact filename as an RGB PNG with no alpha channel, put them in one ZIP named dday-assets-6.zip, and give me the download link. If Python cannot access the generated images, say so and I will save them by the captions.
+```
+
 ## 5. 목록 (파일 이름 → 쓰는 곳)
 프롬프트(§4)에 있는 그림이 앱의 어디에 쓰이는지다. 구현 때 이 표로 에셋을 넣는다. "배경 지움"은 회색 배경으로 받아 구현 때 지우는 그림이다.
 
@@ -297,6 +323,14 @@ HOW TO DELIVER:
 | `CalendarEmptyDay` | 달력 고른 날에 디데이가 없을 때 (96pt 고정) | 336×336 PNG 알파, `3x` |
 | `CalendarPaper` | 달력 월 그리드 섹션 배경 (흰 무채색, 실행 중 카드색을 곱해 칠한다) | 1024×1024 JPEG 불투명, 단일 스케일 (받은 크기 그대로, 늘리지 않는다) |
 
+### F. 달력 후속 (묶음 6, 1024×1024, 배경 지움)
+세 장 모두 DesignSystem `Icons`(`AppImage.chevronDown`·`.moon`·`.today`)에 둔다. 받은 묶음 6 을 E 와 같은 준비(배경·그림자 지움 → 여백 4% 정사각형 → 216×216)로 같은 이름에 넣었다. 받기 전 자리 표시본의 출처는 아래 표 마지막 열이다.
+| 파일 이름 | 쓰는 곳 | 넣는 크기 | 자리 표시본 출처 |
+|---|---|---|---|
+| `IconChevronDown` | 달력 달 제목 옆, 누르면 연월 창 (16pt, 큰 글자에서 커진다). `IconChevron` 의 아래 방향 짝 | 216×216 PNG 알파, `3x` | `IconChevron.png` 를 `sips -r 90`(시계 방향 90°) |
+| `IconMoon` | 달력 툴바 [음력 보기] 토글 (24pt 고정) | 216×216 PNG 알파, `3x` | `FolderIconStar.png` 복사 (달 모양 기존 에셋이 없어 가장 가까운 밤하늘 모양) |
+| `IconToday` | 달력 툴바 [오늘] (24pt 고정, 접근성 라벨 "오늘") | 216×216 PNG 알파, `3x` | `IconCalendar.png` 복사 |
+
 ## 6. 구현 때 확인할 것 (이미지를 받은 뒤)
 문서만 보고 정하지 않고 시뮬레이터·실제 처리로 실행해 본 값으로 정한다.
 - 받은 파일: 41장이 모두 있는지, 크기가 맞는지, 앱 아이콘에 알파가 없는지(있으면 없애고 넣는다, PRODUCT §2 "디자인 에셋"), 앱 아이콘에 둥근 모서리나 글자가 그려졌으면 다시 받는다.
@@ -317,3 +351,4 @@ HOW TO DELIVER:
   - 결과 (PR①): 시뮬레이터 홈 화면(라이트)에서 형태가 보이고, 세 벌을 180·87·60·58·40px 로 줄여도 알아볼 수 있다. 시뮬레이터 홈 화면은 다크 모드에서도 아이콘 스타일이 라이트로 남고 아이콘 스타일(tinted)을 바꿀 수 없어, 다크·tinted 표시는 실기기에서 본다.
 - 묶음 4 (폴더 확장): 27장 모두 이름·크기(아이콘 1024², 배경 1536×1024)·알파 없음이 맞았다. 아이콘은 PR① 과 같은 준비(Vision 마스크 ∪ 채도 키, 가장자리 회색 섞임 제거, 그림자 지움 → 알파 테두리 기준 여백 4% 정사각형 → 216×216), 배경은 1200×800 JPEG(품질 85) 이다. 커피 김·친구 볼터치 같은 작은 부분도 남았다. 폴더 폼은 20색을 고정 5열 격자(4줄), 24아이콘을 너비에 맞춘 6열 격자(4줄)로 그리며 라이트·다크에서 깨지지 않는다 (iOS 27 시뮬레이터 FolderManager Example).
 - 묶음 5 (달력): 6장 모두 이름·크기(1024²)·알파 없음이 맞았다. 아이콘·일러스트 5장은 묶음 4 와 같은 준비(Vision 마스크 ∪ 채도 키, 가장자리 회색 섞임 제거, 그림자 지움 → 알파 테두리 기준 여백 4% 정사각형 → 216×216, `CalendarEmptyDay` 만 336×336)이고 라이트·다크 배경 위에서 가장자리가 깔끔했다. 종이는 원본이 이미 무채색(채널 차 0)이라 밝기(luma)만 평균 0.97 로 맞춘 1024×1024 JPEG(품질 85)이다(원본 평균 0.914, ×1.061). `IconChevronLeft` 는 뒤집은 자리 표시본 대신 받은 그림을 쓴다(빛이 왼쪽 위에서 온다).
+- 묶음 6 (달력 후속): 3장 모두 이름·크기(1024²)·알파 없음이 맞았다. 묶음 5 와 같은 준비(Vision 마스크 ∪ 채도 키, 가장자리 회색 섞임 제거, 그림자 지움 → 알파 테두리 기준 여백 4% 정사각형 → 216×216)이고 라이트·다크 배경 위에서 가장자리가 깔끔했다. `IconChevronDown` 은 돌린 자리 표시본 대신 받은 그림을 쓴다(빛이 왼쪽 위에서 온다). 툴바의 달(음력)·달력(오늘) 그림이 뜻을 전하는지는 사용자가 실기기에서 보고 정한다.
