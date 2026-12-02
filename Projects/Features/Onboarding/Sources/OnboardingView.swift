@@ -25,7 +25,7 @@ public struct OnboardingView: View {
         set: { self.model.pageChanged($0) }
       )) {
         ForEach(OnboardingPage.allCases, id: \.self) { page in
-          OnboardingPageView(page: page)
+          OnboardingPageView(page: page, isCurrent: page == self.model.page)
             .tag(page)
         }
       }
