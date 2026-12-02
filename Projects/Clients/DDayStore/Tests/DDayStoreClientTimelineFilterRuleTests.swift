@@ -37,6 +37,8 @@ struct DDayStoreClientTimelineFilterRuleTests {
     let updated = try await store.updateTimelineFilter(id: original.id, Self.hundredDaysOff)
 
     #expect(updated == Self.replacingFilter(of: original, with: Self.hundredDaysOff))
+    // 화면 모델이 쓰는 `DDay.withTimelineFilter` 도 같은 규칙이다 (사진·폴더·나이가 있는 값으로 확인).
+    #expect(original.withTimelineFilter(Self.hundredDaysOff) == updated)
     #expect(try await store.fetchAll() == [updated])
     // 시각을 쓰지 않았으므로 다음 추가는 처음 추가 바로 다음 시각이다 (TestClock 은 부를 때마다 +1초).
     let next = try await store.add(Sample.draft("다음"))

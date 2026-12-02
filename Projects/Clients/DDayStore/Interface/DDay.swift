@@ -96,6 +96,23 @@ public struct DDay: Hashable, Sendable, Identifiable {
     self.timelineFilter = timelineFilter
   }
 
+  /// 기념일 목록 보기만 `filter` 로 바꾼 복사본 (다른 필드·생성/수정 시각은 그대로, `updateTimelineFilter` 와 같다).
+  /// 화면 모델이 체크 저장 결과를 이미 가진 값에 반영할 때 쓴다.
+  public func withTimelineFilter(_ filter: DDayTimelineFilter) -> DDay {
+    DDay(
+      id: self.id,
+      title: self.title,
+      schedule: self.schedule,
+      reminder: self.reminder,
+      createdAt: self.createdAt,
+      updatedAt: self.updatedAt,
+      photo: self.photo,
+      folderID: self.folderID,
+      showsAge: self.showsAge,
+      timelineFilter: filter
+    )
+  }
+
   /// 수정 화면의 시작값. 사진은 `.keep` (저장된 사진 유지), 폴더는 그대로. 기념일 목록 보기(`timelineFilter`)는 넣지 않는다.
   public var draft: DDayDraft {
     DDayDraft(
