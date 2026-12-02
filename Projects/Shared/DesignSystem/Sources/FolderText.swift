@@ -9,6 +9,7 @@ public enum FolderText {
     case .birthday: self.resource("folder.default.birthday")
     case .family: self.resource("folder.default.family")
     case .couple: self.resource("folder.default.couple")
+    case .friend: self.resource("folder.default.friend")
     case .other: self.resource("folder.default.other")
     }
   }

@@ -19,6 +19,7 @@ struct FolderTextTests {
       (DefaultFolder.birthday, "생일", "Birthday"),
       (.family, "가족", "Family"),
       (.couple, "연인", "Couple"),
+      (.friend, "친구", "Friends"),
       (.other, "기타", "Other"),
     ]
   )
