@@ -1,3 +1,4 @@
+import CalendarFeature
 import DDayEditorFeature
 import FolderManagerFeature
 import Foundation
@@ -16,6 +17,20 @@ extension AppFlow {
   struct DetailSession: Identifiable, Hashable {
     let id: UUID
     let model: DDayDetailModel
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+      lhs.id == rhs.id
+    }
+
+    func hash(into hasher: inout Hasher) {
+      hasher.combine(self.id)
+    }
+  }
+
+  /// 떠 있는 달력 화면 하나 (홈 위 push). `==`·`hash` 는 세션 id 만 본다 (DetailSession 과 같다).
+  struct CalendarSession: Identifiable, Hashable {
+    let id: UUID
+    let model: CalendarModel
 
     static func == (lhs: Self, rhs: Self) -> Bool {
       lhs.id == rhs.id
