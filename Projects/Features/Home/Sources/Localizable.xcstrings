@@ -18,6 +18,23 @@
         }
       }
     },
+    "home.calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar View"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "달력으로 보기"
+          }
+        }
+      }
+    },
     "home.card.age %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
