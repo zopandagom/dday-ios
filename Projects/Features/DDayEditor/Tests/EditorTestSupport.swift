@@ -37,7 +37,8 @@ enum EditorSample {
       time: EditorSample.time(20, 30)
     ),
     photo: DDayPhoto? = nil,
-    folderID: UUID? = nil
+    folderID: UUID? = nil,
+    showsAge: Bool = false
   ) -> DDay {
     DDay(
       id: self.originalID,
@@ -47,7 +48,8 @@ enum EditorSample {
       createdAt: self.createdAt,
       updatedAt: self.createdAt,
       photo: photo,
-      folderID: folderID
+      folderID: folderID,
+      showsAge: showsAge
     )
   }
 

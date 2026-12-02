@@ -89,6 +89,14 @@ struct DDayEditorTextTests {
       == "Also reminds you for every 100th day and each anniversary, on the days and at the time above.")
   }
 
+  @Test("나이 표시 문구 (ko·en)")
+  func ageLabels() {
+    #expect(self.text(DDayEditorText.ageToggle, Self.korean) == "나이 표시")
+    #expect(self.text(DDayEditorText.ageToggle, Self.english) == "Show Age")
+    #expect(self.text(DDayEditorText.ageFooter, Self.korean) == "태어난 날짜로 입력하면 목록에 나이를 보여 줘요.")
+    #expect(self.text(DDayEditorText.ageFooter, Self.english) == "Enter the date of birth to show the age in the list.")
+  }
+
   @Test("알림창 제목·메시지")
   func alertTexts() {
     #expect(self.text(DDayEditorText.alertTitle(.notFoundOnSave), Self.korean) == "이미 지워진 디데이예요")

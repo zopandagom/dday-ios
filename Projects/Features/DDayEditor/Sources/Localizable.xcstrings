@@ -1,6 +1,40 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "editor.age.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the date of birth to show the age in the list."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "태어난 날짜로 입력하면 목록에 나이를 보여 줘요."
+          }
+        }
+      }
+    },
+    "editor.age.toggle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Age"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나이 표시"
+          }
+        }
+      }
+    },
     "editor.calendar.lunar" : {
       "extractionState" : "manual",
       "localizations" : {

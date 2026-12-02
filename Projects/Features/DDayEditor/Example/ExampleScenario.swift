@@ -257,7 +257,8 @@ enum ExampleSamples {
     "엄마 생일",
     .solar(CalendarDay(year: 2027, month: 3, day: 14) ?? ExampleSamples.fallbackDay),
     repeatRule: .yearly,
-    photo: DDayPhoto(id: UUID(), thumbnail: ExampleSamples.cardPhoto.thumbnail)
+    photo: DDayPhoto(id: UUID(), thumbnail: ExampleSamples.cardPhoto.thumbnail),
+    showsAge: true
   )
 
   static func dDay(
@@ -267,7 +268,8 @@ enum ExampleSamples {
     countingStyle: CountingStyle = .dDay,
     reminder: ReminderSettings = .default,
     photo: DDayPhoto? = nil,
-    folderID: UUID? = nil
+    folderID: UUID? = nil,
+    showsAge: Bool = false
   ) -> DDay {
     let createdAt = Date(timeIntervalSince1970: 0)
     return DDay(
@@ -278,7 +280,8 @@ enum ExampleSamples {
       createdAt: createdAt,
       updatedAt: createdAt,
       photo: photo,
-      folderID: folderID
+      folderID: folderID,
+      showsAge: showsAge
     )
   }
 }

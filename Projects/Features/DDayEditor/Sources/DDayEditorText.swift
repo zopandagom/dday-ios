@@ -29,6 +29,8 @@ enum DDayEditorText {
   static var milestoneEveryHundredDays: LocalizedStringResource { self.resource("editor.milestone.everyHundredDays") }
   static var milestoneAnniversaries: LocalizedStringResource { self.resource("editor.milestone.anniversaries") }
   static var milestoneFooter: LocalizedStringResource { self.resource("editor.milestone.footer") }
+  static var ageToggle: LocalizedStringResource { self.resource("editor.age.toggle") }
+  static var ageFooter: LocalizedStringResource { self.resource("editor.age.footer") }
   static var delete: LocalizedStringResource { self.resource("editor.delete") }
   static var deleteConfirmTitle: LocalizedStringResource { self.resource("editor.delete.confirm.title") }
   static var deleteConfirmAction: LocalizedStringResource { self.resource("editor.delete.confirm.action") }
