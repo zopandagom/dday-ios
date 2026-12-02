@@ -10,7 +10,8 @@ import SwiftUI
 ///   7열 칸 너비(iPhone 17 약 44pt)보다 AX 크기 숫자·원이 커서 칸을 넘기 때문이고, 정보는 칸 VoiceOver 라벨과 아래 목록에 다 있다.
 /// - 섹션 2: 고른 날 머리 + 항목(`CalendarEntryRow`, 누르면 `entryTapped`) 또는 빈 상태(`CalendarEmptyDayView`).
 /// - 툴바 [오늘]: 오늘의 달·오늘로.
-/// 움직임: 달 넘김은 애니메이션 없이 바로 바뀌고, 고른 날 원은 `appAnimation(.selection)`, 항목 목록은 `.list` 다 (동작 줄이기를 따른다).
+/// 움직임: 달 넘김(이전·다음 달·[오늘])은 애니메이션 없이 바로 바뀐다(달이 바뀐 차례만 `transaction(value: month)` 로 끈다).
+/// 같은 달 안에서 고른 날 원은 `appAnimation(.selection)`, 항목 목록은 `.list` 다 (동작 줄이기를 따른다).
 public struct CalendarView: View {
   let model: CalendarModel
   @Environment(\.scenePhase) private var scenePhase
@@ -65,6 +66,8 @@ public struct CalendarView: View {
       }
     }
     .listStyle(.insetGrouped)
+    // 달이 바뀐 차례(이전·다음 달·[오늘])에는 고른 날 머리·항목도 바로 바꾼다. 아래 `.list` 보다 안쪽이라 그것을 덮는다.
+    .transaction(value: self.model.month) { $0.animation = nil }
     .appAnimation(.list, value: self.model.selectedEntries.map(\.id))
     .appScreenBackground()
     .navigationTitle(Text(CalendarText.title))
@@ -145,6 +148,9 @@ public struct CalendarView: View {
     } action: { width in
       self.cellWidth = max(0, (width - Self.columnSpacing * 6) / 7)
     }
+    // 달 넘김은 고른 날도 함께 바뀌어 `.selection`·바깥 `.list` 가 그리드 전체(주 줄 추가·삭제, 원·점)를 움직이므로,
+    // 달이 바뀐 차례에만 애니메이션을 없앤다. 같은 달 안에서 날짜를 고를 때는 그대로 `.selection` 이다.
+    .transaction(value: self.model.month) { $0.animation = nil }
     .appAnimation(.selection, value: self.model.selectedDay)
     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
   }
