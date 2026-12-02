@@ -88,6 +88,16 @@ enum HomeText {
     )
   }
 
+  /// 목록 카드의 나이 줄 ("45세 (만 44세)", 영어는 세는 나이 개념이 없어 만 나이만 "Age 44"). 나이가 없으면 nil.
+  /// 인자는 (만 나이, 세는 나이) 순서: 영어 값이 마지막 인자만 쓰지 않게 한다.
+  static func ageText(_ age: DDayAge?, locale: Locale) -> String? {
+    guard let age else { return nil }
+    return self.localized(
+      self.resource("home.card.age \(String(age.fullAge)) \(String(age.countingAge))"),
+      locale: locale
+    )
+  }
+
   /// 목록 카드에서 D+·1일째 카운트 아래에 붙이는 지난 기간 ("(1년 2개월 3일)").
   /// 0 인 년·개월·일은 빼고(아직 1년·1개월이 안 지났으면 년·개월 없음), 모두 0 이면 nil.
   static func elapsedText(_ period: ElapsedPeriod?, locale: Locale) -> String? {

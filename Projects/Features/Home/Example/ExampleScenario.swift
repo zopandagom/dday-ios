@@ -175,6 +175,8 @@ enum ExampleSamples {
       .solar(today.adding(days: offset) ?? today)
     }
     let birthday = CalendarDay(year: 2000, month: 3, day: 14).map(DDayDate.solar) ?? solar(30)
+    // 나이 표시를 켠 샘플 (엄마 생일).
+    let showsAgeIndices: Set = [2]
     let schedules: [(String, DDaySchedule)] = [
       ("기말고사", DDaySchedule(date: solar(0))),
       ("제주 여행", DDaySchedule(date: solar(3))),
@@ -197,7 +199,8 @@ enum ExampleSamples {
         createdAt: createdAt,
         updatedAt: createdAt,
         photo: photos[index],
-        folderID: self.folderIDs[index]
+        folderID: self.folderIDs[index],
+        showsAge: showsAgeIndices.contains(index)
       )
     }
   }

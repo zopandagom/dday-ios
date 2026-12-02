@@ -43,6 +43,35 @@ import SwiftUI
   }
 }
 
+#Preview("나이 표시 카드") {
+  let today = CalendarDay(Date(), in: .autoupdatingCurrent)
+  // 양력 생일, 음력 생일, 오늘 태어남.
+  let dates: [(String, DDayDate)] = [
+    ("엄마 생일", .solar(CalendarDay(year: 1982, month: 3, day: 14) ?? today)),
+    ("할머니 생신", .lunar(LunarDate(year: 1950, month: 8, day: 15, isLeapMonth: false))),
+    ("아기 탄생", .solar(today)),
+  ]
+  List {
+    ForEach(Array(dates.enumerated()), id: \.offset) { _, entry in
+      let schedule = DDaySchedule(date: entry.1, repeatRule: .yearly)
+      let dDay = DDay(
+        id: UUID(),
+        title: entry.0,
+        schedule: schedule,
+        reminder: .default,
+        createdAt: Date(timeIntervalSince1970: 0),
+        updatedAt: Date(timeIntervalSince1970: 0),
+        showsAge: true
+      )
+      DDayCardView(item: HomeItem(
+        dDay: dDay,
+        status: DDayStatus(schedule: schedule, today: today),
+        age: DDayAge(birthDate: entry.1, today: today)
+      ))
+    }
+  }
+}
+
 #Preview("빈 목록") {
   @Previewable @State var model = ExampleScenario.empty.makeFlow(clock: ExampleClock()).homeModel
   NavigationStack { HomeView(model: model) }

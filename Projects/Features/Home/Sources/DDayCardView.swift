@@ -3,7 +3,8 @@ import DesignSystem
 import SwiftUI
 
 /// 디데이 카드 하나 (3:2): 배경(사진 썸네일, 사진이 없으면 폴더 색 기본 배경) 위에 제목·카운트(주아),
-/// 날짜(고운돋움, 양력은 요일 포함, 음력이면 양력 줄 추가)와 D+·1일째의 지난 기간 줄(고운돋움).
+/// 날짜(고운돋움, 양력은 요일 포함, 음력이면 양력 줄 추가), 나이 표시를 켠 디데이의 나이 줄(고운돋움)과
+/// D+·1일째의 지난 기간 줄(고운돋움).
 public struct DDayCardView: View {
   let item: HomeItem
   @Environment(\.locale) private var locale
@@ -52,6 +53,14 @@ public struct DDayCardView: View {
         if let solar = HomeText.cardSolarDate(self.item.status.date, locale: self.locale) {
           Text(verbatim: solar)
             .font(.readable(.footnote))
+            .opacity(0.85)
+        }
+        // 나이 표시를 켠 디데이면 나이 줄
+        if let age = HomeText.ageText(self.item.age, locale: self.locale) {
+          Text(verbatim: age)
+            .font(.readable(.footnote))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .opacity(0.85)
         }
       }

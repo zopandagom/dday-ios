@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import HomeFeature
 
-/// 목록 카드에만 쓰는 문구: 요일 붙은 양력 날짜, 음력의 양력 줄, D+·1일째의 지난 기간.
+/// 목록 카드에만 쓰는 문구: 요일 붙은 양력 날짜, 음력의 양력 줄, D+·1일째의 지난 기간, 나이.
 struct HomeCardTextTests {
   static let korean = Locale(identifier: "ko_KR")
   static let english = Locale(identifier: "en_US")
@@ -59,5 +59,25 @@ struct HomeCardTextTests {
   func noElapsed() {
     #expect(HomeText.elapsedText(nil, locale: Self.korean) == nil)
     #expect(HomeText.elapsedText(ElapsedPeriod(years: 0, months: 0, days: 0), locale: Self.korean) == nil)
+  }
+
+  @Test(
+    "나이 줄: 한국어는 세는 나이와 만 나이, 영어는 만 나이만",
+    arguments: [
+      (DDayAge(countingAge: 45, fullAge: 44), "45세 (만 44세)", "Age 44"),
+      (DDayAge(countingAge: 1, fullAge: 0), "1세 (만 0세)", "Age 0"),
+      // 자릿수 구분 없음
+      (DDayAge(countingAge: 1235, fullAge: 1234), "1235세 (만 1234세)", "Age 1234"),
+    ]
+  )
+  func age(age: DDayAge, korean: String, english: String) {
+    #expect(HomeText.ageText(age, locale: Self.korean) == korean)
+    #expect(HomeText.ageText(age, locale: Self.english) == english)
+  }
+
+  @Test("나이가 없으면 줄 없음")
+  func noAge() {
+    #expect(HomeText.ageText(nil, locale: Self.korean) == nil)
+    #expect(HomeText.ageText(nil, locale: Self.english) == nil)
   }
 }
