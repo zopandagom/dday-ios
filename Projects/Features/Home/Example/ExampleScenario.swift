@@ -23,7 +23,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
   var title: String {
     switch self {
     case .normal: "정상 (기본 폴더만)"
-    case .customFolders: "직접 만든 폴더 여럿 (다섯 색 배경)"
+    case .customFolders: "직접 만든 폴더 여럿 (여섯 색 배경)"
     case .noFolders: "폴더 없음 (칩 숨김·기본 배경)"
     case .folderLoadFailed: "폴더 읽기 실패 한 번 (다시 시도로 회복)"
     case .empty: "빈 목록"
@@ -68,7 +68,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     }
   }
 
-  /// 불러오기·삭제 실패와 사진 시나리오의 저장소 (기본 폴더 4개).
+  /// 불러오기·삭제 실패와 사진 시나리오의 저장소 (기본 폴더 5개).
   private func makeFailureOrPhotoStore(
     today: CalendarDay,
     samples: (dDays: [DDay], photoImages: [UUID: Data])
@@ -99,7 +99,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     }
   }
 
-  /// 기본 폴더 4개가 있는(열고 난 뒤의) 저장소.
+  /// 기본 폴더 5개가 있는(열고 난 뒤의) 저장소.
   private static func fake(_ samples: (dDays: [DDay], photoImages: [UUID: Data])) -> DDayStoreClientFake {
     DDayStoreClientFake(
       dDays: samples.dDays,

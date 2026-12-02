@@ -53,7 +53,7 @@ enum HomeSample {
     .solar(self.day(year, month, day))
   }
 
-  /// Fake 기본 폴더 (생일·가족·연인·기타 순서).
+  /// Fake 기본 폴더 (생일·가족·연인·친구·기타 순서).
   static let folders = DDayStoreClientFake.defaultFolders
   static var birthday: DDayFolder { HomeSample.folders[0] }
   static var family: DDayFolder { HomeSample.folders[1] }

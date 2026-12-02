@@ -33,7 +33,7 @@ struct HomeAssetTests {
     #expect(image.cgImage?.height == 800)
   }
 
-  @Test("미분류는 기본 배경 이름이고 폴더 색 배경 이름 5개는 서로 다르다")
+  @Test("미분류는 기본 배경 이름이고 폴더 색 배경 이름(색마다 하나)은 서로 다르다")
   func cardBackgroundNames() {
     #expect(HomeAsset.cardBackground(for: nil) == HomeAsset.defaultCardBackground)
     let names = FolderColor.allCases.map { HomeAsset.cardBackground(for: $0) }
