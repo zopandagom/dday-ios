@@ -120,10 +120,10 @@ struct DDayCalculatorTests {
         ReminderSource(
           dDayID: UUID(),
           schedule: lunar,
-          daysBefore: [0],
           time: .defaultReminderTime,
-          remindsEveryHundredDays: true,
-          remindsAnniversaries: true
+          dDayDaysBefore: [0],
+          anniversaryDaysBefore: [0],
+          hundredDayDaysBefore: [0]
         ),
       ],
       today: self.today,

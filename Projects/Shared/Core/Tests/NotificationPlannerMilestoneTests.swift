@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Core
 
-/// D+·1일째 방식의 기념일 알림 (100일 단위·N주년).
+/// 연 단위·100일 단위 알림 (주로 D+·1일째 방식. D-day 방식은 `NotificationPlannerTests`).
 struct NotificationPlannerMilestoneTests {
   private let today = CalendarDay(unchecked: 2026, 11, 26)
   private let idA = UUID(uuidString: "00000000-0000-0000-0000-00000000000A") ?? UUID()
@@ -21,13 +21,32 @@ struct NotificationPlannerMilestoneTests {
     hundred: Bool,
     years: Bool
   ) -> ReminderSource {
+    self.source(
+      date,
+      id: id,
+      style: style,
+      dDay: daysBefore,
+      anniversary: years ? daysBefore : [],
+      hundredDays: hundred ? daysBefore : []
+    )
+  }
+
+  /// 범주마다 며칠 전을 따로 주는 소스.
+  private func source(
+    _ date: DDayDate,
+    id: UUID? = nil,
+    style: CountingStyle = .dPlus,
+    dDay: [Int],
+    anniversary: [Int],
+    hundredDays: [Int]
+  ) -> ReminderSource {
     ReminderSource(
       dDayID: id ?? self.idA,
       schedule: DDaySchedule(date: date, countingStyle: style),
-      daysBefore: daysBefore,
       time: .defaultReminderTime,
-      remindsEveryHundredDays: hundred,
-      remindsAnniversaries: years
+      dDayDaysBefore: dDay,
+      anniversaryDaysBefore: anniversary,
+      hundredDayDaysBefore: hundredDays
     )
   }
 
@@ -39,7 +58,7 @@ struct NotificationPlannerMilestoneTests {
     NotificationPlanner.plan(sources, today: today ?? self.today, now: now)
   }
 
-  @Test("100일마다·매년 토글은 따로 켜고 끈다", arguments: [false, true], [false, true])
+  @Test("연·100일 단위 범주를 따로 켜고 끈다", arguments: [false, true], [false, true])
   func milestoneTogglesAreIndependent(hundred: Bool, years: Bool) throws {
     let plan = try self.plan([self.source(self.hundredToday, hundred: hundred, years: years)], now: self.time(8))
     var expected: [MilestoneDay] = []
@@ -118,13 +137,34 @@ struct NotificationPlannerMilestoneTests {
     #expect(dayOne.first?.milestone == .hundredDays(100))
   }
 
-  @Test("알림 날짜가 하나도 없으면 기념일 알림도 없다")
-  func milestonesNeedEnabledDays() throws {
-    let plan = try self.plan(
+  @Test("범주마다 날짜가 없으면 그 범주만 없다")
+  func emptyCategoryDaysRemoveOnlyThatCategory() throws {
+    let none = try self.plan(
       [self.source(self.hundredToday, daysBefore: [], hundred: true, years: true)],
       now: self.time(8)
     )
-    #expect(plan.isEmpty)
+    #expect(none.isEmpty)
+    // 시작일이 미래인 D+: 디데이·100일 단위 날짜가 비어도 연 단위는 남는다.
+    let yearsOnly = try self.plan(
+      [self.source(.solar(CalendarDay(unchecked: 2026, 12, 25)), dDay: [], anniversary: [0], hundredDays: [])],
+      now: self.time(8)
+    )
+    #expect(yearsOnly.map(\.day) == [CalendarDay(unchecked: 2027, 12, 25), CalendarDay(unchecked: 2028, 12, 25)])
+    #expect(yearsOnly.map(\.milestone) == [.years(1), .years(2)])
+  }
+
+  @Test("범주마다 다른 날짜(N일 전)를 쓴다")
+  func categoriesUseTheirOwnDaysBefore() throws {
+    let plan = try self.plan(
+      [self.source(self.hundredToday, dDay: [], anniversary: [7], hundredDays: [0])],
+      now: self.time(8)
+    )
+    #expect(plan.map(\.day) == [
+      CalendarDay(unchecked: 2026, 11, 26), CalendarDay(unchecked: 2027, 3, 6),
+      CalendarDay(unchecked: 2027, 8, 11), CalendarDay(unchecked: 2028, 8, 11),
+    ])
+    #expect(plan.map(\.daysBefore) == [0, 0, 7, 7])
+    #expect(plan.map(\.milestone) == [.hundredDays(100), .hundredDays(200), .years(1), .years(2)])
   }
 
   @Test("시작일을 구할 수 없는 디데이는 알림이 없다")
