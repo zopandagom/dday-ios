@@ -80,6 +80,25 @@ struct DDayStoreClientRuleTests {
     #expect(try await store.fetchAll() == [updated])
   }
 
+  @Test("나이 표시가 추가·수정·다시 읽기에서 남는다", arguments: StoreKind.allCases)
+  func showsAgeRoundTrip(kind: StoreKind) async throws {
+    let store = try kind.make()
+    let added = try await store.add(Sample.draft("생일", showsAge: true))
+    #expect(added.showsAge == true)
+    #expect(try await store.fetchAll().first?.showsAge == true)
+
+    var draft = added.draft
+    draft.showsAge = false
+    let turnedOff = try await store.update(id: added.id, draft)
+    #expect(turnedOff.showsAge == false)
+    #expect(try await store.fetchAll().first?.showsAge == false)
+
+    draft.showsAge = true
+    let turnedOn = try await store.update(id: added.id, draft)
+    #expect(turnedOn.showsAge == true)
+    #expect(try await store.fetchAll() == [turnedOn])
+  }
+
   @Test("삭제하면 목록에서 빠진다", arguments: StoreKind.allCases)
   func delete(kind: StoreKind) async throws {
     let store = try kind.make()

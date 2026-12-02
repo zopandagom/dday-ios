@@ -203,6 +203,18 @@ struct DDayStoreFolderEditingTests {
     #expect(dDays[1] == outside)
   }
 
+  @Test("deleteFolder(.moveToUnfiled) 로 미분류가 된 디데이도 나이 표시가 남는다", arguments: StoreKind.allCases)
+  func deleteMovesToUnfiledKeepsShowsAge(kind: StoreKind) async throws {
+    let store = try await Self.storeWithDefaultFolders(kind)
+    let target = try #require(try await store.fetchFolders().first)
+    var draft = Self.dDayDraft("생일", folderID: target.id)
+    draft.showsAge = true
+    _ = try await store.add(draft)
+    _ = try await store.deleteFolder(id: target.id, dDays: .moveToUnfiled)
+    let fetched = try #require(try await store.fetchAll().first)
+    #expect(fetched.showsAge == true && fetched.folderID == nil)
+  }
+
   @Test("deleteFolder(.delete) 는 안의 디데이를 사진과 함께 지우고 fetchAll 순서로 id 를 돌려준다", arguments: StoreKind.allCases)
   func deleteRemovesDDays(kind: StoreKind) async throws {
     let store = try await Self.storeWithDefaultFolders(kind)

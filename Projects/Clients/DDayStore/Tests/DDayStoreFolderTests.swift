@@ -318,6 +318,25 @@ struct DDayStoreFolderFakeTests {
     #expect(fetched.map(\.folderID) == [nil, family.id])
     #expect(store.dDays.first?.folderID == Sample.id(99))
   }
+
+  @Test("Fake: 없는 폴더를 가리키는 디데이를 미분류로 읽어도 나이 표시는 남는다")
+  func fakeDanglingFolderKeepsShowsAge() async throws {
+    let dangling = DDay(
+      id: Sample.id(1),
+      title: "떠돌이 생일",
+      schedule: Sample.draft().schedule,
+      reminder: .default,
+      createdAt: Date(timeIntervalSince1970: 10),
+      updatedAt: Date(timeIntervalSince1970: 10),
+      folderID: Sample.id(99),
+      showsAge: true
+    )
+    let store = DDayStoreClientFake(dDays: [dangling], folders: DDayStoreClientFake.defaultFolders)
+
+    let fetched = try #require(try await store.fetchAll().first)
+    #expect(fetched.showsAge == true)
+    #expect(fetched.folderID == nil)
+  }
 }
 
 /// 준비(`prepare`)를 흉내 낸다. 부른 횟수를 세고, 정한 횟수만큼 실패한다.

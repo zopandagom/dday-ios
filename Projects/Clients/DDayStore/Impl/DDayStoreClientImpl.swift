@@ -154,7 +154,8 @@ public final class DDayStoreClientImpl: DDayStoreClient {
       createdAt: timestamp,
       updatedAt: timestamp,
       photo: DDayRecordMapping.photo(id: record.photoID, thumbnail: record.photoThumbnail),
-      folderID: draft.folderID
+      folderID: draft.folderID,
+      showsAge: draft.showsAge
     )
   }
 
@@ -191,7 +192,8 @@ public final class DDayStoreClientImpl: DDayStoreClient {
       createdAt: createdAt,
       updatedAt: timestamp,
       photo: DDayRecordMapping.photo(id: record.photoID, thumbnail: record.photoThumbnail),
-      folderID: draft.folderID
+      folderID: draft.folderID,
+      showsAge: draft.showsAge
     )
   }
 
