@@ -25,10 +25,6 @@ enum DDayEditorText {
   static var reminderTime: LocalizedStringResource { self.resource("editor.reminder.time") }
   static var notificationDenied: LocalizedStringResource { self.resource("editor.reminder.denied") }
   static var openNotificationSettings: LocalizedStringResource { self.resource("editor.reminder.openSettings") }
-  static var milestoneSection: LocalizedStringResource { self.resource("editor.section.milestones") }
-  static var milestoneEveryHundredDays: LocalizedStringResource { self.resource("editor.milestone.everyHundredDays") }
-  static var milestoneAnniversaries: LocalizedStringResource { self.resource("editor.milestone.anniversaries") }
-  static var milestoneFooter: LocalizedStringResource { self.resource("editor.milestone.footer") }
   static var ageToggle: LocalizedStringResource { self.resource("editor.age.toggle") }
   static var ageFooter: LocalizedStringResource { self.resource("editor.age.footer") }
   static var delete: LocalizedStringResource { self.resource("editor.delete") }
@@ -89,6 +85,24 @@ enum DDayEditorText {
     switch daysBefore {
     case 0: self.resource("editor.reminder.onTheDay")
     default: self.resource("editor.reminder.daysBefore \(String(daysBefore))")
+    }
+  }
+
+  /// 알림 범주 이름 ("디데이 알림", "연 단위 알림", "100일 단위 알림").
+  static func reminderCategory(_ category: ReminderCategory) -> LocalizedStringResource {
+    switch category {
+    case .dDay: self.resource("editor.reminder.category.dDay")
+    case .anniversary: self.resource("editor.reminder.category.anniversary")
+    case .hundredDays: self.resource("editor.reminder.category.hundredDays")
+    }
+  }
+
+  /// 알림 범주 섹션의 설명 한 줄. 디데이 알림은 없다 (nil).
+  static func reminderCategoryFooter(_ category: ReminderCategory) -> LocalizedStringResource? {
+    switch category {
+    case .dDay: nil
+    case .anniversary: self.resource("editor.reminder.category.anniversary.footer")
+    case .hundredDays: self.resource("editor.reminder.category.hundredDays.footer")
     }
   }
 

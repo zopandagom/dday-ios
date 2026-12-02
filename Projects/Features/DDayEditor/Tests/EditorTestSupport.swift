@@ -25,17 +25,31 @@ enum EditorSample {
     TimeOfDay(hour: hour, minute: minute)!
   }
 
+  /// 알림 설정. 세 범주 모두 같은 날짜, 기본은 디데이 알림만 켜짐 (D-day 방식 새 디데이 기본값과 같은 켜짐).
+  static func reminder(
+    _ daysBefore: Set<Int> = [0, 30],
+    isEnabled: Bool = true,
+    time: TimeOfDay = EditorSample.time(20, 30),
+    dDay: Bool = true,
+    anniversary: Bool = false,
+    hundredDays: Bool = false
+  ) -> ReminderSettings {
+    ReminderSettings(
+      isEnabled: isEnabled,
+      time: time,
+      dDay: ReminderCategorySettings(isEnabled: dDay, enabledDaysBefore: daysBefore),
+      anniversary: ReminderCategorySettings(isEnabled: anniversary, enabledDaysBefore: daysBefore),
+      hundredDays: ReminderCategorySettings(isEnabled: hundredDays, enabledDaysBefore: daysBefore)
+    )
+  }
+
   /// 저장된 디데이 (id 고정).
   static func dDay(
     title: String = "엄마 생일",
     date: DDayDate = .solar(EditorSample.day(2027, 3, 14)),
     repeatRule: RepeatRule = .yearly,
     countingStyle: CountingStyle = .dDay,
-    reminder: ReminderSettings = ReminderSettings(
-      isEnabled: true,
-      enabledDaysBefore: [0, 30],
-      time: EditorSample.time(20, 30)
-    ),
+    reminder: ReminderSettings = EditorSample.reminder(),
     photo: DDayPhoto? = nil,
     folderID: UUID? = nil,
     showsAge: Bool = false

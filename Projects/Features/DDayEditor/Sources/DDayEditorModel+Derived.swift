@@ -40,12 +40,35 @@ public extension DDayEditorModel {
   /// 사진 처리 중에는 저장하지 않는다.
   var canSave: Bool { !self.isTitleEmpty && self.phase == .editing && self.photoStep == .idle }
   var isBusy: Bool { self.phase == .saving || self.phase == .deleting }
-  /// 기념일 알림 토글은 D+·1일째 방식일 때만 보인다 (값은 늘 저장).
-  var showsMilestoneReminders: Bool { self.countingStyle != .dDay }
-  /// 알림 섹션의 권한 거부 안내·[설정 열기]: 거부 상태이고 알림이 켜져 있으며 알림 날짜가 하나 이상 켜졌을 때만
-  /// (예약·권한 요청과 같은 기준, `ReminderSettings.scheduledDaysBefore`).
+
+  // MARK: - 알림
+
+  /// 알림 전체 스위치. 꺼도 범주·날짜·시각 값은 남긴다.
+  var reminderIsEnabled: Bool { self.reminder.isEnabled }
+  /// 공통 알림 시각.
+  var reminderTime: TimeOfDay { self.reminder.time }
+  /// 범주별 알림 (켜짐 + 켜진 날짜). 화면에 숨은 범주(`visibleReminderCategories` 밖)도 값은 남기고 저장한다.
+  var dDayReminder: ReminderCategorySettings { self.reminder.dDay }
+  var anniversaryReminder: ReminderCategorySettings { self.reminder.anniversary }
+  var hundredDayReminder: ReminderCategorySettings { self.reminder.hundredDays }
+
+  /// 범주 하나의 알림 값 (숨은 범주도 값은 그대로 있다).
+  func reminderCategory(_ category: ReminderCategory) -> ReminderCategorySettings {
+    self.reminder.category(category)
+  }
+
+  /// 보이는 범주 (표시 순서 = `ReminderCategory.allCases`): 지금 날짜·반복·세는 방식에 적용되는 범주
+  /// (`ReminderCategory.isApplicable(to:today:)`, 계획기·권한 요청과 같은 규칙). 오늘은 열 때 받은 `today`.
+  var visibleReminderCategories: [ReminderCategory] {
+    let schedule = self.schedule
+    return ReminderCategory.allCases.filter { $0.isApplicable(to: schedule, today: self.today) }
+  }
+
+  /// 알림 섹션의 권한 거부 안내·[설정 열기]: 거부 상태이고 예약할 알림이 있을 때만
+  /// (`ReminderSettings.hasScheduledReminders(for:today:)`, 예약·권한 요청과 같은 기준).
   var showsNotificationDeniedNotice: Bool {
-    self.isNotificationDenied && self.reminderIsEnabled && !self.enabledReminderDays.isEmpty
+    guard self.isNotificationDenied else { return false }
+    return self.reminderSettings.hasScheduledReminders(for: self.schedule, today: self.today)
   }
 
   /// 알림 날짜 줄의 표시 순서: 30일 전 → 7일 전 → 2일 전 → 당일.
@@ -104,19 +127,21 @@ public extension DDayEditorModel {
   internal var draft: DDayDraft {
     DDayDraft(
       title: Self.trimmed(self.title),
-      schedule: DDaySchedule(date: self.date, repeatRule: self.repeatRule, countingStyle: self.countingStyle),
-      reminder: ReminderSettings(
-        isEnabled: self.reminderIsEnabled,
-        enabledDaysBefore: self.enabledReminderDays,
-        time: self.reminderTime,
-        remindsEveryHundredDays: self.remindsEveryHundredDays,
-        remindsAnniversaries: self.remindsAnniversaries
-      ),
+      schedule: self.schedule,
+      reminder: self.reminderSettings,
       photo: self.photoChange,
       folderID: self.folderSelection.savedFolderID,
       showsAge: self.showsAge
     )
   }
+
+  /// 지금 입력의 날짜·반복·세는 방식.
+  internal var schedule: DDaySchedule {
+    DDaySchedule(date: self.date, repeatRule: self.repeatRule, countingStyle: self.countingStyle)
+  }
+
+  /// 저장할 알림 값. 숨은 범주 값도 그대로 넣는다.
+  internal var reminderSettings: ReminderSettings { self.reminder.settings }
 
   /// 음력 선택기의 선택지. 양력이면 같은 날의 음력 기준.
   internal var lunarChoices: LunarPickerOptions.Choices {
@@ -151,7 +176,8 @@ public extension DDayEditorModel {
   internal static func initialInput(mode: DDayEditorMode, today: CalendarDay) -> InitialInput {
     switch mode {
     case .add:
-      let reminder = ReminderSettings.default
+      // 처음 세는 방식(`DDaySchedule` 기본값 D-day)의 새 디데이 기본값.
+      let reminder = ReminderSettings.defaults(for: .dDay)
       let date = DDayDate.solar(self.clampedSolar(today))
       let schedule = DDaySchedule(date: date)
       return InitialInput(

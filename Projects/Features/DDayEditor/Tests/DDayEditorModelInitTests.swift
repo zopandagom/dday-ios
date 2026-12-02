@@ -17,10 +17,11 @@ struct DDayEditorModelInitTests {
     #expect(model.repeatRule == RepeatRule.none)
     #expect(model.countingStyle == .dDay)
     #expect(model.reminderIsEnabled)
-    #expect(model.enabledReminderDays == [0, 2, 7])
     #expect(model.reminderTime == .defaultReminderTime)
-    #expect(model.remindsEveryHundredDays)
-    #expect(model.remindsAnniversaries)
+    #expect(model.dDayReminder == ReminderCategorySettings(isEnabled: true, enabledDaysBefore: [0, 2, 7]))
+    #expect(model.anniversaryReminder == ReminderCategorySettings(isEnabled: false, enabledDaysBefore: [0, 2, 7]))
+    #expect(model.hundredDayReminder == ReminderCategorySettings(isEnabled: false, enabledDaysBefore: [0, 2, 7]))
+    #expect(model.draft.reminder == ReminderSettings.defaults(for: .dDay))
     #expect(model.phase == .editing)
     #expect(!model.hasChanges)
     #expect(!model.canSave)
@@ -52,10 +53,10 @@ struct DDayEditorModelInitTests {
   func editModeStartsWithStoredValues(title: String) {
     let dDay = EditorSample.dDay(title: title, reminder: ReminderSettings(
       isEnabled: true,
-      enabledDaysBefore: [0, 30],
       time: EditorSample.time(20, 30),
-      remindsEveryHundredDays: false,
-      remindsAnniversaries: true
+      dDay: ReminderCategorySettings(isEnabled: true, enabledDaysBefore: [0, 30]),
+      anniversary: ReminderCategorySettings(isEnabled: true, enabledDaysBefore: [7]),
+      hundredDays: ReminderCategorySettings(isEnabled: false, enabledDaysBefore: [2, 30])
     ))
     let (model, _) = makeEditEditor(dDay)
 
@@ -64,10 +65,10 @@ struct DDayEditorModelInitTests {
     #expect(model.repeatRule == .yearly)
     #expect(model.countingStyle == .dDay)
     #expect(model.reminderIsEnabled)
-    #expect(model.enabledReminderDays == [0, 30])
     #expect(model.reminderTime == EditorSample.time(20, 30))
-    #expect(!model.remindsEveryHundredDays)
-    #expect(model.remindsAnniversaries)
+    #expect(model.dDayReminder == ReminderCategorySettings(isEnabled: true, enabledDaysBefore: [0, 30]))
+    #expect(model.anniversaryReminder == ReminderCategorySettings(isEnabled: true, enabledDaysBefore: [7]))
+    #expect(model.hundredDayReminder == ReminderCategorySettings(isEnabled: false, enabledDaysBefore: [2, 30]))
     #expect(model.draft.reminder == dDay.reminder)
     #expect(!model.hasChanges)
     #expect(!model.isDismissDisabled)

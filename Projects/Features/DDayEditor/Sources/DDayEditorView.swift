@@ -38,9 +38,6 @@ public struct DDayEditorView<PickerButton: View>: View {
           self.countingSection
           DDayEditorAgeSection(model: self.model)
           DDayEditorReminderSection(model: self.model)
-          if self.model.reminderIsEnabled, self.model.showsMilestoneReminders {
-            DDayEditorMilestoneSection(model: self.model)
-          }
           if self.model.isEditingExisting {
             self.deleteSection
           }

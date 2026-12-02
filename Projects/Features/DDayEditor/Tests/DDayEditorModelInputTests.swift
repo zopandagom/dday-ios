@@ -185,7 +185,7 @@ struct DDayEditorModelInputTests {
     #expect(model.draft.schedule.repeatRule == .yearly)
   }
 
-  @Test("세는 방식 변경은 알림 값을 건드리지 않는다", arguments: CountingStyle.allCases)
+  @Test("수정 모드에서 세는 방식 변경은 알림 값을 건드리지 않는다", arguments: CountingStyle.allCases)
   func countingStyleChanged(style: CountingStyle) {
     let (model, _) = makeEditEditor()
     let reminder = model.draft.reminder
@@ -203,30 +203,30 @@ struct DDayEditorModelInputTests {
   func reminderEventsWorkInEveryCountingStyle(style: CountingStyle) {
     let (model, _) = makeEditEditor(EditorSample.dDay(countingStyle: style))
 
-    model.reminderDayEnabledChanged(daysBefore: 30, isEnabled: false)
-    model.reminderDayEnabledChanged(daysBefore: 7, isEnabled: true)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 30, isEnabled: false)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 7, isEnabled: true)
     model.reminderTimeChanged(EditorSample.time(7, 0))
     model.reminderEnabledChanged(false)
 
     #expect(!model.reminderIsEnabled)
-    #expect(model.enabledReminderDays == [0, 7])
+    #expect(model.dDayReminder.enabledDaysBefore == [0, 7])
     #expect(model.reminderTime == EditorSample.time(7, 0))
-    #expect(model.draft.reminder.enabledDaysBefore == [0, 7])
+    #expect(model.draft.reminder.dDay.enabledDaysBefore == [0, 7])
     #expect(model.draft.reminder.time == EditorSample.time(7, 0))
     #expect(!model.draft.reminder.isEnabled)
     #expect(model.hasChanges)
   }
 
-  @Test("알림 전체를 꺼도 켜진 날짜는 남는다")
+  @Test("알림 전체를 꺼도 디데이 알림의 켜진 날짜는 남는다")
   func reminderEnabledChangedKeepsDays() {
     let model = makeEditor(.add)
 
     model.reminderEnabledChanged(false)
 
     #expect(!model.reminderIsEnabled)
-    #expect(model.enabledReminderDays == [0, 2, 7])
-    #expect(model.draft.reminder.enabledDaysBefore == [0, 2, 7])
-    #expect(model.draft.reminder.scheduledDaysBefore.isEmpty)
+    #expect(model.dDayReminder.enabledDaysBefore == [0, 2, 7])
+    #expect(model.draft.reminder.dDay.enabledDaysBefore == [0, 2, 7])
+    #expect(model.draft.reminder.scheduledDaysBefore(for: .dDay).isEmpty)
   }
 
   @Test("알림 전체가 꺼져 있어도 날짜 켜기·끄기는 반영된다")
@@ -234,56 +234,56 @@ struct DDayEditorModelInputTests {
     let model = makeEditor(.add)
     model.reminderEnabledChanged(false)
 
-    model.reminderDayEnabledChanged(daysBefore: 30, isEnabled: true)
-    model.reminderDayEnabledChanged(daysBefore: 2, isEnabled: false)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 30, isEnabled: true)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 2, isEnabled: false)
 
-    #expect(model.enabledReminderDays == [0, 7, 30])
-    #expect(model.draft.reminder.enabledDaysBefore == [0, 7, 30])
-    #expect(model.draft.reminder.scheduledDaysBefore.isEmpty)
+    #expect(model.dDayReminder.enabledDaysBefore == [0, 7, 30])
+    #expect(model.draft.reminder.dDay.enabledDaysBefore == [0, 7, 30])
+    #expect(model.draft.reminder.scheduledDaysBefore(for: .dDay).isEmpty)
 
     model.reminderEnabledChanged(true)
-    #expect(model.draft.reminder.scheduledDaysBefore == [0, 7, 30])
+    #expect(model.draft.reminder.scheduledDaysBefore(for: .dDay) == [0, 7, 30])
   }
 
   @Test("날짜를 끄면 계획기 입력에서 빠지고, 30일 전을 켜면 들어간다")
   func reminderDayEnabledChanged() {
     let model = makeEditor(.add)
 
-    model.reminderDayEnabledChanged(daysBefore: 2, isEnabled: false)
-    #expect(model.enabledReminderDays == [0, 7])
-    #expect(model.draft.reminder.scheduledDaysBefore == [0, 7])
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 2, isEnabled: false)
+    #expect(model.dDayReminder.enabledDaysBefore == [0, 7])
+    #expect(model.draft.reminder.scheduledDaysBefore(for: .dDay) == [0, 7])
 
-    model.reminderDayEnabledChanged(daysBefore: 30, isEnabled: true)
-    #expect(model.draft.reminder.scheduledDaysBefore == [0, 7, 30])
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 30, isEnabled: true)
+    #expect(model.draft.reminder.scheduledDaysBefore(for: .dDay) == [0, 7, 30])
     #expect(model.hasChanges)
 
-    model.reminderDayEnabledChanged(daysBefore: 30, isEnabled: false)
-    model.reminderDayEnabledChanged(daysBefore: 2, isEnabled: true)
-    #expect(model.draft.reminder.scheduledDaysBefore == [0, 2, 7])
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 30, isEnabled: false)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: 2, isEnabled: true)
+    #expect(model.draft.reminder.scheduledDaysBefore(for: .dDay) == [0, 2, 7])
     #expect(!model.hasChanges)
   }
 
   @Test("날짜 하나를 뒤집으면 변경 있음, 다시 뒤집으면 변경 없음", arguments: [30, 7, 2, 0])
   func reminderDayToggleRoundTrip(daysBefore: Int) {
     let model = makeEditor(.add)
-    let wasEnabled = model.enabledReminderDays.contains(daysBefore)
+    let wasEnabled = model.dDayReminder.enabledDaysBefore.contains(daysBefore)
 
-    model.reminderDayEnabledChanged(daysBefore: daysBefore, isEnabled: !wasEnabled)
-    #expect(model.enabledReminderDays.contains(daysBefore) == !wasEnabled)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: daysBefore, isEnabled: !wasEnabled)
+    #expect(model.dDayReminder.enabledDaysBefore.contains(daysBefore) == !wasEnabled)
     #expect(model.hasChanges)
 
-    model.reminderDayEnabledChanged(daysBefore: daysBefore, isEnabled: wasEnabled)
-    #expect(model.enabledReminderDays.contains(daysBefore) == wasEnabled)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: daysBefore, isEnabled: wasEnabled)
+    #expect(model.dDayReminder.enabledDaysBefore.contains(daysBefore) == wasEnabled)
     #expect(!model.hasChanges)
   }
 
-  @Test("고정 선택지 밖의 날짜는 무시한다", arguments: [-1, 1, 3, 14, 365])
+  @Test("고정 선택지 밖의 디데이 알림 날짜는 무시한다", arguments: [-1, 1, 3, 14, 365])
   func reminderDayOutsideChoicesIgnored(daysBefore: Int) {
     let model = makeEditor(.add)
 
-    model.reminderDayEnabledChanged(daysBefore: daysBefore, isEnabled: true)
+    model.reminderDayEnabledChanged(category: .dDay, daysBefore: daysBefore, isEnabled: true)
 
-    #expect(model.enabledReminderDays == [0, 2, 7])
+    #expect(model.dDayReminder.enabledDaysBefore == [0, 2, 7])
     #expect(!model.hasChanges)
   }
 
