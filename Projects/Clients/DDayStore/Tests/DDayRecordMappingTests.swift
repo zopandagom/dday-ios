@@ -19,7 +19,8 @@ struct DDayRecordMappingTests {
       schedule: draft.schedule,
       reminder: draft.reminder,
       createdAt: createdAt,
-      updatedAt: updatedAt
+      updatedAt: updatedAt,
+      showsAge: draft.showsAge
     )
   }
 
@@ -63,6 +64,8 @@ struct DDayRecordMappingTests {
       remindsAnniversaries: false
     ))),
     Self.dDay(Sample.draft(""), createdAt: Date(timeIntervalSince1970: 0), updatedAt: Date(timeIntervalSince1970: -1)),
+    Self.dDay(Sample.draft(showsAge: true)),
+    Self.dDay(Sample.draft(date: Sample.lunar(2025, 6, 15, leap: true), showsAge: true)),
   ]
 
   @Test("저장값으로 바꿨다가 다시 읽으면 같은 디데이다", arguments: Self.roundTripCases)
@@ -259,5 +262,16 @@ struct DDayRecordMappingTests {
 
     fields.folderID = nil
     #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [Sample.id(9)])?.folderID == nil)
+  }
+
+  @Test("나이 표시는 showsAge 에 그대로 쓰고 읽는다")
+  func showsAgeMapping() {
+    #expect(DDayRecordMapping.fields(of: Self.dDay(Sample.draft(showsAge: true))).showsAge == true)
+    #expect(DDayRecordMapping.fields(of: Self.dDay(Sample.draft(showsAge: false))).showsAge == false)
+
+    var fields = Self.validFields
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.showsAge == false)
+    fields.showsAge = true
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.showsAge == true)
   }
 }

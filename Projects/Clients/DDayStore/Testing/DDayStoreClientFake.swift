@@ -114,7 +114,8 @@ public final class DDayStoreClientFake: DDayStoreClient {
         createdAt: timestamp,
         updatedAt: timestamp,
         photo: newPhoto?.photo,
-        folderID: folderID
+        folderID: folderID,
+        showsAge: draft.showsAge
       )
       locked.dDays[id] = dDay
       // 추가에서 `.keep`·`.remove` 는 사진 없음. 새 id 라 남은 압축본은 없지만 맞춰 둔다.
@@ -152,7 +153,8 @@ public final class DDayStoreClientFake: DDayStoreClient {
         createdAt: existing.createdAt,
         updatedAt: timestamp,
         photo: photo,
-        folderID: folderID
+        folderID: folderID,
+        showsAge: draft.showsAge
       )
       locked.dDays[id] = dDay
       return dDay
@@ -224,7 +226,8 @@ public final class DDayStoreClientFake: DDayStoreClient {
       reminder: dDay.reminder,
       createdAt: dDay.createdAt,
       updatedAt: dDay.updatedAt,
-      photo: dDay.photo
+      photo: dDay.photo,
+      showsAge: dDay.showsAge
     )
   }
 

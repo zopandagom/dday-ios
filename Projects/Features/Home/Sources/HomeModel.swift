@@ -21,7 +21,7 @@ public enum HomeFilter: Hashable, Sendable {
 /// - 편집 결과는 `dDaySaved`·`dDaySavedAsNew`·`dDayDeleted` 로 다시 읽지 않고 반영한다. 불러오는 중에 온 결과는 불러오기 결과 위에 적용한다.
 ///   불러오기 실패 중 저장 결과가 오면 다시 불러온다.
 /// - "오늘"은 주입한 `today` 로 구하고, 앱 복귀·날짜 변경·시간대 변경 때 다시 구해 바뀌었을 때만 다시 정렬한다.
-///   저장소는 다시 읽지 않는다.
+///   카드 나이도 이 오늘로 다시 구한다. 저장소는 다시 읽지 않는다.
 /// - 삭제는 항목을 바로 숨긴 뒤 저장소에서 지운다. 실패하면 원래 자리로 돌려놓고 알림창을 띄운다.
 ///   성공(`.notFound` 포함)하면 `onDDayDeleted` 로 App 에 알린다 (App 이 알림을 다시 예약한다). 편집 결과·폴더 관리로 온
 ///   `dDayDeleted(id:)` 는 알리지 않는다 (App 이 그 경로에서 이미 다시 예약한다).
@@ -364,7 +364,7 @@ public final class HomeModel {
     }
     self.content = .loaded(
       DDayListOrder.entries(filtered, today: day, schedule: \.schedule).map { entry in
-        HomeItem(entry: entry, folder: entry.item.folderID.flatMap { folderByID[$0] })
+        HomeItem(entry: entry, folder: entry.item.folderID.flatMap { folderByID[$0] }, today: day)
       }
     )
   }

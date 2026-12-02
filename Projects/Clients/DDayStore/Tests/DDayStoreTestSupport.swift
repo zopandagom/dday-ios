@@ -29,13 +29,15 @@ enum Sample {
     repeatRule: RepeatRule = .none,
     countingStyle: CountingStyle = .dDay,
     reminder: ReminderSettings = .default,
-    photo: DDayPhotoChange = .keep
+    photo: DDayPhotoChange = .keep,
+    showsAge: Bool = false
   ) -> DDayDraft {
     DDayDraft(
       title: title,
       schedule: DDaySchedule(date: date, repeatRule: repeatRule, countingStyle: countingStyle),
       reminder: reminder,
-      photo: photo
+      photo: photo,
+      showsAge: showsAge
     )
   }
 

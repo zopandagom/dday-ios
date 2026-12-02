@@ -18,6 +18,23 @@
         }
       }
     },
+    "home.card.age %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age %1$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@세 (만 %1$@세)"
+          }
+        }
+      }
+    },
     "home.card.dateWithWeekday %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {

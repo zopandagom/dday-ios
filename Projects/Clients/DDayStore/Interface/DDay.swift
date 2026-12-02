@@ -34,19 +34,23 @@ public struct DDayDraft: Hashable, Sendable {
   public var photo: DDayPhotoChange
   /// 폴더 id. nil 이면 미분류. 저장소에 없는 폴더 id 면 미분류로 저장한다.
   public var folderID: UUID?
+  /// 목록 카드에 디데이 날짜를 생일로 본 나이를 보인다. 기본 false.
+  public var showsAge: Bool
 
   public init(
     title: String,
     schedule: DDaySchedule,
     reminder: ReminderSettings = .default,
     photo: DDayPhotoChange = .keep,
-    folderID: UUID? = nil
+    folderID: UUID? = nil,
+    showsAge: Bool = false
   ) {
     self.title = title
     self.schedule = schedule
     self.reminder = reminder
     self.photo = photo
     self.folderID = folderID
+    self.showsAge = showsAge
   }
 }
 
@@ -62,6 +66,8 @@ public struct DDay: Hashable, Sendable, Identifiable {
   public let photo: DDayPhoto?
   /// 폴더 id. nil 이면 미분류. 저장소가 돌려주는 값은 늘 지금 있는 폴더 id 거나 nil.
   public let folderID: UUID?
+  /// 목록 카드에 디데이 날짜를 생일로 본 나이를 보인다. 기본 false.
+  public let showsAge: Bool
 
   public init(
     id: UUID,
@@ -71,7 +77,8 @@ public struct DDay: Hashable, Sendable, Identifiable {
     createdAt: Date,
     updatedAt: Date,
     photo: DDayPhoto? = nil,
-    folderID: UUID? = nil
+    folderID: UUID? = nil,
+    showsAge: Bool = false
   ) {
     self.id = id
     self.title = title
@@ -81,6 +88,7 @@ public struct DDay: Hashable, Sendable, Identifiable {
     self.updatedAt = updatedAt
     self.photo = photo
     self.folderID = folderID
+    self.showsAge = showsAge
   }
 
   /// 수정 화면의 시작값. 사진은 `.keep` (저장된 사진 유지), 폴더는 그대로.
@@ -90,7 +98,8 @@ public struct DDay: Hashable, Sendable, Identifiable {
       schedule: self.schedule,
       reminder: self.reminder,
       photo: .keep,
-      folderID: self.folderID
+      folderID: self.folderID,
+      showsAge: self.showsAge
     )
   }
 }

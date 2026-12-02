@@ -24,7 +24,8 @@ enum HomeSample {
     repeatRule: RepeatRule = .none,
     countingStyle: CountingStyle = .dDay,
     photo: DDayPhoto? = nil,
-    folderID: UUID? = nil
+    folderID: UUID? = nil,
+    showsAge: Bool = false
   ) -> DDay {
     let createdAt = Date(timeIntervalSince1970: TimeInterval(number * 10))
     return DDay(
@@ -35,7 +36,8 @@ enum HomeSample {
       createdAt: createdAt,
       updatedAt: createdAt,
       photo: photo,
-      folderID: folderID
+      folderID: folderID,
+      showsAge: showsAge
     )
   }
 

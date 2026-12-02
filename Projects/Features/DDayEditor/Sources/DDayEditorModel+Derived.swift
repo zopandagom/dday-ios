@@ -113,7 +113,8 @@ public extension DDayEditorModel {
         remindsAnniversaries: self.remindsAnniversaries
       ),
       photo: self.photoChange,
-      folderID: self.folderSelection.savedFolderID
+      folderID: self.folderSelection.savedFolderID,
+      showsAge: self.showsAge
     )
   }
 
@@ -141,6 +142,7 @@ public extension DDayEditorModel {
     let isEditingExisting: Bool
     let isDateAdjusted: Bool
     let photo: DDayPhoto?
+    let showsAge: Bool
     /// `hasChanges` 의 기준 (폴더는 init 이 채운다). 수정 모드는 제목만 정리하고 날짜는 맞추기 전 저장값이라,
     /// 맞췄으면 hasChanges 가 true 여서 말없이 덮지 않는다.
     let draft: DDayDraft
@@ -160,7 +162,8 @@ public extension DDayEditorModel {
         isEditingExisting: false,
         isDateAdjusted: false,
         photo: nil,
-        draft: DDayDraft(title: "", schedule: schedule, reminder: reminder)
+        showsAge: false,
+        draft: DDayDraft(title: "", schedule: schedule, reminder: reminder, showsAge: false)
       )
     case let .edit(dDay):
       let (date, isAdjusted) = self.selectable(dDay.schedule.date)
@@ -172,7 +175,13 @@ public extension DDayEditorModel {
         isEditingExisting: true,
         isDateAdjusted: isAdjusted,
         photo: dDay.photo,
-        draft: DDayDraft(title: self.trimmed(dDay.title), schedule: dDay.schedule, reminder: dDay.reminder)
+        showsAge: dDay.showsAge,
+        draft: DDayDraft(
+          title: self.trimmed(dDay.title),
+          schedule: dDay.schedule,
+          reminder: dDay.reminder,
+          showsAge: dDay.showsAge
+        )
       )
     }
   }

@@ -24,6 +24,8 @@ struct DDayRecordFields: Hashable, Sendable {
   var updatedAt: Date
   /// 폴더 id. 쓰기는 그대로 옮기고, 읽기는 `dDay(from:photo:folderIDs:)` 가 정규화한다.
   var folderID: UUID?
+  /// 목록 카드 나이 표시. 그대로 옮긴다.
+  var showsAge: Bool
 }
 
 /// 저장값 ↔ Core 값 변환.
@@ -41,6 +43,7 @@ struct DDayRecordFields: Hashable, Sendable {
 /// - 사진: `photoID`·`photoThumbnail` 이 둘 다 있을 때만 사진이다. 사진 필드는 `DDayRecordFields` 에 넣지 않는다.
 /// - 폴더: `folderID` 는 읽을 수 있는 폴더 id 집합에 있을 때만 그대로, 아니면 미분류(nil). 행은 읽는다.
 ///   쓰기는 draft 의 값을 그대로 옮긴다 (없는 폴더 id 를 nil 로 바꾸는 정규화는 Impl 이 쓰기 전에 한다).
+/// - 나이 표시: `showsAge` (그대로 옮긴다).
 enum DDayRecordMapping {
   static func fields(id: UUID, draft: DDayDraft, createdAt: Date, updatedAt: Date) -> DDayRecordFields {
     let dateKind: String
@@ -76,7 +79,8 @@ enum DDayRecordMapping {
       reminderMinute: draft.reminder.time.minute,
       createdAt: createdAt,
       updatedAt: updatedAt,
-      folderID: draft.folderID
+      folderID: draft.folderID,
+      showsAge: draft.showsAge
     )
   }
 
@@ -115,7 +119,8 @@ enum DDayRecordMapping {
       createdAt: fields.createdAt,
       updatedAt: fields.updatedAt,
       photo: photo,
-      folderID: fields.folderID.flatMap { folderIDs.contains($0) ? $0 : nil }
+      folderID: fields.folderID.flatMap { folderIDs.contains($0) ? $0 : nil },
+      showsAge: fields.showsAge
     )
   }
 

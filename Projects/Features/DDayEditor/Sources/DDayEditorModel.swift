@@ -37,6 +37,8 @@ public final class DDayEditorModel: Identifiable {
   public private(set) var remindsEveryHundredDays: Bool
   /// D+·1일째 방식에서 N주년에도 알린다. 같은 규칙.
   public private(set) var remindsAnniversaries: Bool
+  /// 목록 카드에 날짜를 생일로 본 나이를 보인다. 세는 방식·반복과 무관.
+  public private(set) var showsAge: Bool
   public private(set) var phase: Phase = .editing
   /// 마지막으로 띄운 알림 종류. 닫혀도 남겨 닫히는 동안 제목·버튼이 바뀌지 않게 한다. 새 알림이 덮는다.
   public private(set) var alert: Alert?
@@ -62,7 +64,7 @@ public final class DDayEditorModel: Identifiable {
   @ObservationIgnored let initialDraft: DDayDraft
   @ObservationIgnored private let store: any DDayStoreClient
   @ObservationIgnored private let onFinished: @MainActor (DDayEditorOutcome) -> Void
-  @ObservationIgnored private let onNotificationSettingsTapped: @MainActor () -> Void
+  @ObservationIgnored let onNotificationSettingsTapped: @MainActor () -> Void
   @ObservationIgnored let photoClient: any PhotoClient
   /// 수정 모드의 처음 사진 (`photoChange` 가 지움을 `.remove` 로 보낼지 정한다).
   @ObservationIgnored let originalPhoto: DDayPhoto?
@@ -100,6 +102,7 @@ public final class DDayEditorModel: Identifiable {
     self.reminderTime = initial.reminder.time
     self.remindsEveryHundredDays = initial.reminder.remindsEveryHundredDays
     self.remindsAnniversaries = initial.reminder.remindsAnniversaries
+    self.showsAge = initial.showsAge
     self.isEditingExisting = initial.isEditingExisting
     self.isDateAdjusted = initial.isDateAdjusted
     self.photoState = EditorPhotoState(photo: initial.photo.map { .stored($0) } ?? .none)
@@ -110,7 +113,7 @@ public final class DDayEditorModel: Identifiable {
   }
 }
 
-// 상태를 바꾸는 이벤트는 `private(set)` 세터를 쓰므로 이 파일의 extension 에 둔다.
+// 상태를 바꾸는 이벤트는 `private(set)` 세터를 쓰므로 이 파일의 extension 에 둔다 (바꾸지 않는 [설정 열기]는 `+Notification.swift`).
 // 음력 선택 이벤트는 `changeLunar` 만 부르므로 `DDayEditorModel+Lunar.swift` 에, 사진 이벤트는 아래 "사진 상태 전이
 // 통로"(전이만 받고 편집 중일 때만 적용)만 부르므로 그 얇은 래퍼 `applyPhotoEvent` 와 함께 `DDayEditorModel+Photo.swift` 에 둔다.
 // 중첩 타입은 `DDayEditorModel+Types.swift`, init 의 처음 값 계산(`initialInput`)은 `DDayEditorModel+Derived.swift`.
@@ -192,19 +195,17 @@ public extension DDayEditorModel {
     self.remindsAnniversaries = isOn
   }
 
+  func showsAgeChanged(_ isOn: Bool) {
+    guard self.phase == .editing else { return }
+    self.showsAge = isOn
+  }
+
   func folderChanged(_ folderID: UUID?) {
     guard self.phase == .editing else { return }
     self.folderSelection.select(folderID)
   }
 
   // MARK: - 알림 권한
-
-  /// 거부 안내의 [설정 열기]. 거부 상태일 때만 App 에 알린다. 저장·삭제 중에도 받는다 (설정 앱으로 가도 저장은 끝까지 돈다).
-  /// 끝난 뒤에는 무시한다.
-  func notificationSettingsButtonTapped() {
-    guard self.phase != .finished, self.isNotificationDenied else { return }
-    self.onNotificationSettingsTapped()
-  }
 
   /// 열린 동안 알림 권한이 바뀜 (App 이 부른다). 끝나기 전이면 값만 바꾼다 (입력이 아니라 `hasChanges` 에 영향 없다).
   func notificationAuthorizationChanged(isDenied: Bool) {

@@ -13,6 +13,9 @@ import SwiftData
 /// 출시 전 변경: 폴더. `DDayRecord.folderID`(optional·기본값 nil, 옛 행은 미분류), 폴더 모델 `DDayFolderRecord`, 저장소
 /// 메타 모델 `DDayStoreMetaRecord` 추가. 새 모델은 옛 저장소에 행이 없어 경량 마이그레이션으로 열린다
 /// (`DDayStoreLegacyOpenTests` 의 두 사본으로 확인). 버전 1.0.0 유지.
+///
+/// 출시 전 변경: 나이 표시 `DDayRecord.showsAge` 추가 (기본값 `false` 로 기존 행은 꺼짐으로 읽힌다, 기본값은 지우지 않는다,
+/// `DDayStoreLegacyOpenTests` 의 폴더 V1 사본으로 확인). 버전 1.0.0 유지.
 enum DDaySchemaV1: VersionedSchema {
   static let versionIdentifier = Schema.Version(1, 0, 0)
   static var models: [any PersistentModel.Type] {
@@ -58,6 +61,9 @@ enum DDaySchemaV1: VersionedSchema {
     /// optional(기본값 nil)은 non-optional 로 바꾸지 않는다: 이 필드가 없던 저장소의 행이 nil 로 채워진다.
     /// 사진 필드와 달리 `DDayRecordFields`·`apply(_:)` 가 옮긴다 (draft 전체가 이기는 규칙에 포함).
     var folderID: UUID?
+    /// 목록 카드 나이 표시. 선언의 기본값 `false` 는 지우지 않는다: 이 필드가 없던 저장소의 행이 이 값으로 채워진다.
+    /// `DDayRecordFields`·`apply(_:)` 가 옮긴다.
+    var showsAge: Bool = false
 
     init(_ fields: DDayRecordFields) {
       self.id = fields.id
@@ -79,6 +85,7 @@ enum DDaySchemaV1: VersionedSchema {
       self.createdAt = fields.createdAt
       self.updatedAt = fields.updatedAt
       self.folderID = fields.folderID
+      self.showsAge = fields.showsAge
     }
 
     /// id 를 뺀 모든 필드를 `fields` 로 바꾼다 (같은 값도 대입해 나중 저장이 draft 전체로 이기게 한다).
@@ -101,6 +108,7 @@ enum DDaySchemaV1: VersionedSchema {
       self.createdAt = fields.createdAt
       self.updatedAt = fields.updatedAt
       self.folderID = fields.folderID
+      self.showsAge = fields.showsAge
     }
 
     /// 지금 필드 값의 사본.
@@ -124,7 +132,8 @@ enum DDaySchemaV1: VersionedSchema {
         reminderMinute: self.reminderMinute,
         createdAt: self.createdAt,
         updatedAt: self.updatedAt,
-        folderID: self.folderID
+        folderID: self.folderID,
+        showsAge: self.showsAge
       )
     }
   }
