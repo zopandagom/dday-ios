@@ -24,7 +24,7 @@ struct DDayRecordFields: Hashable, Sendable {
   var updatedAt: Date
   /// 폴더 id. 쓰기는 그대로 옮기고, 읽기는 `dDay(from:photo:folderIDs:)` 가 정규화한다.
   var folderID: UUID?
-  /// 목록 카드 나이 표시. 그대로 옮긴다.
+  /// 목록 카드·상세 나이 표시. 그대로 옮긴다.
   var showsAge: Bool
 }
 
