@@ -6,9 +6,9 @@ import SwiftData
 import Testing
 @testable import DDayStoreImpl
 
-/// 폴더 쓰기 (`addFolder`·`updateFolder`·`moveFolders`·`deleteFolder`). Impl·Fake 둘 다 "기본 폴더 4개" 상태에서 시작한다.
+/// 폴더 쓰기 (`addFolder`·`updateFolder`·`moveFolders`·`deleteFolder`). Impl·Fake 둘 다 "기본 폴더 5개" 상태에서 시작한다.
 struct DDayStoreFolderEditingTests {
-  /// 기본 폴더 4개가 있는 저장소. Impl 은 `fetchFolders()` 한 번으로 기본 폴더를 만든다 (주입한 makeID 는 쓰지 않는다).
+  /// 기본 폴더 5개가 있는 저장소. Impl 은 `fetchFolders()` 한 번으로 기본 폴더를 만든다 (주입한 makeID 는 쓰지 않는다).
   static func storeWithDefaultFolders(
     _ kind: StoreKind,
     makeID: @escaping @Sendable () -> UUID = UUID.init
@@ -80,7 +80,7 @@ struct DDayStoreFolderEditingTests {
     }
 
     #expect(try await store.fetchFolders().last == first)
-    #expect(try await store.fetchFolders().count == 5)
+    #expect(try await store.fetchFolders().count == 6)
   }
 
   @Test("updateFolder 는 직접 만든 폴더의 이름·색·아이콘을 바꾸고 자리는 그대로다", arguments: StoreKind.allCases)
@@ -145,7 +145,7 @@ struct DDayStoreFolderEditingTests {
     await #expect(throws: DDayStoreError.notFound) {
       _ = try await store.deleteFolder(id: Sample.id(99), dDays: .moveToUnfiled)
     }
-    #expect(try await store.fetchFolders().count == 4)
+    #expect(try await store.fetchFolders().count == 5)
   }
 
   @Test("moveFolders 는 순서를 바꾸고 fetchFolders 와 같은 값을 돌려준다", arguments: StoreKind.allCases)
@@ -153,7 +153,7 @@ struct DDayStoreFolderEditingTests {
     let store = try await Self.storeWithDefaultFolders(kind)
     let added = try await store.addFolder(Self.draft(.custom("여행")))
     let before = try await store.fetchFolders()
-    let reordered = [before[4], before[2], before[0], before[3], before[1]]
+    let reordered = [before[5], before[2], before[0], before[4], before[3], before[1]]
 
     let moved = try await store.moveFolders(reordered.map(\.id))
 

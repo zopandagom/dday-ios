@@ -51,7 +51,7 @@ enum EditorSample {
     )
   }
 
-  /// Fake 기본 폴더 (생일·가족·연인·기타 순서).
+  /// Fake 기본 폴더 (생일·가족·연인·친구·기타 순서).
   static let folders = DDayStoreClientFake.defaultFolders
   static var family: DDayFolder { EditorSample.folders[1] }
   static var couple: DDayFolder { EditorSample.folders[2] }

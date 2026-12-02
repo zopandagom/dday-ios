@@ -35,7 +35,7 @@ public final class DDayStoreClientFake: DDayStoreClient {
   let now: @Sendable () -> Date
   let makeID: @Sendable () -> UUID
 
-  /// 기본 폴더 4개 (`DefaultFolder` 순서, 이름 `.system`, 색·아이콘은 `DefaultFolder` 값).
+  /// 기본 폴더 5개 (`DefaultFolder` 순서, 이름 `.system`, 색·아이콘은 `DefaultFolder` 값).
   /// id 는 테스트에서 비교할 수 있게 고정한다: `00000000-0000-0000-0000-F0000000000n` (n = order + 1).
   public static let defaultFolders: [DDayFolder] = DefaultFolder.allCases.map { folder in
     DDayFolder(

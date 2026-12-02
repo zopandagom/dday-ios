@@ -31,7 +31,7 @@ struct TemporaryDiskStore {
 
 /// 기본 폴더(처음 열 때 한 번), folderID 저장·정규화.
 struct DDayStoreFolderTests {
-  /// 기본 폴더 4개의 기대값 (id 는 저장소가 정해 비교하지 않는다).
+  /// 기본 폴더 5개의 기대값 (id 는 저장소가 정해 비교하지 않는다).
   private static func expectDefaultFolders(_ folders: [DDayFolder]) {
     #expect(folders.map(\.name) == DefaultFolder.allCases.map { .system($0) })
     #expect(folders.map(\.color) == DefaultFolder.allCases.map(\.color))
@@ -43,15 +43,15 @@ struct DDayStoreFolderTests {
     return (DDayStoreClientImpl(openContainer: { container }, now: TestClock().next), container)
   }
 
-  @Test("처음 fetchFolders 하면 기본 폴더 4개가 생일·가족·연인·기타 순서로 있다")
+  @Test("처음 fetchFolders 하면 기본 폴더 5개가 생일·가족·연인·친구·기타 순서로 있다")
   func firstFetchCreatesDefaultFolders() async throws {
     let (store, _) = try Self.memoryStore()
 
     let folders = try await store.fetchFolders()
 
-    #expect(folders.count == 4)
+    #expect(folders.count == 5)
     Self.expectDefaultFolders(folders)
-    #expect(Set(folders.map(\.id)).count == 4)
+    #expect(Set(folders.map(\.id)).count == 5)
   }
 
   @Test("어느 메서드가 처음이어도 기본 폴더가 생긴다 (fetchAll 먼저)")
@@ -60,11 +60,11 @@ struct DDayStoreFolderTests {
 
     #expect(try await store.fetchAll().isEmpty)
 
-    #expect(try ModelContext(container).fetchCount(FetchDescriptor<DDayFolderRecord>()) == 4)
+    #expect(try ModelContext(container).fetchCount(FetchDescriptor<DDayFolderRecord>()) == 5)
     try await Self.expectDefaultFolders(store.fetchFolders())
   }
 
-  @Test("디스크 저장소를 새 Impl 로 다시 열어도 기본 폴더는 4개이고 id 가 같다 (중복 없음)")
+  @Test("디스크 저장소를 새 Impl 로 다시 열어도 기본 폴더는 5개이고 id 가 같다 (중복 없음)")
   func reopenDoesNotDuplicate() async throws {
     let disk = try TemporaryDiskStore(name: "DDayStoreFolderTests")
     defer { disk.remove() }
@@ -72,7 +72,7 @@ struct DDayStoreFolderTests {
     let first = try await disk.makeStore().fetchFolders()
     let reopened = try await disk.makeStore().fetchFolders()
 
-    #expect(first.count == 4)
+    #expect(first.count == 5)
     #expect(reopened == first)
   }
 
@@ -80,7 +80,7 @@ struct DDayStoreFolderTests {
   func deletedFoldersAreNotRecreated() async throws {
     let disk = try TemporaryDiskStore(name: "DDayStoreFolderTests")
     defer { disk.remove() }
-    #expect(try await disk.makeStore().fetchFolders().count == 4)
+    #expect(try await disk.makeStore().fetchFolders().count == 5)
 
     do {
       let container = try DDayStoreClientImpl.makeContainer(url: disk.url)
@@ -94,7 +94,7 @@ struct DDayStoreFolderTests {
     #expect(try await disk.makeStore().fetchFolders().isEmpty)
   }
 
-  @Test("동시에 처음 부른 20개 호출 뒤에도 기본 폴더는 4개다")
+  @Test("동시에 처음 부른 20개 호출 뒤에도 기본 폴더는 5개다")
   func concurrentFirstCallsCreateOnce() async throws {
     let (store, container) = try Self.memoryStore()
 
@@ -111,7 +111,7 @@ struct DDayStoreFolderTests {
       try await group.waitForAll()
     }
 
-    #expect(try ModelContext(container).fetchCount(FetchDescriptor<DDayFolderRecord>()) == 4)
+    #expect(try ModelContext(container).fetchCount(FetchDescriptor<DDayFolderRecord>()) == 5)
     #expect(try ModelContext(container).fetchCount(FetchDescriptor<DDayStoreMetaRecord>()) == 1)
   }
 
@@ -231,7 +231,7 @@ struct DDayStoreFolderTests {
     #expect(try await store.fetchFolders() == defaults)
     #expect(try await store.fetchAll().first?.folderID == nil)
     // 읽지 못한 행은 지우지 않는다.
-    #expect(try ModelContext(container).fetchCount(FetchDescriptor<DDayFolderRecord>()) == 5)
+    #expect(try ModelContext(container).fetchCount(FetchDescriptor<DDayFolderRecord>()) == 6)
   }
 
   @Test("폴더는 순서 → 생성 시각 → id 문자열 순이다")
@@ -252,7 +252,8 @@ struct DDayStoreFolderTests {
     let ids = try await store.fetchFolders().map(\.id)
     // 기본 폴더 가족(순서 1)은 생성 시각이 지금이라 시각 5 인 두 폴더 뒤다.
     #expect(ids == [
-      defaults[0].id, Sample.id(61), Sample.id(62), defaults[1].id, defaults[2].id, defaults[3].id, Sample.id(60),
+      defaults[0].id, Sample.id(61), Sample.id(62), defaults[1].id, defaults[2].id, defaults[3].id, defaults[4].id,
+      Sample.id(60),
     ])
   }
 }
@@ -281,6 +282,7 @@ struct DDayStoreFolderFakeTests {
       "00000000-0000-0000-0000-F00000000002",
       "00000000-0000-0000-0000-F00000000003",
       "00000000-0000-0000-0000-F00000000004",
+      "00000000-0000-0000-0000-F00000000005",
     ])
   }
 

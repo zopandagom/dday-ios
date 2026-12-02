@@ -60,21 +60,18 @@ enum DDayFolderMapping {
     case .birthday: "birthday"
     case .family: "family"
     case .couple: "couple"
+    case .friend: "friend"
     case .other: "other"
     }
   }
 
+  /// 색은 case 가 20개라 쓰기 switch 를 함수에 두면 cyclomatic_complexity 에 걸려, 리터럴 switch 를 계산 속성
+  /// (`FolderColor.storageString`, 이 파일 아래)에 둔다. 리터럴·`default` 없음 원칙은 같다.
   static func string(for color: FolderColor) -> String {
-    switch color {
-    case .blushPink: "blushPink"
-    case .lavender: "lavender"
-    case .peach: "peach"
-    case .mint: "mint"
-    case .butter: "butter"
-    }
+    color.storageString
   }
 
-  /// 예외: 아이콘은 case 가 12개라 쓰기 switch 가 cyclomatic_complexity 에 걸려 Core `FolderIcon.rawValue` 를 저장
+  /// 예외: 아이콘은 case 가 24개라 쓰기 switch 가 cyclomatic_complexity 에 걸려 Core `FolderIcon.rawValue` 를 저장
   /// 문자열로 쓴다 (`DefaultFolderTests`·`DDayFolderMappingTests` 가 목록을 고정한다, 출시 뒤 바꾸지 않는다).
   static func string(for icon: FolderIcon) -> String {
     icon.rawValue
@@ -92,5 +89,33 @@ enum DDayFolderMapping {
 
   private static func icon(from string: String) -> FolderIcon? {
     FolderIcon(rawValue: string)
+  }
+}
+
+private extension FolderColor {
+  /// 색 저장 문자열 (V1, 출시 뒤 바꾸지 않는다). `DDayFolderMapping.string(for:)` 만 쓴다.
+  var storageString: String {
+    switch self {
+    case .blushPink: "blushPink"
+    case .cherryBlossom: "cherryBlossom"
+    case .rose: "rose"
+    case .coral: "coral"
+    case .peach: "peach"
+    case .tangerine: "tangerine"
+    case .butter: "butter"
+    case .cream: "cream"
+    case .latte: "latte"
+    case .pistachio: "pistachio"
+    case .sage: "sage"
+    case .mint: "mint"
+    case .aqua: "aqua"
+    case .powderBlue: "powderBlue"
+    case .skyBlue: "skyBlue"
+    case .periwinkle: "periwinkle"
+    case .lavender: "lavender"
+    case .lilac: "lilac"
+    case .mauve: "mauve"
+    case .cloud: "cloud"
+    }
   }
 }

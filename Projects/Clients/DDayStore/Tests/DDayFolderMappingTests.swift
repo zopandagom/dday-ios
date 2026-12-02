@@ -52,14 +52,21 @@ struct DDayFolderMappingTests {
 
   @Test("저장 문자열이 고정되어 있다")
   func storedStrings() {
-    #expect(DefaultFolder.allCases.map(DDayFolderMapping.string(for:)) == ["birthday", "family", "couple", "other"])
     #expect(
-      FolderColor.allCases.map(DDayFolderMapping.string(for:))
-        == ["blushPink", "lavender", "peach", "mint", "butter"]
+      DefaultFolder.allCases.map(DDayFolderMapping.string(for:))
+        == ["birthday", "family", "couple", "friend", "other"]
     )
+    #expect(FolderColor.allCases.map(DDayFolderMapping.string(for:)) == [
+      "blushPink", "cherryBlossom", "rose", "coral", "peach",
+      "tangerine", "butter", "cream", "latte", "pistachio",
+      "sage", "mint", "aqua", "powderBlue", "skyBlue",
+      "periwinkle", "lavender", "lilac", "mauve", "cloud",
+    ])
     #expect(FolderIcon.allCases.map(DDayFolderMapping.string(for:)) == [
-      "cake", "house", "heart", "star", "gift", "airplane",
-      "graduationCap", "book", "musicNote", "pawprint", "briefcase", "sparkles",
+      "cake", "house", "heart", "friends", "star", "gift",
+      "ring", "flower", "airplane", "car", "ticket", "musicNote",
+      "coffee", "camera", "graduationCap", "book", "exam", "briefcase",
+      "piggyBank", "hospital", "babyBottle", "dumbbell", "pawprint", "sparkles",
     ])
   }
 
