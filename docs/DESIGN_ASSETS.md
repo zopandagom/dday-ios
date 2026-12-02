@@ -225,9 +225,9 @@ HOW TO DELIVER:
 ### A4. 일러스트 (묶음 1, 1024×1024, 배경 지움)
 | 파일 이름 | 쓰는 곳 |
 |---|---|
-| `OnboardingDDays` | 첫 실행 안내 ①장 (280pt) |
-| `OnboardingFolders` | 첫 실행 안내 ②장 (280pt) |
-| `OnboardingNotifications` | 첫 실행 안내 ③장 (280pt) |
+| `OnboardingDDays` | 첫 실행 안내 ①장 (280pt, 큰 글자 AX1~AX5 120pt) |
+| `OnboardingFolders` | 첫 실행 안내 ②장 (280pt, 큰 글자 AX1~AX5 120pt) |
+| `OnboardingNotifications` | 첫 실행 안내 ③장 (280pt, 큰 글자 AX1~AX5 120pt) |
 | `HomeEmptyIllustration` | 홈 빈 화면 (160pt) |
 
 ### B. 화면 아이콘 (묶음 3, 1024×1024, 배경 지움)
