@@ -11,13 +11,36 @@ enum HomeAsset {
   /// 사진이 없는 카드·상세의 폴더 색 배경 (그 폴더 색의 펠트 사진, 1200×800 JPEG).
   /// nil(미분류)이면 `defaultCardBackground`.
   static func cardBackground(for color: FolderColor?) -> String {
-    switch color {
+    guard let color else { return self.defaultCardBackground }
+    return color.cardBackgroundAssetName
+  }
+}
+
+private extension FolderColor {
+  /// 폴더 색 배경 에셋 이름 (`FolderBackground<Color>`). 색이 20개라 switch 를 함수에 두면 cyclomatic_complexity 에
+  /// 걸려 계산 속성에 둔다.
+  var cardBackgroundAssetName: String {
+    switch self {
     case .blushPink: "FolderBackgroundBlushPink"
-    case .lavender: "FolderBackgroundLavender"
+    case .cherryBlossom: "FolderBackgroundCherryBlossom"
+    case .rose: "FolderBackgroundRose"
+    case .coral: "FolderBackgroundCoral"
     case .peach: "FolderBackgroundPeach"
-    case .mint: "FolderBackgroundMint"
+    case .tangerine: "FolderBackgroundTangerine"
     case .butter: "FolderBackgroundButter"
-    case nil: self.defaultCardBackground
+    case .cream: "FolderBackgroundCream"
+    case .latte: "FolderBackgroundLatte"
+    case .pistachio: "FolderBackgroundPistachio"
+    case .sage: "FolderBackgroundSage"
+    case .mint: "FolderBackgroundMint"
+    case .aqua: "FolderBackgroundAqua"
+    case .powderBlue: "FolderBackgroundPowderBlue"
+    case .skyBlue: "FolderBackgroundSkyBlue"
+    case .periwinkle: "FolderBackgroundPeriwinkle"
+    case .lavender: "FolderBackgroundLavender"
+    case .lilac: "FolderBackgroundLilac"
+    case .mauve: "FolderBackgroundMauve"
+    case .cloud: "FolderBackgroundCloud"
     }
   }
 }

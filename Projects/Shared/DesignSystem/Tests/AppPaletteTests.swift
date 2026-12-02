@@ -7,10 +7,25 @@ struct AppPaletteTests {
   /// PRODUCT §2 "디자인 팔레트" 폴더 색 값 (라이트, 다크).
   static let folderExpected: [FolderColor: (light: UInt32, dark: UInt32)] = [
     .blushPink: (0xFF8FB1, 0xFF8FB1),
-    .lavender: (0xC9B6FF, 0xA996F0),
+    .cherryBlossom: (0xFFD1DC, 0xE8B0BE),
+    .rose: (0xF4B6C2, 0xDB98A6),
+    .coral: (0xFFA8A0, 0xF08C84),
     .peach: (0xFFC6A8, 0xF0A989),
-    .mint: (0xA8E6CF, 0x7FCFB2),
+    .tangerine: (0xFFB98A, 0xEBA070),
     .butter: (0xFFE8A3, 0xE8CF7E),
+    .cream: (0xF5E6CC, 0xD9C7A8),
+    .latte: (0xDCC3A8, 0xC0A389),
+    .pistachio: (0xD4EDA2, 0xB6D184),
+    .sage: (0xC5DCB5, 0xA7C296),
+    .mint: (0xA8E6CF, 0x7FCFB2),
+    .aqua: (0xA0E7E5, 0x7FCFCC),
+    .powderBlue: (0xC8E4F2, 0xA2C8DC),
+    .skyBlue: (0xA8D8FF, 0x86BCEB),
+    .periwinkle: (0xB8C4FF, 0x98A6F0),
+    .lavender: (0xC9B6FF, 0xA996F0),
+    .lilac: (0xE0C3F5, 0xC6A3E0),
+    .mauve: (0xE2B4D2, 0xC898B8),
+    .cloud: (0xDCD6E2, 0xBDB5C4),
   ]
 
   @Test("폴더 색 값이 PRODUCT §2 팔레트와 같다", arguments: FolderColor.allCases)

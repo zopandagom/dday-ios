@@ -55,7 +55,9 @@ struct FolderManagerModelTests {
   func moveSucceeds() async throws {
     let store = ControlledFolderStore()
     let model = self.recorder.makeManager(store: store)
-    let expected = [FolderSample.family, FolderSample.couple, FolderSample.birthday, FolderSample.other]
+    let expected = [
+      FolderSample.family, FolderSample.couple, FolderSample.birthday, FolderSample.friend, FolderSample.other,
+    ]
 
     let task = try #require(model.foldersMoved(fromOffsets: [0], toOffset: 3))
 
@@ -65,7 +67,9 @@ struct FolderManagerModelTests {
     try await store.waitForPendingMove()
     #expect(store.calls == [.move(expected.map(\.id))])
     // 저장소 반환값을 그대로 쓴다.
-    let returned = [FolderSample.family, FolderSample.couple, FolderSample.birthday, FolderSample.other]
+    let returned = [
+      FolderSample.family, FolderSample.couple, FolderSample.birthday, FolderSample.friend, FolderSample.other,
+    ]
     try store.resumeMove(with: .success(returned))
     await task.value
 
@@ -79,9 +83,11 @@ struct FolderManagerModelTests {
     let store = DDayStoreClientFake(folders: FolderSample.defaults)
     let model = self.recorder.makeManager(store: store)
 
-    await model.foldersMoved(fromOffsets: [3], toOffset: 0)?.value
+    await model.foldersMoved(fromOffsets: [4], toOffset: 0)?.value
 
-    let expected = [FolderSample.other, FolderSample.birthday, FolderSample.family, FolderSample.couple]
+    let expected = [
+      FolderSample.other, FolderSample.birthday, FolderSample.family, FolderSample.couple, FolderSample.friend,
+    ]
     #expect(model.folders == expected)
     #expect(store.folders == expected)
   }
@@ -163,7 +169,7 @@ struct FolderManagerModelTests {
     model.formFinished(.updated(renamed))
     model.formFinished(.updated(FolderSample.travel))
 
-    let expected = [FolderSample.birthday, renamed, FolderSample.couple, FolderSample.other]
+    let expected = [FolderSample.birthday, renamed, FolderSample.couple, FolderSample.friend, FolderSample.other]
     #expect(model.folders == expected)
     #expect(self.recorder.events == [.foldersChanged(expected)])
   }

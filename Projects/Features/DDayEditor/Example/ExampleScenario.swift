@@ -8,7 +8,7 @@ import PhotoTesting
 
 /// 시나리오의 편집 모드·저장소·사진 클라이언트. `fake` 는 저장된 디데이 수를 보여 주는 데 쓴다.
 /// 사진은 Fake 선택 버튼(`PhotoPickerButtonFake`)의 메뉴로 고른다 (가로·세로 샘플, 읽기 실패).
-/// `folders` 는 App 이 홈의 폴더 목록을 넘기는 것처럼 편집 화면에 넘길 목록이고 (기본: 기본 폴더 4개, Fake 에도 같은 목록),
+/// `folders` 는 App 이 홈의 폴더 목록을 넘기는 것처럼 편집 화면에 넘길 목록이고 (기본: 기본 폴더 5개, Fake 에도 같은 목록),
 /// `defaultFolderID` 는 홈에서 고른 칩(추가 모드의 처음 폴더)이다. `isNotificationDenied` 는 App 이 넘기는 알림 권한 거부 여부다.
 struct ExampleSetup {
   let mode: DDayEditorMode
@@ -232,7 +232,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
 enum ExampleSamples {
   static let fallbackDay = CalendarDay(Date(), in: .autoupdatingCurrent)
 
-  /// 기본 폴더 4개가 있는(열고 난 뒤의) Fake 저장소.
+  /// 기본 폴더 5개가 있는(열고 난 뒤의) Fake 저장소.
   static func fake(dDays: [DDay] = [], photoImages: [UUID: Data] = [:]) -> DDayStoreClientFake {
     DDayStoreClientFake(dDays: dDays, photoImages: photoImages, folders: DDayStoreClientFake.defaultFolders)
   }

@@ -24,7 +24,7 @@ import SwiftUI
 #Preview("폴더 색 배경 카드") {
   let today = CalendarDay(Date(), in: .autoupdatingCurrent)
   let schedule = DDaySchedule(date: .solar(today))
-  // 다섯 색(기본 폴더 4개 + 버터색 "여행")과 미분류.
+  // 여섯 색(기본 폴더 5개 + 버터색 "여행")과 미분류.
   let colored = DDayStoreClientFake.defaultFolders + [ExampleSamples.customFolders[0]]
   let folders: [DDayFolder?] = colored.map(Optional.some) + [nil]
   List {

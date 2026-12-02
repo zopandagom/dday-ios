@@ -52,6 +52,23 @@
         }
       }
     },
+    "folder.default.friend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Friends"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "친구"
+          }
+        }
+      }
+    },
     "folder.default.other" : {
       "extractionState" : "manual",
       "localizations" : {

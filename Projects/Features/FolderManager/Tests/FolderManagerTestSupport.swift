@@ -10,12 +10,13 @@ enum FolderSample {
     UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", number))!
   }
 
-  /// Fake 기본 폴더 (생일·가족·연인·기타 순서).
+  /// Fake 기본 폴더 (생일·가족·연인·친구·기타 순서).
   static let defaults = DDayStoreClientFake.defaultFolders
   static var birthday: DDayFolder { FolderSample.defaults[0] }
   static var family: DDayFolder { FolderSample.defaults[1] }
   static var couple: DDayFolder { FolderSample.defaults[2] }
-  static var other: DDayFolder { FolderSample.defaults[3] }
+  static var friend: DDayFolder { FolderSample.defaults[3] }
+  static var other: DDayFolder { FolderSample.defaults[4] }
 
   /// 직접 만든 폴더.
   static let travel = DDayFolder(id: FolderSample.id(501), name: .custom("여행"), color: .mint, icon: .airplane)
@@ -26,6 +27,7 @@ enum FolderSample {
     case .birthday: "생일"
     case .family: "가족"
     case .couple: "연인"
+    case .friend: "친구"
     case .other: "기타"
     }
   }

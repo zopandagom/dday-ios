@@ -73,15 +73,9 @@ enum AppPalette {
   /// 현재 장이 아닌 장 표시 점 (글자 20% / 배경).
   static let pageDotInactive = ColorToken(light: 0xDBD3D4, dark: 0x49444C)
 
-  /// 폴더 색 다섯 개. Blush Pink 는 한 값뿐이라 라이트·다크가 같다.
+  /// 폴더 색 20개 (값은 `FolderColor.paletteToken`). Blush Pink 는 한 값뿐이라 라이트·다크가 같다.
   static func folder(_ color: FolderColor) -> ColorToken {
-    switch color {
-    case .blushPink: ColorToken(0xFF8FB1)
-    case .lavender: ColorToken(light: 0xC9B6FF, dark: 0xA996F0)
-    case .peach: ColorToken(light: 0xFFC6A8, dark: 0xF0A989)
-    case .mint: ColorToken(light: 0xA8E6CF, dark: 0x7FCFB2)
-    case .butter: ColorToken(light: 0xFFE8A3, dark: 0xE8CF7E)
-    }
+    color.paletteToken
   }
 }
 
@@ -108,6 +102,35 @@ public enum AppColor {
   public static var subtleOnCard: Color { AppPalette.subtleOnCard.color() }
   /// 현재 장이 아닌 장 표시 점 (#DBD3D4 / #49444C, 글자 20%를 배경 위에 합성한 불투명 색).
   public static var pageDotInactive: Color { AppPalette.pageDotInactive.color() }
+}
+
+extension FolderColor {
+  /// 폴더 색 값 (라이트·다크). 색이 20개라 switch 를 함수(`AppPalette.folder`)에 두면 cyclomatic_complexity 에 걸려
+  /// 계산 속성에 둔다. 값을 바꾸면 `AppPaletteTests`·PRODUCT §2 도 같이 바꾼다.
+  var paletteToken: ColorToken {
+    switch self {
+    case .blushPink: ColorToken(0xFF8FB1)
+    case .cherryBlossom: ColorToken(light: 0xFFD1DC, dark: 0xE8B0BE)
+    case .rose: ColorToken(light: 0xF4B6C2, dark: 0xDB98A6)
+    case .coral: ColorToken(light: 0xFFA8A0, dark: 0xF08C84)
+    case .peach: ColorToken(light: 0xFFC6A8, dark: 0xF0A989)
+    case .tangerine: ColorToken(light: 0xFFB98A, dark: 0xEBA070)
+    case .butter: ColorToken(light: 0xFFE8A3, dark: 0xE8CF7E)
+    case .cream: ColorToken(light: 0xF5E6CC, dark: 0xD9C7A8)
+    case .latte: ColorToken(light: 0xDCC3A8, dark: 0xC0A389)
+    case .pistachio: ColorToken(light: 0xD4EDA2, dark: 0xB6D184)
+    case .sage: ColorToken(light: 0xC5DCB5, dark: 0xA7C296)
+    case .mint: ColorToken(light: 0xA8E6CF, dark: 0x7FCFB2)
+    case .aqua: ColorToken(light: 0xA0E7E5, dark: 0x7FCFCC)
+    case .powderBlue: ColorToken(light: 0xC8E4F2, dark: 0xA2C8DC)
+    case .skyBlue: ColorToken(light: 0xA8D8FF, dark: 0x86BCEB)
+    case .periwinkle: ColorToken(light: 0xB8C4FF, dark: 0x98A6F0)
+    case .lavender: ColorToken(light: 0xC9B6FF, dark: 0xA996F0)
+    case .lilac: ColorToken(light: 0xE0C3F5, dark: 0xC6A3E0)
+    case .mauve: ColorToken(light: 0xE2B4D2, dark: 0xC898B8)
+    case .cloud: ColorToken(light: 0xDCD6E2, dark: 0xBDB5C4)
+    }
+  }
 }
 
 public extension FolderColor {

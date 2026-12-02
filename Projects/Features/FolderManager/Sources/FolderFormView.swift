@@ -2,7 +2,7 @@ import Core
 import DesignSystem
 import SwiftUI
 
-/// 폴더 추가·수정 폼 (관리 시트 안 push). 이름·색 5·아이콘 12. 상태를 읽어 그리기만 하고 입력은 이벤트로 넘긴다.
+/// 폴더 추가·수정 폼 (관리 시트 안 push). 이름·색 20(5열 격자)·아이콘 24. 상태를 읽어 그리기만 하고 입력은 이벤트로 넘긴다.
 /// 배경·행은 팔레트, 체크·아이콘은 원래 색 에셋(`AppImage.check`·`FolderIconImage`)이다. 색 원·아이콘 칸은 펠트 원(`FeltBadge`)이고,
 /// 고른 색·아이콘 칸은 색 테두리 + 카드색 안쪽 원(같은 계열 색 위 아이콘이 묻히지 않게), 고르지 않은 아이콘 칸은 `AppColor.subtleOnCard` 통 원이다.
 /// 아이콘 칸은 큰 글자에서 커지고(title3 기준) 격자 열 수는 너비에 들어가는 만큼이다 (`FolderFormLayout`).
@@ -102,12 +102,9 @@ public struct FolderFormView: View {
       }
     }
     Section {
-      HStack {
+      LazyVGrid(columns: Self.colorColumns, spacing: 12) {
         ForEach(FolderColor.allCases, id: \.self) { color in
           self.colorButton(color)
-          if color != FolderColor.allCases.last {
-            Spacer(minLength: 0)
-          }
         }
       }
       .padding(.vertical, 4)
@@ -130,6 +127,12 @@ public struct FolderFormView: View {
       Text(FolderManagerText.formIcon)
     }
   }
+
+  /// 색 격자: 고정 5열 (20색 = 4줄). 색 원은 고정 크기라 큰 글자에서도 열 수가 그대로다.
+  private static let colorColumns = Array(
+    repeating: GridItem(.flexible(), spacing: FolderFormLayout.iconSpacing),
+    count: FolderFormLayout.colorColumns
+  )
 
   private var iconColumns: [GridItem] {
     let count = FolderFormLayout.iconColumnCount(width: self.iconGridWidth, cellSide: self.iconCellSide)
@@ -159,7 +162,7 @@ public struct FolderFormView: View {
     return Button {
       self.model.colorSelected(color)
     } label: {
-      // 40pt 고정: 안의 체크도 고정 크기라 큰 글자에서 넘치지 않고, 다섯 개가 한 줄에 남는다.
+      // 40pt 고정: 안의 체크도 고정 크기라 큰 글자에서 넘치지 않고, 5열 격자가 한 줄에 들어간다.
       FeltBadge(fill: color.color, side: 40, isInnerVisible: isSelected) {
         if isSelected {
           AppImageIcon(.check, size: 22, relativeTo: nil)
