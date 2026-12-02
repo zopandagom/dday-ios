@@ -5,21 +5,39 @@ import Synchronization
 ///
 /// - `hasCompletedOnboarding`: 지금 표시 (init 값, `markOnboardingCompleted` 뒤 true).
 /// - `markOnboardingCompleted`: 횟수를 세고 표시를 true 로 둔다.
+/// - `showsLunarInCalendar`: 지금 값 (init 값, `setShowsLunarInCalendar` 뒤 마지막 값).
+/// - `setShowsLunarInCalendar`: 횟수(`setShowsLunarCount`)와 마지막으로 넘긴 값(`lastSetShowsLunar`)을 남긴다.
 public final class AppPreferencesClientFake: AppPreferencesClient {
   private struct State {
     var isOnboardingCompleted: Bool
     var markCount = 0
+    var showsLunarInCalendar: Bool
+    var setShowsLunarCount = 0
+    var lastSetShowsLunar: Bool?
   }
 
   private let state: Mutex<State>
 
-  public init(isOnboardingCompleted: Bool = false) {
-    self.state = Mutex(State(isOnboardingCompleted: isOnboardingCompleted))
+  public init(isOnboardingCompleted: Bool = false, showsLunarInCalendar: Bool = false) {
+    self.state = Mutex(State(
+      isOnboardingCompleted: isOnboardingCompleted,
+      showsLunarInCalendar: showsLunarInCalendar
+    ))
   }
 
   /// `markOnboardingCompleted` 를 부른 횟수.
   public var markCount: Int {
     self.state.withLock { $0.markCount }
+  }
+
+  /// `setShowsLunarInCalendar` 를 부른 횟수.
+  public var setShowsLunarCount: Int {
+    self.state.withLock { $0.setShowsLunarCount }
+  }
+
+  /// `setShowsLunarInCalendar` 에 마지막으로 넘긴 값. 부른 적 없으면 nil.
+  public var lastSetShowsLunar: Bool? {
+    self.state.withLock { $0.lastSetShowsLunar }
   }
 
   public func hasCompletedOnboarding() -> Bool {
@@ -30,6 +48,18 @@ public final class AppPreferencesClientFake: AppPreferencesClient {
     self.state.withLock { state in
       state.isOnboardingCompleted = true
       state.markCount += 1
+    }
+  }
+
+  public func showsLunarInCalendar() -> Bool {
+    self.state.withLock { $0.showsLunarInCalendar }
+  }
+
+  public func setShowsLunarInCalendar(_ isOn: Bool) {
+    self.state.withLock { state in
+      state.showsLunarInCalendar = isOn
+      state.setShowsLunarCount += 1
+      state.lastSetShowsLunar = isOn
     }
   }
 }
