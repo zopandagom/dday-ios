@@ -1,3 +1,4 @@
+import Core
 import DDayStoreInterface
 import DDayStoreTesting
 import Foundation
@@ -83,5 +84,9 @@ final class LoadFailingStore: DDayStoreClient {
 
   func deleteFolder(id: UUID, dDays: FolderDeletion) async throws(DDayStoreError) -> [UUID] {
     try await self.base.deleteFolder(id: id, dDays: dDays)
+  }
+
+  func updateTimelineFilter(id: UUID, _ filter: DDayTimelineFilter) async throws(DDayStoreError) -> DDay {
+    try await self.base.updateTimelineFilter(id: id, filter)
   }
 }

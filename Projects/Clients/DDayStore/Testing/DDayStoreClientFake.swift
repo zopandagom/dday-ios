@@ -19,6 +19,9 @@ import Synchronization
 /// 없는 폴더를 가리키는 folderID 는 Impl 처럼 미분류(nil)다: `add`·`update` 는 중복·`.notFound` 판정 뒤, 시각 전에
 /// 정규화해 저장·반환하고, `fetchAll` 은 init 으로 넣은 디데이가 없는 폴더를 가리키면 nil 로 바꿔 돌려준다
 /// (저장 상태 `dDays` 는 그대로).
+///
+/// 기념일 목록 보기(`DDay.timelineFilter`): `add` 는 `.all`, `update`·폴더 정규화 복사는 저장된 값을 옮긴다. 쓰기는
+/// `updateTimelineFilter`(`DDayStoreClientFake+TimelineFilter.swift`)만 하고 id·시각을 쓰지 않는다.
 public final class DDayStoreClientFake: DDayStoreClient {
   // 폴더 편집(DDayStoreClientFake+FolderEditing.swift)이 같은 상태를 쓰도록 private 이 아니다.
   struct State {
@@ -154,7 +157,9 @@ public final class DDayStoreClientFake: DDayStoreClient {
         updatedAt: timestamp,
         photo: photo,
         folderID: folderID,
-        showsAge: draft.showsAge
+        showsAge: draft.showsAge,
+        // 편집 저장은 기념일 목록 보기를 건드리지 않는다 (Impl 의 `apply` 와 같다).
+        timelineFilter: existing.timelineFilter
       )
       locked.dDays[id] = dDay
       return dDay
@@ -212,7 +217,7 @@ public final class DDayStoreClientFake: DDayStoreClient {
   }
 
   /// 디데이의 folderID 가 `folderIDs` 에 없으면 nil 로 바꾼 값 (`fetchAll`).
-  private static func normalizingFolder(_ dDay: DDay, folderIDs: Set<UUID>) -> DDay {
+  static func normalizingFolder(_ dDay: DDay, folderIDs: Set<UUID>) -> DDay {
     guard let folderID = dDay.folderID, !folderIDs.contains(folderID) else { return dDay }
     return self.withoutFolder(dDay)
   }
@@ -227,7 +232,8 @@ public final class DDayStoreClientFake: DDayStoreClient {
       createdAt: dDay.createdAt,
       updatedAt: dDay.updatedAt,
       photo: dDay.photo,
-      showsAge: dDay.showsAge
+      showsAge: dDay.showsAge,
+      timelineFilter: dDay.timelineFilter
     )
   }
 

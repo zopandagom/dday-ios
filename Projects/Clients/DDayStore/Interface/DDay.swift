@@ -68,6 +68,9 @@ public struct DDay: Hashable, Sendable, Identifiable {
   public let folderID: UUID?
   /// 목록 카드·상세에 디데이 날짜를 생일로 본 나이를 보인다. 기본 false.
   public let showsAge: Bool
+  /// 기념일 목록 화면의 [100일 단위]·[연 단위] 체크. 기본 `.all`. 쓰기는 `DDayStoreClient.updateTimelineFilter(id:_:)` 만
+  /// 하고 `draft` 에는 없다 (편집 저장이 덮지 않음).
+  public let timelineFilter: DDayTimelineFilter
 
   public init(
     id: UUID,
@@ -78,7 +81,8 @@ public struct DDay: Hashable, Sendable, Identifiable {
     updatedAt: Date,
     photo: DDayPhoto? = nil,
     folderID: UUID? = nil,
-    showsAge: Bool = false
+    showsAge: Bool = false,
+    timelineFilter: DDayTimelineFilter = .all
   ) {
     self.id = id
     self.title = title
@@ -89,9 +93,10 @@ public struct DDay: Hashable, Sendable, Identifiable {
     self.photo = photo
     self.folderID = folderID
     self.showsAge = showsAge
+    self.timelineFilter = timelineFilter
   }
 
-  /// 수정 화면의 시작값. 사진은 `.keep` (저장된 사진 유지), 폴더는 그대로.
+  /// 수정 화면의 시작값. 사진은 `.keep` (저장된 사진 유지), 폴더는 그대로. 기념일 목록 보기(`timelineFilter`)는 넣지 않는다.
   public var draft: DDayDraft {
     DDayDraft(
       title: self.title,
