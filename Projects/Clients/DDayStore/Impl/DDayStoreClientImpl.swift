@@ -18,6 +18,7 @@ import SwiftData
 ///   `DDayRecord` 만 읽고 압축본은 `fetchPhoto(id:)` 만 읽는다. `.replace` 는 새 사진 id 를 만들어 두 행에 같은 id 를
 ///   쓰고, `.remove`·삭제는 압축본 행도 지운다. 모두 그 호출의 한 `save()` 라 실패하면 옛 사진이 그대로 남는다.
 ///   압축본 행은 먼저 조회해 있으면 고치고 없으면 넣는다 (unique 의 조용한 upsert 에 기대지 않는다).
+///   사진 읽기·쓰기는 `DDayStoreClientImpl+Photos` 에 있다.
 /// - makeID 순서: `add` 는 디데이 id 를 열기 전에, 사진 id 는 시각 다음에 만든다 (`.replace` 일 때만).
 ///   `update` 는 `.notFound` 판정·시각 다음에 사진 id 를 만든다. `.notFound`·`.alreadyExists`·열기 실패로 끝난
 ///   호출은 사진 id·시각을 쓰지 않는다 (`add` 의 디데이 id 는 쓴다). Fake 도 같은 때에 부른다.
@@ -25,11 +26,15 @@ import SwiftData
 ///   기본 폴더 생성(준비)은 주입한 `makeID`·`now` 를 쓰지 않는다 (Fake 는 기본 폴더를 만들지 않는다).
 ///   폴더 쓰기: `addFolder` 는 열기·이름 검증 다음에 폴더 id 를, 중복 확인 다음에 시각을 쓴다. `updateFolder` 는
 ///   `.notFound`·이름 검증 다음에 시각을 쓴다. `moveFolders`·`deleteFolder` 는 id·시각을 쓰지 않는다.
+///   `updateTimelineFilter` 도 id·시각을 쓰지 않는다 (보기 설정이라 `updatedAt` 그대로).
 /// - 폴더: `draft.folderID` 가 없는 폴더를 가리키면 nil(미분류)로 바꿔 저장·반환한다 (행 존재로 확인). 읽기는 읽을 수
 ///   있는 폴더 id 집합으로 정규화한다. 읽을 수 없는 폴더 행은 쓰기가 만들 수 없는 값이라 정상 흐름에서 둘은 같다.
 ///   폴더 쓰기(`addFolder`·`updateFolder`·`moveFolders`·`deleteFolder`, `DDayStoreClientImpl+FolderEditing`)도 각각
 ///   save 한 번이다. 이름은 `FolderNameRule` 로 검증하고, 읽을 수 없는 폴더 행의 순서·읽을 수 없는 디데이 행은 지우거나
 ///   바꾸지 않는다 (폴더를 지우면 그 디데이 행은 미분류로 옮긴다).
+/// - 기념일 목록 보기(`timelineShowsHundredDays`·`timelineShowsAnniversaries`): `DDayRecordFields` 밖이라 `add` 는 선언
+///   기본값(둘 다 켜짐), `update` 의 `apply` 는 대입하지 않는다. 쓰기는 `updateTimelineFilter`
+///   (`DDayStoreClientImpl+TimelineFilter`) 만 하고 이 두 필드만 대입한다.
 /// - 고아 압축본: 수정과 삭제가 겹쳐 삭제가 먼저 저장되면 `.replace` 수정이 넣은 `DDayPhotoRecord` 는 짝 없는
 ///   고아로 남을 수 있다. 고아는 읽히지 않는다: `fetchAll` 은 압축본 모델을 읽지 않고, `fetchPhoto` 는 먼저
 ///   `DDayRecord` 를 찾아 없으면 `.notFound` 다. `add` 는 새 id 라 고아의 `dDayID` 와 겹치지 않고, 같은 `dDayID` 로
@@ -100,7 +105,16 @@ public final class DDayStoreClientImpl: DDayStoreClient {
     var skippedCount = 0
     for record in records {
       let photo = DDayRecordMapping.photo(id: record.photoID, thumbnail: record.photoThumbnail)
-      if let dDay = DDayRecordMapping.dDay(from: record.fields, photo: photo, folderIDs: folderIDs) {
+      let timelineFilter = DDayRecordMapping.timelineFilter(
+        hundredDays: record.timelineShowsHundredDays,
+        anniversaries: record.timelineShowsAnniversaries
+      )
+      if let dDay = DDayRecordMapping.dDay(
+        from: record.fields,
+        photo: photo,
+        folderIDs: folderIDs,
+        timelineFilter: timelineFilter
+      ) {
         dDays.append(dDay)
       } else {
         skippedCount += 1
@@ -155,7 +169,9 @@ public final class DDayStoreClientImpl: DDayStoreClient {
       updatedAt: timestamp,
       photo: DDayRecordMapping.photo(id: record.photoID, thumbnail: record.photoThumbnail),
       folderID: draft.folderID,
-      showsAge: draft.showsAge
+      showsAge: draft.showsAge,
+      // 새 행의 기념일 목록 보기는 선언 기본값(둘 다 켜짐)이다.
+      timelineFilter: .all
     )
   }
 
@@ -193,7 +209,12 @@ public final class DDayStoreClientImpl: DDayStoreClient {
       updatedAt: timestamp,
       photo: DDayRecordMapping.photo(id: record.photoID, thumbnail: record.photoThumbnail),
       folderID: draft.folderID,
-      showsAge: draft.showsAge
+      showsAge: draft.showsAge,
+      // `apply` 는 기념일 목록 보기를 건드리지 않는다 (저장된 값 그대로).
+      timelineFilter: DDayRecordMapping.timelineFilter(
+        hundredDays: record.timelineShowsHundredDays,
+        anniversaries: record.timelineShowsAnniversaries
+      )
     )
   }
 
@@ -210,25 +231,6 @@ public final class DDayStoreClientImpl: DDayStoreClient {
     }
     context.delete(record)
     try Self.save(context, operation: "delete")
-  }
-
-  @concurrent
-  public func fetchPhoto(id: UUID) async throws(DDayStoreError) -> Data? {
-    let context = try await self.makeContext()
-    // 디데이 행을 먼저 찾는다: 짝 없는 고아 압축본은 여기서 `.notFound` 가 되어 읽히지 않는다.
-    guard let record = try Self.fetchRecord(id: id, in: context, operation: "fetchPhoto") else {
-      throw DDayStoreError.notFound
-    }
-    guard let photoID = record.photoID else { return nil }
-    guard let photoRecord = try Self.fetchPhotoRecord(dDayID: id, in: context, operation: "fetchPhoto") else {
-      Self.logger.error("DDayStore fetchPhoto photo row missing")
-      return nil
-    }
-    guard photoRecord.photoID == photoID else {
-      Self.logger.error("DDayStore fetchPhoto photo id mismatch")
-      return nil
-    }
-    return photoRecord.imageData
   }
 
   @concurrent
@@ -260,7 +262,7 @@ public final class DDayStoreClientImpl: DDayStoreClient {
     return descriptor
   }
 
-  private static func fetchRecord(
+  static func fetchRecord(
     id: UUID,
     in context: ModelContext,
     operation: String
@@ -270,40 +272,6 @@ public final class DDayStoreClientImpl: DDayStoreClient {
     } catch {
       self.logFailure(operation, error)
       throw DDayStoreError.loadFailed
-    }
-  }
-
-  static func fetchPhotoRecord(
-    dDayID: UUID,
-    in context: ModelContext,
-    operation: String
-  ) throws(DDayStoreError) -> DDayPhotoRecord? {
-    var descriptor = FetchDescriptor<DDayPhotoRecord>(predicate: #Predicate { $0.dDayID == dDayID })
-    descriptor.fetchLimit = 1
-    do {
-      return try context.fetch(descriptor).first
-    } catch {
-      self.logFailure(operation, error)
-      throw DDayStoreError.loadFailed
-    }
-  }
-
-  /// 썸네일·사진 id 를 디데이 행에, 압축본을 압축본 행에 쓴다 (저장은 부른 쪽의 save 한 번).
-  /// 압축본 행은 `dDayID` 로 조회해 있으면 고치고 없으면 넣는다 (unique 의 조용한 upsert 에 기대지 않는다).
-  private static func writePhoto(
-    _ cardPhoto: CardPhoto,
-    photoID: UUID,
-    to record: DDayRecord,
-    in context: ModelContext,
-    operation: String
-  ) throws(DDayStoreError) {
-    record.photoThumbnail = cardPhoto.thumbnail
-    record.photoID = photoID
-    if let photoRecord = try self.fetchPhotoRecord(dDayID: record.id, in: context, operation: operation) {
-      photoRecord.photoID = photoID
-      photoRecord.imageData = cardPhoto.image
-    } else {
-      context.insert(DDayPhotoRecord(dDayID: record.id, photoID: photoID, imageData: cardPhoto.image))
     }
   }
 

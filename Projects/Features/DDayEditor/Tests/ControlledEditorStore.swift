@@ -1,3 +1,4 @@
+import Core
 import DDayStoreInterface
 import Foundation
 import Synchronization
@@ -92,6 +93,11 @@ final class ControlledEditorStore: DDayStoreClient {
   }
 
   func deleteFolder(id _: UUID, dDays _: FolderDeletion) async throws(DDayStoreError) -> [UUID] {
+    throw .loadFailed
+  }
+
+  // 기념일 목록 보기 쓰기는 이 테스트들이 부르지 않는다 (폴더 쓰기처럼 `.loadFailed`).
+  func updateTimelineFilter(id _: UUID, _: DDayTimelineFilter) async throws(DDayStoreError) -> DDay {
     throw .loadFailed
   }
 

@@ -22,6 +22,9 @@ import SwiftData
 /// `reminderEveryHundredDays` = 100일 단위 켜짐). 새 필드 `reminderDDayIsEnabled`(기본값 `true`)·
 /// `reminderAnniversaryDaysBefore`·`reminderHundredDayDaysBefore`(optional·기본값 nil = 이 필드가 없던 옛 행) 추가.
 /// 옛 행 이어받기는 `DDayRecordMapping` 이 한다 (`DDayStoreLegacyOpenTests` 의 나이 V1 사본으로 확인). 버전 1.0.0 유지.
+///
+/// 출시 전 변경: 기념일 목록 보기 `timelineShowsHundredDays`·`timelineShowsAnniversaries` 추가 (기본값 `true` 로 기존 행은
+/// 둘 다 켜짐으로 읽힌다, 기본값은 지우지 않는다, `DDayStoreLegacyTimelineFilterOpenTests` 로 확인). 버전 1.0.0 유지.
 enum DDaySchemaV1: VersionedSchema {
   static let versionIdentifier = Schema.Version(1, 0, 0)
   static var models: [any PersistentModel.Type] {
@@ -72,13 +75,19 @@ enum DDaySchemaV1: VersionedSchema {
     @Attribute(.externalStorage) var photoThumbnail: Data?
     /// 사진 버전 id. 압축본 행(`DDayPhotoRecord.photoID`)과 같아야 짝이다. optional 은 위와 같은 이유로 유지한다.
     var photoID: UUID?
-    /// 폴더 id. nil 이면 미분류. 없는 폴더를 가리키면 읽을 때 미분류로 본다 (`DDayRecordMapping.dDay(from:photo:folderIDs:)`).
+    /// 폴더 id. nil 이면 미분류. 없는 폴더를 가리키면 읽을 때 미분류로 본다 (`DDayRecordMapping.dDay(from:photo:folderIDs:timelineFilter:)`).
     /// optional(기본값 nil)은 non-optional 로 바꾸지 않는다: 이 필드가 없던 저장소의 행이 nil 로 채워진다.
     /// 사진 필드와 달리 `DDayRecordFields`·`apply(_:)` 가 옮긴다 (draft 전체가 이기는 규칙에 포함).
     var folderID: UUID?
     /// 목록 카드·상세 나이 표시. 선언의 기본값 `false` 는 지우지 않는다: 이 필드가 없던 저장소의 행이 이 값으로 채워진다.
     /// `DDayRecordFields`·`apply(_:)` 가 옮긴다.
     var showsAge: Bool = false
+    /// 기념일 목록의 100일 단위 행 보임. 선언의 기본값 `true` 는 지우지 않는다: 이 필드가 없던 저장소의 행이 이 값(켜짐)으로
+    /// 채워진다. `DDayRecordFields`·`apply(_:)` 에 넣지 않는다 (편집 저장이 덮지 않게, 쓰기는 `updateTimelineFilter` 만).
+    /// `init(_:)` 도 대입하지 않는다 (새 행은 선언 기본값 = 켜짐).
+    var timelineShowsHundredDays: Bool = true
+    /// 기념일 목록의 연 단위(N주년) 행 보임. 위와 같다.
+    var timelineShowsAnniversaries: Bool = true
 
     init(_ fields: DDayRecordFields) {
       self.id = fields.id

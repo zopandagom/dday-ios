@@ -18,7 +18,7 @@ struct DDayRecordFields: Hashable, Sendable {
   var reminderDisabledDaysBefore: [Int]
   var reminderDDayIsEnabled: Bool
   var reminderEveryHundredDays: Bool
-  /// nil = 범주 날짜 필드가 없던 옛 행 (읽기 규칙은 `DDayRecordMapping.dDay(from:photo:folderIDs:)`). 쓰기는 늘 non-nil.
+  /// nil = 범주 날짜 필드가 없던 옛 행 (읽기 규칙은 `DDayRecordMapping.dDay(from:…)`). 쓰기는 늘 non-nil.
   var reminderHundredDayDaysBefore: [Int]?
   var reminderAnniversaries: Bool
   /// nil = 옛 행. 위와 같다.
@@ -27,7 +27,7 @@ struct DDayRecordFields: Hashable, Sendable {
   var reminderMinute: Int
   var createdAt: Date
   var updatedAt: Date
-  /// 폴더 id. 쓰기는 그대로 옮기고, 읽기는 `dDay(from:photo:folderIDs:)` 가 정규화한다.
+  /// 폴더 id. 쓰기는 그대로 옮기고, 읽기는 `dDay(from:…)` 가 정규화한다.
   var folderID: UUID?
   /// 목록 카드·상세 나이 표시. 그대로 옮긴다.
   var showsAge: Bool
@@ -54,6 +54,9 @@ struct DDayRecordFields: Hashable, Sendable {
 /// - 폴더: `folderID` 는 읽을 수 있는 폴더 id 집합에 있을 때만 그대로, 아니면 미분류(nil). 행은 읽는다.
 ///   쓰기는 draft 의 값을 그대로 옮긴다 (없는 폴더 id 를 nil 로 바꾸는 정규화는 Impl 이 쓰기 전에 한다).
 /// - 나이 표시: `showsAge` (그대로 옮긴다).
+/// - 기념일 목록 보기: 레코드의 100일 단위·연 단위 보임 두 필드. 사진처럼 `DDayRecordFields` 밖이라
+///   편집 저장(`fields(id:draft:…)`·`apply(_:)`)이 덮지 않는다. 읽기는 `timelineFilter(hundredDays:anniversaries:)` 로
+///   구해 `dDay(from:…)` 에 넘긴다.
 enum DDayRecordMapping {
   static func fields(id: UUID, draft: DDayDraft, createdAt: Date, updatedAt: Date) -> DDayRecordFields {
     let dateKind: String
@@ -107,10 +110,22 @@ enum DDayRecordMapping {
     return DDayPhoto(id: id, thumbnail: thumbnail)
   }
 
+  /// 행의 기념일 목록 보기 필드 → 체크 값.
+  static func timelineFilter(hundredDays: Bool, anniversaries: Bool) -> DDayTimelineFilter {
+    DDayTimelineFilter(showsHundredDays: hundredDays, showsAnniversaries: anniversaries)
+  }
+
   /// 읽을 수 없는 값이면 nil. 사진은 `photo(id:thumbnail:)` 로 따로 구해 넘긴다 (사진 필드는 `DDayRecordFields` 밖).
   /// - Parameter folderIDs: 읽을 수 있는 폴더 id 전부. `fields.folderID` 가 여기 없으면 미분류(nil)로 읽는다.
   ///   빼먹지 않도록 기본값을 두지 않는다.
-  static func dDay(from fields: DDayRecordFields, photo: DDayPhoto? = nil, folderIDs: Set<UUID>) -> DDay? {
+  /// - Parameter timelineFilter: 기념일 목록 보기 (`DDayRecordFields` 밖, `timelineFilter(hundredDays:anniversaries:)`).
+  ///   같은 이유로 기본값을 두지 않는다.
+  static func dDay(
+    from fields: DDayRecordFields,
+    photo: DDayPhoto? = nil,
+    folderIDs: Set<UUID>,
+    timelineFilter: DDayTimelineFilter
+  ) -> DDay? {
     guard let date = self.date(from: fields),
           let repeatRule = self.repeatRule(from: fields.repeatRule),
           let countingStyle = self.countingStyle(from: fields.countingStyle),
@@ -127,7 +142,8 @@ enum DDayRecordMapping {
       updatedAt: fields.updatedAt,
       photo: photo,
       folderID: fields.folderID.flatMap { folderIDs.contains($0) ? $0 : nil },
-      showsAge: fields.showsAge
+      showsAge: fields.showsAge,
+      timelineFilter: timelineFilter
     )
   }
 

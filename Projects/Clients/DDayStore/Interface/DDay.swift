@@ -68,6 +68,9 @@ public struct DDay: Hashable, Sendable, Identifiable {
   public let folderID: UUID?
   /// 목록 카드·상세에 디데이 날짜를 생일로 본 나이를 보인다. 기본 false.
   public let showsAge: Bool
+  /// 기념일 목록 화면의 [100일 단위]·[연 단위] 체크. 기본 `.all`. 쓰기는 `DDayStoreClient.updateTimelineFilter(id:_:)` 만
+  /// 하고 `draft` 에는 없다 (편집 저장이 덮지 않음).
+  public let timelineFilter: DDayTimelineFilter
 
   public init(
     id: UUID,
@@ -78,7 +81,8 @@ public struct DDay: Hashable, Sendable, Identifiable {
     updatedAt: Date,
     photo: DDayPhoto? = nil,
     folderID: UUID? = nil,
-    showsAge: Bool = false
+    showsAge: Bool = false,
+    timelineFilter: DDayTimelineFilter = .all
   ) {
     self.id = id
     self.title = title
@@ -89,9 +93,27 @@ public struct DDay: Hashable, Sendable, Identifiable {
     self.photo = photo
     self.folderID = folderID
     self.showsAge = showsAge
+    self.timelineFilter = timelineFilter
   }
 
-  /// 수정 화면의 시작값. 사진은 `.keep` (저장된 사진 유지), 폴더는 그대로.
+  /// 기념일 목록 보기만 `filter` 로 바꾼 복사본 (다른 필드·생성/수정 시각은 그대로, `updateTimelineFilter` 와 같다).
+  /// 화면 모델이 체크 저장 결과를 이미 가진 값에 반영할 때 쓴다.
+  public func withTimelineFilter(_ filter: DDayTimelineFilter) -> DDay {
+    DDay(
+      id: self.id,
+      title: self.title,
+      schedule: self.schedule,
+      reminder: self.reminder,
+      createdAt: self.createdAt,
+      updatedAt: self.updatedAt,
+      photo: self.photo,
+      folderID: self.folderID,
+      showsAge: self.showsAge,
+      timelineFilter: filter
+    )
+  }
+
+  /// 수정 화면의 시작값. 사진은 `.keep` (저장된 사진 유지), 폴더는 그대로. 기념일 목록 보기(`timelineFilter`)는 넣지 않는다.
   public var draft: DDayDraft {
     DDayDraft(
       title: self.title,

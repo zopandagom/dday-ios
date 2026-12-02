@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 /// 홈의 햅틱 (View 가 `sensoryFeedback` 으로 Model 상태 변화를 트리거로 쓴다). 순수 함수.
@@ -15,6 +16,22 @@ enum HomeHaptics {
 
   /// 밀어서 삭제 실패 알림창이 뜨면 오류 햅틱.
   static func deleteFailedAlertChanged(isPresented: Bool) -> SensoryFeedback? {
+    isPresented ? .error : nil
+  }
+
+  /// 기념일 목록 체크 칩으로 보기가 바뀌면 선택 햅틱. 저장 실패로 되돌린 것은 같은 차례에 알림창이 켜져
+  /// (`isSaveFailedAlertPresented`) 사용자가 고른 것이 아니라서 없다 (알림창의 오류 햅틱과 겹치지 않게).
+  static func timelineFilterChanged(
+    from old: DDayTimelineFilter,
+    to new: DDayTimelineFilter,
+    isSaveFailedAlertPresented: Bool
+  ) -> SensoryFeedback? {
+    guard old != new, !isSaveFailedAlertPresented else { return nil }
+    return .selection
+  }
+
+  /// 기념일 보기 저장 실패 알림창이 뜨면 오류 햅틱.
+  static func timelineFilterSaveFailedAlertChanged(isPresented: Bool) -> SensoryFeedback? {
     isPresented ? .error : nil
   }
 }

@@ -65,7 +65,8 @@ struct DDayRecordMappingTests {
 
   @Test("저장값으로 바꿨다가 다시 읽으면 같은 디데이다", arguments: Self.roundTripCases)
   func roundTrip(dDay: DDay) {
-    #expect(DDayRecordMapping.dDay(from: DDayRecordMapping.fields(of: dDay), folderIDs: []) == dDay)
+    let fields = DDayRecordMapping.fields(of: dDay)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all) == dDay)
   }
 
   @Test(
@@ -76,7 +77,8 @@ struct DDayRecordMappingTests {
   func roundTripRules(repeatRule: RepeatRule, countingStyle: CountingStyle) {
     for date in [Sample.solar(2026, 3, 1), Sample.lunar(2025, 6, 1, leap: true)] {
       let dDay = Self.dDay(Sample.draft(date: date, repeatRule: repeatRule, countingStyle: countingStyle))
-      #expect(DDayRecordMapping.dDay(from: DDayRecordMapping.fields(of: dDay), folderIDs: []) == dDay)
+      let fields = DDayRecordMapping.fields(of: dDay)
+      #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all) == dDay)
     }
   }
 
@@ -106,42 +108,42 @@ struct DDayRecordMappingTests {
   func unknownDateKind(value: String) {
     var fields = Self.validFields
     fields.dateKind = value
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: []) == nil)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all) == nil)
   }
 
   @Test("모르는 반복 방식은 읽지 못한다", arguments: ["Yearly", "monthly", ""])
   func unknownRepeatRule(value: String) {
     var fields = Self.validFields
     fields.repeatRule = value
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: []) == nil)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all) == nil)
   }
 
   @Test("모르는 세는 방식은 읽지 못한다", arguments: ["DDay", "dplus", ""])
   func unknownCountingStyle(value: String) {
     var fields = Self.validFields
     fields.countingStyle = value
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: []) == nil)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all) == nil)
   }
 
   @Test("없는 양력 날짜는 읽지 못한다", arguments: [(2025, 2, 29), (2026, 13, 1), (0, 1, 1)])
   func invalidSolarDate(year: Int, month: Int, day: Int) {
     var fields = Self.validFields
     (fields.dateYear, fields.dateMonth, fields.dateDay) = (year, month, day)
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: []) == nil)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all) == nil)
   }
 
   @Test("양력인데 윤달 표시가 있으면 읽지 못한다")
   func solarWithLeapMonth() {
     var fields = Self.validFields
     fields.dateIsLeapMonth = true
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: []) == nil)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all) == nil)
   }
 
   @Test("범위 밖 알림 시각은 읽지 못한다", arguments: [(24, 0), (12, 60), (-1, 0)])
   func invalidTime(hour: Int, minute: Int) {
     var fields = Self.validFields
     (fields.reminderHour, fields.reminderMinute) = (hour, minute)
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: []) == nil)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all) == nil)
   }
 
   @Test("음력 표 밖 날짜도 그대로 읽는다 (쓰기가 만들 수 있는 값)", arguments: [(2051, 1, 1), (2026, 13, 1)])
@@ -149,7 +151,7 @@ struct DDayRecordMappingTests {
     var fields = Self.validFields
     fields.dateKind = "lunar"
     (fields.dateYear, fields.dateMonth, fields.dateDay) = (year, month, day)
-    let dDay = DDayRecordMapping.dDay(from: fields, folderIDs: [])
+    let dDay = DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)
     #expect(dDay?.schedule.date == Sample.lunar(year, month, day))
   }
 
@@ -169,8 +171,8 @@ struct DDayRecordMappingTests {
     let photo = DDayPhoto(id: Sample.id(3), thumbnail: Data([1]))
     let fields = DDayRecordMapping.fields(of: Self.dDay(Sample.draft()))
 
-    #expect(DDayRecordMapping.dDay(from: fields, photo: photo, folderIDs: [])?.photo == photo)
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.photo == nil)
+    #expect(DDayRecordMapping.dDay(from: fields, photo: photo, folderIDs: [], timelineFilter: .all)?.photo == photo)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.photo == nil)
   }
 
   @Test("fields 는 draft 의 folderID 를 그대로 옮긴다 (없는 폴더 id 도)")
@@ -192,13 +194,14 @@ struct DDayRecordMappingTests {
     var fields = DDayRecordMapping.fields(of: Self.dDay(Sample.draft()))
     fields.folderID = Sample.id(9)
 
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [Sample.id(9), Sample.id(10)])?.folderID == Sample.id(9))
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [Sample.id(10)])?.folderID == nil)
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.folderID == nil)
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: []) != nil)
+    let inBoth = DDayRecordMapping.dDay(from: fields, folderIDs: [Sample.id(9), Sample.id(10)], timelineFilter: .all)
+    #expect(inBoth?.folderID == Sample.id(9))
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [Sample.id(10)], timelineFilter: .all)?.folderID == nil)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.folderID == nil)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all) != nil)
 
     fields.folderID = nil
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [Sample.id(9)])?.folderID == nil)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [Sample.id(9)], timelineFilter: .all)?.folderID == nil)
   }
 
   @Test("나이 표시는 showsAge 에 그대로 쓰고 읽는다")
@@ -207,8 +210,32 @@ struct DDayRecordMappingTests {
     #expect(DDayRecordMapping.fields(of: Self.dDay(Sample.draft(showsAge: false))).showsAge == false)
 
     var fields = Self.validFields
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.showsAge == false)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.showsAge == false)
     fields.showsAge = true
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.showsAge == true)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.showsAge == true)
+  }
+
+  @Test("기념일 목록 보기는 넘긴 값 그대로 읽고, 편집 저장 필드(DDayRecordFields)에는 없다")
+  func timelineFilterMapping() {
+    for hundredDays in [false, true] {
+      for anniversaries in [false, true] {
+        let filter = DDayRecordMapping.timelineFilter(hundredDays: hundredDays, anniversaries: anniversaries)
+        #expect(filter == DDayTimelineFilter(showsHundredDays: hundredDays, showsAnniversaries: anniversaries))
+        let dDay = DDayRecordMapping.dDay(from: Self.validFields, folderIDs: [], timelineFilter: filter)
+        #expect(dDay?.timelineFilter == filter)
+      }
+    }
+    // 보기만 다른 두 디데이는 같은 저장 필드가 된다 (편집 저장이 보기를 덮지 않는다).
+    let base = Self.dDay(Sample.draft())
+    let filtered = DDay(
+      id: base.id,
+      title: base.title,
+      schedule: base.schedule,
+      reminder: base.reminder,
+      createdAt: base.createdAt,
+      updatedAt: base.updatedAt,
+      timelineFilter: DDayTimelineFilter(showsHundredDays: false, showsAnniversaries: false)
+    )
+    #expect(DDayRecordMapping.fields(of: filtered) == DDayRecordMapping.fields(of: base))
   }
 }

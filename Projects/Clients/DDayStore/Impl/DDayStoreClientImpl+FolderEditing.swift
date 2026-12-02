@@ -113,7 +113,11 @@ public extension DDayStoreClientImpl {
     var deleted: [(createdAt: Date, id: UUID)] = []
     var keptCount = 0
     for record in records {
-      let isReadable = DDayRecordMapping.dDay(from: record.fields, folderIDs: []) != nil
+      let timelineFilter = DDayRecordMapping.timelineFilter(
+        hundredDays: record.timelineShowsHundredDays,
+        anniversaries: record.timelineShowsAnniversaries
+      )
+      let isReadable = DDayRecordMapping.dDay(from: record.fields, folderIDs: [], timelineFilter: timelineFilter) != nil
       if deletion == .delete, isReadable {
         if let photoRecord = try Self.fetchPhotoRecord(dDayID: record.id, in: context, operation: "deleteFolder") {
           context.delete(photoRecord)

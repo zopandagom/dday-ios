@@ -39,6 +39,23 @@ enum HomeText {
   static var infoPromiseNoServer: LocalizedStringResource { self.resource("home.info.promise.noServer") }
   static var infoLicenses: LocalizedStringResource { self.resource("home.info.licenses") }
   static var infoLicensesFooter: LocalizedStringResource { self.resource("home.info.licenses.footer") }
+  static var timelineTitle: LocalizedStringResource { self.resource("home.timeline.title") }
+  static var timelineToday: LocalizedStringResource { self.resource("home.timeline.today") }
+  /// 기념일 목록 화면 위 체크 칩 (편집 화면 알림 범주 "100일 단위 알림"·"연 단위 알림"과 맞춘다).
+  static var timelineFilterHundredDays: LocalizedStringResource { self.resource("home.timeline.filter.hundredDays") }
+  static var timelineFilterAnniversaries: LocalizedStringResource {
+    self.resource("home.timeline.filter.anniversaries")
+  }
+
+  /// 체크 칩 묶음의 VoiceOver 라벨.
+  static var timelineFilterLabel: LocalizedStringResource { self.resource("home.timeline.filter.label") }
+  static var timelineFilterSaveFailedTitle: LocalizedStringResource {
+    self.resource("home.timeline.filterSaveFailed.title")
+  }
+
+  static var timelineFilterSaveFailedMessage: LocalizedStringResource {
+    self.resource("home.timeline.filterSaveFailed.message")
+  }
 
   /// 카드의 카운트 문구 ("D-3", "D-DAY", "D+10", "11일째").
   static func count(_ label: DDayCountLabel) -> LocalizedStringResource {
@@ -139,6 +156,113 @@ enum HomeText {
   /// 상세에서 음력 날짜 아래에 붙이는 양력 줄 ("양력 2027년 2월 7일"). 양력 형식은 `dateText` 의 양력과 같다.
   static func detailSolarDate(_ day: CalendarDay, locale: Locale) -> String {
     self.localized(self.resource("home.detail.solarDate \(self.solarText(day, locale: locale))"), locale: locale)
+  }
+
+  /// 기념일 목록 행의 종류 문구. 디데이 날짜는 "D-DAY"(D-day 방식)·"시작일"(D+·1일째), N주년은 "1주년",
+  /// 100일 단위는 D-day·D+ 면 "100일", 1일째면 화면 숫자 기준이라 "100일째" (오른쪽 D-n/D+n 과 겹치지 않게 D± 를 쓰지 않는다).
+  static func timelineKind(_ mark: DDayCalendarMark, countingStyle: CountingStyle) -> LocalizedStringResource {
+    switch mark {
+    case .target:
+      self.resource("home.timeline.kind.target")
+    case .start:
+      self.resource("home.timeline.kind.start")
+    case let .milestone(.years(years)):
+      self.resource("home.timeline.kind.anniversary \(String(years))")
+    case let .milestone(.hundredDays(days)):
+      if countingStyle == .dayOne {
+        self.resource("home.timeline.kind.dayCount \(String(days))")
+      } else {
+        self.resource("home.timeline.kind.days \(String(days))")
+      }
+    }
+  }
+
+  /// 기념일 목록 행의 오늘 기준 상대 표시. 세는 방식과 무관하게 남으면 "D-n", 지나면 "D+n", 오늘이면 "오늘".
+  static func timelineRelative(_ daysFromToday: Int) -> LocalizedStringResource {
+    if daysFromToday > 0 {
+      self.count(.daysLeft(daysFromToday))
+    } else if daysFromToday < 0 {
+      self.count(.daysPassed(-daysFromToday))
+    } else {
+      self.timelineToday
+    }
+  }
+
+  /// 기념일 목록 행의 날짜 (홈 카드와 같은 양력 + 짧은 요일, "2026년 12월 2일(수)").
+  static func timelineDate(_ day: CalendarDay, locale: Locale) -> String {
+    self.solarTextWithWeekday(day, locale: locale)
+  }
+
+  /// 기념일 목록 행 하나를 VoiceOver 가 한 문장으로 읽는 라벨. 부분을 ", " 로 잇는다.
+  /// 오늘: [오늘, 종류(있으면), 날짜], 그 밖: [종류, 날짜, n일 남음·지남]. 날짜는 긴 요일을 붙인다
+  /// ("오늘, 1주년, 2026년 12월 2일 수요일", "100일, 2027년 3월 11일 목요일, 99일 남음").
+  static func timelineAccessibilityLabel(
+    _ row: DDayTimelineRow,
+    countingStyle: CountingStyle,
+    locale: Locale
+  ) -> String {
+    let kind = row.mark.map { self.localized(self.timelineKind($0, countingStyle: countingStyle), locale: locale) }
+    let date = self.solarTextWithWideWeekday(row.day, locale: locale)
+    let parts: [String?] = if row.isToday {
+      [self.localized(self.timelineToday, locale: locale), kind, date]
+    } else {
+      [kind, date, self.localized(self.timelineRelativeSpoken(row.daysFromToday), locale: locale)]
+    }
+    return parts.compactMap(\.self).joined(separator: ", ")
+  }
+
+  /// 상세 [기념일] 행 오른쪽의 다음 기념일 요약 (`DDayTimeline.highlight`).
+  /// 오늘이 기념일이면 "오늘 1주년", 아니면 "다음 300일 · D-25"("다음 D-DAY · D-25"). 대상이 없으면 nil(화살표만).
+  static func timelineSummary(_ row: DDayTimelineRow?, countingStyle: CountingStyle, locale: Locale) -> String? {
+    guard let row, let mark = row.mark else { return nil }
+    let kind = self.localized(self.timelineKind(mark, countingStyle: countingStyle), locale: locale)
+    if row.isToday {
+      return self.localized(self.resource("home.timeline.summary.today \(kind)"), locale: locale)
+    }
+    let relative = self.localized(self.timelineRelative(row.daysFromToday), locale: locale)
+    return self.localized(self.resource("home.timeline.summary.next \(kind) \(relative)"), locale: locale)
+  }
+
+  /// [기념일] 행을 VoiceOver 가 읽는 값. 오늘이면 화면 문구와 같고, 그 밖은 "다음 300일, 25일 남음".
+  static func timelineSummaryAccessibilityValue(
+    _ row: DDayTimelineRow?,
+    countingStyle: CountingStyle,
+    locale: Locale
+  ) -> String? {
+    guard let row, let mark = row.mark else { return nil }
+    if row.isToday {
+      return self.timelineSummary(row, countingStyle: countingStyle, locale: locale)
+    }
+    let kind = self.localized(self.timelineKind(mark, countingStyle: countingStyle), locale: locale)
+    let spoken = self.localized(self.timelineRelativeSpoken(row.daysFromToday), locale: locale)
+    return self.localized(self.resource("home.timeline.summary.a11y.next \(kind) \(spoken)"), locale: locale)
+  }
+
+  /// VoiceOver 용 "n일 남음"·"n일 지남" (영어 단수·복수). 0 은 부르지 않는다.
+  private static func timelineRelativeSpoken(_ daysFromToday: Int) -> LocalizedStringResource {
+    let days = abs(daysFromToday)
+    return switch (daysFromToday > 0, days == 1) {
+    case (true, true): self.resource("home.timeline.a11y.daysLeft.one \(String(days))")
+    case (true, false): self.resource("home.timeline.a11y.daysLeft.other \(String(days))")
+    case (false, true): self.resource("home.timeline.a11y.daysPassed.one \(String(days))")
+    case (false, false): self.resource("home.timeline.a11y.daysPassed.other \(String(days))")
+    }
+  }
+
+  /// 양력 날짜와 긴 요일 ("2026년 12월 2일 수요일", "Wednesday, December 2, 2026"). 요일도 GMT 로 구한다.
+  private static func solarTextWithWideWeekday(_ day: CalendarDay, locale: Locale) -> String {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    guard let date = calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day)) else {
+      return self.localized(self.dateUnavailable, locale: locale)
+    }
+    let weekday = date.formatted(
+      Date.FormatStyle(locale: locale, calendar: calendar, timeZone: .gmt).weekday(.wide)
+    )
+    return self.localized(
+      self.resource("home.timeline.a11y.date \(self.solarText(day, locale: locale)) \(weekday)"),
+      locale: locale
+    )
   }
 
   /// 그 날의 GMT 자정을 GMT 로 형식화한다. 변환과 형식화가 같은 고정 시간대라 기기 시간대와 무관하게 하루 밀리지 않는다.

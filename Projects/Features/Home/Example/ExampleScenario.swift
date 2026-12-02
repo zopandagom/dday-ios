@@ -17,6 +17,8 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
   case slowPhotoRead
   case photoReadFailed
   case missingLargePhoto
+  case timelineFilterSaveFailed
+  case slowTimelineFilterSave
 
   var id: Self { self }
 
@@ -33,6 +35,8 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     case .slowPhotoRead: "느린 압축본 읽기 (3초)"
     case .photoReadFailed: "압축본 읽기 실패 (상세에 썸네일)"
     case .missingLargePhoto: "압축본 없음 (상세에 썸네일)"
+    case .timelineFilterSaveFailed: "기념일 보기 저장 실패"
+    case .slowTimelineFilterSave: "느린 기념일 보기 저장 (2초)"
     }
   }
 
@@ -68,7 +72,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     }
   }
 
-  /// 불러오기·삭제 실패와 사진 시나리오의 저장소 (기본 폴더 5개).
+  /// 불러오기·삭제·기념일 보기 저장 실패와 사진 시나리오의 저장소 (기본 폴더 5개).
   private func makeFailureOrPhotoStore(
     today: CalendarDay,
     samples: (dDays: [DDay], photoImages: [UUID: Data])
@@ -94,6 +98,10 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     case .missingLargePhoto:
       // 사진은 있지만 압축본 행이 없다: fetchPhoto 가 nil.
       return Self.fake((samples.dDays, [:]))
+    case .timelineFilterSaveFailed:
+      return TimelineFilterFailingStore(base: Self.fake(samples))
+    case .slowTimelineFilterSave:
+      return SlowTimelineFilterStore(base: Self.fake(samples), delay: .seconds(2))
     case .normal, .customFolders, .noFolders, .folderLoadFailed, .empty:
       return Self.fake(samples)
     }
@@ -175,6 +183,9 @@ enum ExampleSamples {
       .solar(today.adding(days: offset) ?? today)
     }
     let birthday = CalendarDay(year: 2000, month: 3, day: 14).map(DDayDate.solar) ?? solar(30)
+    // 기념일 목록 화면 확인용: 아주 먼 과거 매년(지난 행 약 590개)과 아주 먼 미래(빈 10년 묶음을 건너뛴다).
+    let farPastBirthday = CalendarDay(year: 1900, month: 3, day: 1).map(DDayDate.solar) ?? solar(-365)
+    let farFuture = CalendarDay(year: 2050, month: 12, day: 31).map(DDayDate.solar) ?? solar(365)
     // 나이 표시를 켠 샘플 (엄마 생일).
     let showsAgeIndices: Set = [2]
     let schedules: [(String, DDaySchedule)] = [
@@ -188,6 +199,8 @@ enum ExampleSamples {
       ("방학", DDaySchedule(date: solar(5), countingStyle: .dayOne)),
       ("콘서트", DDaySchedule(date: solar(-7))),
       ("윤달 기념일", DDaySchedule(date: .lunar(LunarDate(year: 2026, month: 6, day: 1, isLeapMonth: true)))),
+      ("증조할머니 생신", DDaySchedule(date: farPastBirthday, repeatRule: .yearly)),
+      ("먼 미래 약속", DDaySchedule(date: farFuture)),
     ]
     return schedules.enumerated().map { index, entry in
       let createdAt = Date(timeIntervalSince1970: TimeInterval(index))

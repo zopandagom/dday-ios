@@ -1,3 +1,4 @@
+import Core
 import Foundation
 
 /// 디데이 저장소. id·생성/수정 시각·사진 id 는 저장소가 정한다.
@@ -16,6 +17,9 @@ import Foundation
 /// 없는 값이라 정상 흐름에서 둘은 같다.
 /// 폴더 쓰기(`addFolder`·`updateFolder`·`moveFolders`·`deleteFolder`)는 각각 한 번의 save 라 실패하면 그 호출의 변경이
 /// 하나도 남지 않는다.
+///
+/// 기념일 목록 보기(`DDay.timelineFilter`): `update` 와 따로 쓴다. `update` 는 이 값을 대입하지 않고
+/// `updateTimelineFilter` 는 이 값만 대입한다. `add` 는 늘 `.all` 로 만든다.
 public protocol DDayStoreClient: Sendable {
   /// 저장된 디데이 전부. 생성 시각 오름차순(같으면 id 문자열 오름차순). 읽을 수 없는 행은 빼고 돌려준다.
   /// 압축본은 읽지 않는다. 저장소를 열거나 읽지 못하면 `.loadFailed`.
@@ -63,4 +67,10 @@ public protocol DDayStoreClient: Sendable {
   /// 읽을 수 없는 디데이 행은 지우지 않고 미분류로 옮긴다 (두 방식 모두). 그 id 가 없으면 `.notFound`,
   /// 저장소를 열거나 읽지 못하면 `.loadFailed`, 저장하지 못하면 `.saveFailed`.
   func deleteFolder(id: UUID, dDays: FolderDeletion) async throws(DDayStoreError) -> [UUID]
+
+  /// 기념일 목록 보기(`DDay.timelineFilter`)만 바꾸고 저장된 값을 돌려준다. 다른 필드·생성/수정 시각은 그대로다
+  /// (보기 설정이라 `updatedAt` 을 바꾸지 않는다). `add` 는 늘 `.all` 로 만들고 `update` 는 이 값을 건드리지 않는다.
+  /// 그 id 가 없거나 읽을 수 없는 행이면 `.notFound`(바꾸지 않음), 저장소를 열거나 읽지 못하면 `.loadFailed`,
+  /// 저장하지 못하면 `.saveFailed`.
+  func updateTimelineFilter(id: UUID, _ filter: DDayTimelineFilter) async throws(DDayStoreError) -> DDay
 }

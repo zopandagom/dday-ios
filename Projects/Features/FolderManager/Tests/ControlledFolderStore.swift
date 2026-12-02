@@ -1,3 +1,4 @@
+import Core
 import DDayStoreInterface
 import Foundation
 import Synchronization
@@ -10,7 +11,7 @@ enum ControlledStoreError: Error {
 }
 
 /// 폴더 쓰기 4개가 테스트가 `resume…` 할 때까지 멈추는 저장소. 호출은 순서대로 `calls` 에 남는다.
-/// 나머지 메서드는 즉시 빈 값을 돌려준다 (`add`·`update` 는 `.saveFailed`: 이 테스트들은 부르지 않는다).
+/// 나머지 메서드는 즉시 빈 값을 돌려준다 (`add`·`update`·`updateTimelineFilter` 는 `.saveFailed`: 이 테스트들은 부르지 않는다).
 /// 겹침(저장 중 이벤트, 두 번 탭) 테스트용이다. 각 테스트는 시작한 호출을 모두 resume 한다.
 /// continuation 은 잠금 안에서 꺼내기만 하고 resume 은 잠금 밖에서 한다 (Home 의 `ControlledDDayStore` 와 같은 방식).
 final class ControlledFolderStore: DDayStoreClient {
@@ -84,6 +85,11 @@ final class ControlledFolderStore: DDayStoreClient {
       }
     }
     return try result.get()
+  }
+
+  // 기념일 목록 보기 쓰기는 이 테스트들이 부르지 않는다 (`add`·`update` 처럼 `.saveFailed`).
+  func updateTimelineFilter(id _: UUID, _: DDayTimelineFilter) async throws(DDayStoreError) -> DDay {
+    throw .saveFailed
   }
 
   // MARK: - 테스트 조작

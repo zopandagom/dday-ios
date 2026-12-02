@@ -72,12 +72,12 @@ struct DDayRecordMappingReminderTests {
   @Test("범주 날짜 필드가 nil 인 옛 행: 날짜는 reminderDaysBefore 를 세 범주에 복사하고 D-day 방식은 연·100일 단위 꺼짐")
   func legacyDDayRow() throws {
     let fields = Self.legacyFields(countingStyle: "dDay")
-    let reminder = try #require(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.reminder)
+    let reminder = try #require(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.reminder)
     #expect(reminder.dDay == ReminderCategorySettings(isEnabled: true, enabledDaysBefore: [0, 7]))
     #expect(reminder.anniversary == ReminderCategorySettings(isEnabled: false, enabledDaysBefore: [0, 7]))
     #expect(reminder.hundredDays == ReminderCategorySettings(isEnabled: false, enabledDaysBefore: [0, 7]))
     // 저장하지 않으면 다시 읽어도 같다.
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.reminder == reminder)
+    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.reminder == reminder)
   }
 
   @Test("범주 날짜 필드가 nil 인 옛 D+·1일째 행은 옛 기념일 토글 값을 이어받는다", arguments: ["dPlus", "dayOne"])
@@ -85,7 +85,7 @@ struct DDayRecordMappingReminderTests {
     for hundred in [false, true] {
       for years in [false, true] {
         let fields = Self.legacyFields(countingStyle: countingStyle, hundred: hundred, years: years)
-        let reminder = try #require(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.reminder)
+        let reminder = try #require(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.reminder)
         #expect(reminder.dDay == ReminderCategorySettings(isEnabled: true, enabledDaysBefore: [0, 7]))
         #expect(reminder.anniversary == ReminderCategorySettings(isEnabled: years, enabledDaysBefore: [0, 7]))
         #expect(reminder.hundredDays == ReminderCategorySettings(isEnabled: hundred, enabledDaysBefore: [0, 7]))
@@ -98,7 +98,7 @@ struct DDayRecordMappingReminderTests {
     var fields = Self.legacyFields(countingStyle: "dDay")
     fields.reminderAnniversaryDaysBefore = []
     fields.reminderHundredDayDaysBefore = [30, 2]
-    let reminder = try #require(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.reminder)
+    let reminder = try #require(DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.reminder)
     #expect(reminder.anniversary == ReminderCategorySettings(isEnabled: true, enabledDaysBefore: []))
     #expect(reminder.hundredDays == ReminderCategorySettings(isEnabled: true, enabledDaysBefore: [2, 30]))
     #expect(reminder.dDay == ReminderCategorySettings(isEnabled: true, enabledDaysBefore: [0, 7]))
@@ -111,7 +111,7 @@ struct DDayRecordMappingReminderTests {
     fields.reminderDisabledDaysBefore = [3, 30]
     fields.reminderAnniversaryDaysBefore = [-1, 2, 365]
     fields.reminderHundredDayDaysBefore = [14, 30]
-    let reminder = DDayRecordMapping.dDay(from: fields, folderIDs: [])?.reminder
+    let reminder = DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.reminder
     #expect(reminder?.dDay.enabledDaysBefore == [0, 7])
     #expect(reminder?.anniversary.enabledDaysBefore == [2])
     #expect(reminder?.hundredDays.enabledDaysBefore == [30])
@@ -122,7 +122,8 @@ struct DDayRecordMappingReminderTests {
     var fields = Self.validFields
     fields.reminderDaysBefore = [2]
     fields.reminderDisabledDaysBefore = [2, 7]
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.reminder.dDay.enabledDaysBefore == [2])
+    let reminder = DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.reminder
+    #expect(reminder?.dDay.enabledDaysBefore == [2])
   }
 
   @Test("꺼진 날짜 필드가 빈 행은 디데이 알림 날짜를 기본값과 같게 읽고 30일 전은 꺼짐이다")
@@ -130,7 +131,7 @@ struct DDayRecordMappingReminderTests {
     var fields = Self.validFields
     fields.reminderDaysBefore = [0, 2, 7]
     fields.reminderDisabledDaysBefore = []
-    let reminder = DDayRecordMapping.dDay(from: fields, folderIDs: [])?.reminder
+    let reminder = DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.reminder
     #expect(reminder?.dDay.enabledDaysBefore == ReminderSettings.default.dDay.enabledDaysBefore)
     #expect(reminder?.dDay.enabledDaysBefore.contains(30) == false)
     #expect(reminder?.scheduledDaysBefore(for: .dDay) == [0, 2, 7])
@@ -141,6 +142,7 @@ struct DDayRecordMappingReminderTests {
     var fields = Self.validFields
     fields.reminderDaysBefore = []
     fields.reminderDisabledDaysBefore = [0, 2, 7, 30]
-    #expect(DDayRecordMapping.dDay(from: fields, folderIDs: [])?.reminder.dDay.enabledDaysBefore.isEmpty == true)
+    let reminder = DDayRecordMapping.dDay(from: fields, folderIDs: [], timelineFilter: .all)?.reminder
+    #expect(reminder?.dDay.enabledDaysBefore.isEmpty == true)
   }
 }
