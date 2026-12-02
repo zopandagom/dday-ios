@@ -1,4 +1,5 @@
 import AppPreferencesImpl
+import CalendarFeature
 import Core
 import DDayEditorFeature
 import DDayStoreImpl
@@ -13,6 +14,7 @@ import SwiftUI
 
 /// 조립 지점. Client Impl 을 만들어 Feature Model 에 주입하는 곳은 여기뿐이다.
 /// 첫 실행이면 홈 위에 안내 덮개를 띄운다 (`AppFlow.onboarding`, Onboarding `onboardingOverlay`).
+/// 화면 스택은 [홈]·[홈, 상세]·[홈, 달력]·[홈, 달력, 상세] 중 하나다 (`navigationDestination(item:)` 두 단계).
 @main
 struct DDayApp: App {
   @State private var flow: AppFlow
@@ -46,11 +48,14 @@ struct DDayApp: App {
     WindowGroup {
       NavigationStack {
         HomeView(model: self.flow.homeModel)
-          // 상세는 한 단계 push 뿐이라 path 대신 item 바인딩. 뒤로 가기·스와이프의 set(nil) 을 흐름에 알린다.
+          // 내비게이션은 path 대신 item 바인딩 두 단계(홈 → 달력, 달력 → 상세)다. 뒤로 가기·스와이프의 set(nil) 을 흐름에 알린다.
+          // path 로 바꾸지 않는 이유: 이 구조로 두 단계 push·닫기·바꾸기·프로그램 닫기가 모두 맞게 동작했다 (시뮬레이터 실행 값).
+          // 상세 목적지는 두 곳이다: 달력이 없으면 홈의 목적지(아래), 있으면 달력 화면 안의 목적지가 그린다.
+          // 홈의 목적지 하나로 달력 위 상세까지 그리면 달력이 스택에서 빠지고 뒤로 가면 홈으로 간다 (시뮬레이터 실행 값).
           // 알림 탭으로 상세를 바꾸면 세션 id 가 바뀌므로 `.id` 로 새 View 를 만들어야 새 모델의 `onAppear`(압축본 읽기)가
           // 불린다 (id 없이 바꾸면 불리지 않는다, 시뮬레이터 실행 값).
           .navigationDestination(item: Binding(
-            get: { self.flow.detail },
+            get: { self.flow.calendar == nil ? self.flow.detail : nil },
             set: { session in
               if session == nil {
                 self.flow.detailDismissed()
@@ -59,6 +64,29 @@ struct DDayApp: App {
           )) { session in
             DDayDetailView(model: session.model)
               .id(session.id)
+          }
+          // 달력 (홈의 [달력으로 보기]). 닫힘은 달력 위 상세도 지운다 (`calendarDismissed()`).
+          .navigationDestination(item: Binding(
+            get: { self.flow.calendar },
+            set: { calendar in
+              if calendar == nil {
+                self.flow.calendarDismissed()
+              }
+            }
+          )) { calendar in
+            CalendarView(model: calendar.model)
+              // 달력 위 상세 (항목 탭·달력이 떠 있을 때의 알림 탭).
+              .navigationDestination(item: Binding(
+                get: { self.flow.detail },
+                set: { session in
+                  if session == nil {
+                    self.flow.detailDismissed()
+                  }
+                }
+              )) { session in
+                DDayDetailView(model: session.model)
+                  .id(session.id)
+              }
           }
           // 폴더 관리 시트는 홈 위(NavigationStack 안쪽)에 띄우고, 폼은 시트 안 NavigationStack 에 push 한다.
           .sheet(item: Binding(

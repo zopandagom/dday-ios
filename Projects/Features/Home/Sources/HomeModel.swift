@@ -23,13 +23,15 @@ public enum HomeFilter: Hashable, Sendable {
 /// - "오늘"은 주입한 `today` 로 구하고, 앱 복귀·날짜 변경·시간대 변경 때 다시 구해 바뀌었을 때만 다시 정렬한다.
 ///   카드 나이도 이 오늘로 다시 구한다. 저장소는 다시 읽지 않는다.
 /// - 삭제는 항목을 바로 숨긴 뒤 저장소에서 지운다. 실패하면 원래 자리로 돌려놓고 알림창을 띄운다.
-///   성공(`.notFound` 포함)하면 `onDDayDeleted` 로 App 에 알린다 (App 이 알림을 다시 예약한다). 편집 결과·폴더 관리로 온
+///   성공(`.notFound` 포함)하면 `onDDayDeleted` 로 App 에 알린다 (App 이 떠 있는 달력에 넘기고 알림을 다시 예약한다). 편집 결과·폴더 관리로 온
 ///   `dDayDeleted(id:)` 는 알리지 않는다 (App 이 그 경로에서 이미 다시 예약한다).
 /// - 필터·폴더 해석은 `rebuild()` 에서만 한다. 편집 결과로 폴더가 바뀐 디데이는 같은 차례에 필터 결과에서 빠지거나 들어온다.
 ///   [+] 는 지금 필터가 폴더면 그 폴더 id 를 넘긴다 (추가 모드 기본 폴더).
 /// - 폴더 관리 결과: [폴더 관리](칩·툴바)는 목록이 있을 때만 App 에 알리고(`onFolderManagerTapped`), App 이 관리 화면에
 ///   `folders`·`folderDDayCounts` 를 넘긴다. 바뀐 폴더 목록은 `foldersChanged(_:)`, 함께 지운 디데이는 `dDayDeleted(id:)` 로
 ///   다시 읽지 않고 반영한다 (고른 칩 폴더가 지워지면 전체로).
+/// - [달력으로 보기](툴바)는 목록이 있을 때만 App 에 알리고(`onCalendarTapped`), App 이 달력 화면에 `visibleDDays`·`folders` 를
+///   넘긴다. 그 뒤 달력에 넘길 결과(편집·폴더·스와이프 삭제)는 App 이 이 모델과 같은 차례에 달력에도 넘긴다.
 /// - [앱 정보](툴바)는 상태와 무관하게 App 에 알린다(`onInfoTapped`). App 이 앱 정보 시트(`AppInfoView`)를 띄운다.
 /// - 알림 탭(App): `dDay(id:)` 로 불러온 목록에서 디데이를 찾고(필터 무관, 삭제 중·불러오기 전·실패면 nil),
 ///   `onLoadFinished` 로 불러오기가 끝날 때마다(성공 true·실패 false) 알린다. App 은 불러오는 중에 온 탭을 보류했다가
@@ -72,9 +74,11 @@ public final class HomeModel {
   @ObservationIgnored private let onDDaySelected: @MainActor (DDay) -> Void
   /// [폴더 관리]. App 이 관리 화면을 연다.
   @ObservationIgnored private let onFolderManagerTapped: @MainActor () -> Void
+  /// [달력으로 보기]. App 이 달력 화면을 연다.
+  @ObservationIgnored private let onCalendarTapped: @MainActor () -> Void
   /// [앱 정보]. App 이 앱 정보 시트를 연다.
   @ObservationIgnored private let onInfoTapped: @MainActor () -> Void
-  /// 스와이프 삭제 성공(`.notFound` 포함). App 이 알림을 다시 예약한다.
+  /// 스와이프 삭제 성공(`.notFound` 포함). App 이 떠 있는 달력에 넘기고 알림을 다시 예약한다.
   @ObservationIgnored private let onDDayDeleted: @MainActor (UUID) -> Void
   /// `load()` 가 한 번 끝날 때마다 한 번 (성공 true, 실패 false). App 이 보류한 알림 탭을 다시 판단한다.
   @ObservationIgnored private let onLoadFinished: @MainActor (_ succeeded: Bool) -> Void
@@ -85,6 +89,7 @@ public final class HomeModel {
     onAddTapped: @escaping @MainActor (_ folderID: UUID?) -> Void,
     onDDaySelected: @escaping @MainActor (DDay) -> Void,
     onFolderManagerTapped: @escaping @MainActor () -> Void = {},
+    onCalendarTapped: @escaping @MainActor () -> Void = {},
     onInfoTapped: @escaping @MainActor () -> Void = {},
     onDDayDeleted: @escaping @MainActor (UUID) -> Void = { _ in },
     onLoadFinished: @escaping @MainActor (_ succeeded: Bool) -> Void = { _ in }
@@ -94,28 +99,10 @@ public final class HomeModel {
     self.onAddTapped = onAddTapped
     self.onDDaySelected = onDDaySelected
     self.onFolderManagerTapped = onFolderManagerTapped
+    self.onCalendarTapped = onCalendarTapped
     self.onInfoTapped = onInfoTapped
     self.onDDayDeleted = onDDayDeleted
     self.onLoadFinished = onLoadFinished
-  }
-
-  /// 불러온 목록에서 그 id 의 디데이 (칩 필터와 무관). 목록이 없거나(불러오는 중·실패), 없는 id 거나, 삭제 중이면 nil.
-  /// App 이 알림 탭으로 받은 id 를 찾을 때 쓴다.
-  public func dDay(id: UUID) -> DDay? {
-    guard case .loaded = self.content, !self.deletingIDs.contains(id) else { return nil }
-    return self.dDays.first { $0.id == id }
-  }
-
-  /// 폴더 id → 안의 디데이 수. 삭제 중이 아닌 디데이 중 지금 `folders` 에 있는 폴더를 가리키는 것만 센다
-  /// (없는 폴더를 가리키는 디데이는 미분류라 세지 않는다). App 이 관리 화면을 열 때 넘긴다.
-  public var folderDDayCounts: [UUID: Int] {
-    let folderIDs = Set(self.folders.map(\.id))
-    var counts: [UUID: Int] = [:]
-    for dDay in self.dDays where !self.deletingIDs.contains(dDay.id) {
-      guard let folderID = dDay.folderID, folderIDs.contains(folderID) else { continue }
-      counts[folderID, default: 0] += 1
-    }
-    return counts
   }
 
   // MARK: - Events
@@ -165,6 +152,13 @@ public final class HomeModel {
   public func folderManagerButtonTapped() {
     guard case .loaded = self.content else { return }
     self.onFolderManagerTapped()
+  }
+
+  /// [달력으로 보기] (툴바). 목록이 있고 스와이프 삭제가 진행 중이 아닐 때만 App 에 알린다. 불러오는 중·실패·삭제 중이면 무시한다.
+  /// 삭제 중에 열면 달력은 그 디데이를 뺀 목록으로 시작하는데, 삭제가 실패해 홈에 돌아와도 달력에는 알리지 않기 때문이다.
+  public func calendarButtonTapped() {
+    guard case .loaded = self.content, self.deletingIDs.isEmpty else { return }
+    self.onCalendarTapped()
   }
 
   /// [앱 정보] (툴바). 불러오기 상태와 무관하게 App 에 알린다 (앱 약속·라이선스는 저장소와 상관없다).
@@ -367,6 +361,35 @@ public final class HomeModel {
         HomeItem(entry: entry, folder: entry.item.folderID.flatMap { folderByID[$0] }, today: day)
       }
     )
+  }
+}
+
+// MARK: - App 이 읽는 값
+
+public extension HomeModel {
+  /// 불러온 목록에서 그 id 의 디데이 (칩 필터와 무관). 목록이 없거나, 없는 id 거나, 삭제 중이면 nil. App 이 알림 탭 id 를 찾을 때 쓴다.
+  func dDay(id: UUID) -> DDay? {
+    guard case .loaded = self.content, !self.deletingIDs.contains(id) else { return nil }
+    return self.dDays.first { $0.id == id }
+  }
+
+  /// 불러온 디데이 중 삭제 중이 아닌 것 (fetchAll 순서, 칩 필터와 무관). 목록이 없으면(불러오는 중·실패) [].
+  /// App 이 달력을 열 때 넘긴다 (`dDay(id:)` 와 같은 기준).
+  var visibleDDays: [DDay] {
+    guard case .loaded = self.content else { return [] }
+    return self.dDays.filter { !self.deletingIDs.contains($0.id) }
+  }
+
+  /// 폴더 id → 안의 디데이 수. 삭제 중이 아닌 디데이 중 지금 `folders` 에 있는 폴더를 가리키는 것만 센다
+  /// (없는 폴더를 가리키는 디데이는 미분류라 세지 않는다). App 이 관리 화면을 열 때 넘긴다.
+  var folderDDayCounts: [UUID: Int] {
+    let folderIDs = Set(self.folders.map(\.id))
+    var counts: [UUID: Int] = [:]
+    for dDay in self.dDays where !self.deletingIDs.contains(dDay.id) {
+      guard let folderID = dDay.folderID, folderIDs.contains(folderID) else { continue }
+      counts[folderID, default: 0] += 1
+    }
+    return counts
   }
 }
 

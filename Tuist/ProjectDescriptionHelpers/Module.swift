@@ -45,6 +45,8 @@ public enum Feature: String, CaseIterable {
   case reminder = "Reminder"
   /// 첫 실행 안내 (3장: 디데이·사진 / 폴더·약속 / 알림). 결과는 App 이 받아 표시를 쓰고 알림 권한 요청 회차를 부른다.
   case onboarding = "Onboarding"
+  /// 달력 보기 (월 그리드·고른 날 목록). 저장소를 읽지 않고 App 이 홈의 디데이·폴더를 넘긴다.
+  case calendar = "Calendar"
 
   public var name: String { "\(self.rawValue)Feature" }
   public var tests: String { "\(self.name)Tests" }

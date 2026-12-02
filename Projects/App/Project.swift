@@ -11,6 +11,7 @@ let project = Project.app(
     .feature(.folderManager),
     .feature(.reminder),
     .feature(.onboarding),
+    .feature(.calendar),
     .client(interface: .dDayStore),
     .client(impl: .dDayStore),
     .client(interface: .photo),

@@ -7,6 +7,10 @@ import UIKit
 public enum AppImage: CaseIterable, Sendable {
   case info, folderManage, add, heart, phone, lock, loadError, filterEmpty
   case photoPlaceholder, photoAdd, check, trash, chevron
+  /// 홈 툴바 [달력으로 보기].
+  case calendar
+  /// 달력 [이전 달] (`chevron` 의 좌우 짝).
+  case chevronLeft
   case folderUnfiled
 
   /// 에셋 이름 (`Icon<Name>`, 미분류는 `FolderIconUnfiled`).
@@ -25,6 +29,8 @@ public enum AppImage: CaseIterable, Sendable {
     case .check: "IconCheck"
     case .trash: "IconTrash"
     case .chevron: "IconChevron"
+    case .calendar: "IconCalendar"
+    case .chevronLeft: "IconChevronLeft"
     case .folderUnfiled: "FolderIconUnfiled"
     }
   }

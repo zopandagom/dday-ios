@@ -21,6 +21,7 @@ struct HomeModelTests {
       onAddTapped: { recorder.addFolderIDs.append($0) },
       onDDaySelected: { recorder.selected.append($0) },
       onFolderManagerTapped: { recorder.folderManagerTapCount += 1 },
+      onCalendarTapped: { recorder.calendarTapCount += 1 },
       onInfoTapped: { recorder.infoTapCount += 1 },
       onDDayDeleted: { recorder.deletedIDs.append($0) }
     )

@@ -6,7 +6,8 @@ import SwiftUI
 
 /// 홈 목록. 상태를 읽어 그리기만 하고, 사용자 동작·앱 상태 변화는 Model 의 이벤트 메서드로 넘긴다.
 /// 목록이 있고 폴더가 하나라도 있으면 위에 칩 줄(전체·폴더들·미분류·폴더 관리)을 둔다 (필터 결과가 비어도 남는다).
-/// 폴더 관리는 목록이 있을 때 툴바 왼쪽 폴더 버튼으로도 연다 (폴더가 0개여도). 앱 정보는 툴바 왼쪽 정보 버튼으로 늘 연다.
+/// 툴바: 왼쪽에 [앱 정보](늘)·[폴더 관리](목록이 있을 때, 폴더가 0개여도. 칩 줄 끝 칩으로도 연다), 오른쪽에 [달력으로 보기]
+/// (목록이 있을 때)·[+](늘) 순서. [달력]·[+] 는 같은 배치의 한 묶음이라 순서가 바뀌지 않는다.
 /// 배경·행·글꼴은 DesignSystem 팔레트·글꼴이다 (화면 배경 `appScreenBackground`, 카드 행 `appRowBackground`).
 /// 카드는 누르는 동안 살짝 작아지고(`appPressable`), 목록 바뀜은 `AppMotion` 이다 (둘 다 동작 줄이기를 따른다).
 /// 칩 고르기와 삭제 실패 알림창에 햅틱을 준다 (`HomeHaptics`).
@@ -47,7 +48,16 @@ public struct HomeView: View {
             .accessibilityLabel(Text(HomeText.folderManager))
           }
         }
-        ToolbarItem(placement: .primaryAction) {
+        // [달력] → [+] 순서. 달력은 목록이 있을 때만 (폴더 관리와 같은 조건).
+        ToolbarItemGroup(placement: .primaryAction) {
+          if case .loaded = self.model.content {
+            Button {
+              self.model.calendarButtonTapped()
+            } label: {
+              AppImage.calendar.renderedImage(side: AppImage.toolbarSide)
+            }
+            .accessibilityLabel(Text(HomeText.calendar))
+          }
           Button {
             self.model.addButtonTapped()
           } label: {

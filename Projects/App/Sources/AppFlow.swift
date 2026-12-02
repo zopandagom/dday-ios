@@ -1,4 +1,5 @@
 import AppPreferencesInterface
+import CalendarFeature
 import Core
 import DDayEditorFeature
 import DDayStoreInterface
@@ -11,7 +12,7 @@ import OnboardingFeature
 import PhotoInterface
 import ReminderFeature
 
-/// 화면 흐름(첫 실행 안내 덮개, 홈 → 상세 push → 편집 시트) 상태. App 이 `@State` 로 소유한다.
+/// 화면 흐름(첫 실행 안내 덮개, 홈 → 상세 push → 편집 시트, 홈 → 달력 push → 상세 push) 상태. App 이 `@State` 로 소유한다.
 ///
 /// - 홈의 추가 버튼은 추가 모드 편집 시트를, 카드 탭은 그 디데이의 상세 화면(NavigationStack push)을 연다.
 ///   상세의 [편집] 은 수정 모드 편집 시트를 연다. 시트는 NavigationStack 바깥이라 상세 위에서도 전체를 덮는다.
@@ -22,8 +23,15 @@ import ReminderFeature
 ///   Feature 의 순수 값 `DDayEditorPresentation` 이 하고, 여기서는 그 반환값대로 `editor` 를 바꾸기만 한다.
 ///   불변식: `editor?.id` 와 `presentation.sessionID` 는 늘 같다 (둘을 바꾸는 곳은 열기·끝남·끌어내림 세 곳뿐).
 /// - 홈·상세·편집 화면은 같은 저장소를 쓴다. 편집 결과는 `dDaySaved(_:)`·`dDaySavedAsNew(_:replacing:)`·
-///   `dDayDeleted(id:)` 로 홈(`HomeModel`)과 상세(`DDayDetailModel`) 둘 다에 1:1 넘기고, 둘 다 목록을 다시 읽지 않는다.
+///   `dDayDeleted(id:)` 로 홈(`HomeModel`)과 상세(`DDayDetailModel`)·달력(`CalendarModel`)에 1:1 넘기고, 모두 목록을 다시 읽지 않는다.
 ///   상세가 지금 보는 디데이가 지워졌는지는 상세 모델이 판단해 `isRemoved` 로 두고, 여기서는 넘긴 뒤 그 값을 보고 닫는다.
+/// - 달력: 홈의 [달력으로 보기](목록이 있을 때만)가 달력 화면(`calendar`, 홈 위 push)을 연다. 달력·상세·편집·폴더 관리·앱 정보·
+///   첫 실행 안내 중 하나라도 떠 있으면 열지 않는다. 달력 모델은 저장소를 읽지 않고 홈의 `visibleDDays`·`folders` 로 시작하며,
+///   편집 결과·폴더 목록 변경·폴더와 함께 지운 디데이·홈 스와이프 삭제 성공을 홈·상세와 같은 차례에 `calendar?.model` 에도 넘긴다.
+///   오늘은 달력 화면이 스스로 다시 구한다(복귀·자정·시간대 변경). 달력 항목 탭은 카드 탭과 같은 `openDetail` 로 상세를 연다
+///   (떠 있으면 무시). 상세는 `detail` 하나이고, 달력이 떠 있으면 App 이 달력 화면 안의 목적지로 달력 위에 그린다
+///   (`navigationDestination(item:)` 두 단계, `DDayApp`). 달력 닫힘(`calendarDismissed()`)은 상세도 지운다.
+///   알림 탭 판단은 그대로다(달력은 시트가 아니다): 달력이 떠 있으면 상세가 달력 위에 열리고·바뀌고·닫힌다.
 /// - 편집 화면은 열 때 "오늘"을 한 번 받아 추가 모드의 시작 날짜로 쓴다.
 /// - 폴더 목록은 홈이 불러온 값(`homeModel.folders`)을 상세·편집을 열 때 넘긴다 (편집 화면은 폴더를 읽지 않는다).
 ///   추가 모드의 기본 폴더는 홈에서 고른 칩이다 (`onAddTapped` 의 인자).
@@ -35,7 +43,7 @@ import ReminderFeature
 ///   불변식: `folderManager?.id == folderPresentation.sessionID`, `folderForm?.id == folderPresentation.formSessionID`
 ///   (바꾸는 곳은 열기·폼 열기·폼 끝남·폼 닫힘·시트 닫힘뿐).
 ///   관리 모델은 홈의 폴더 목록·디데이 수로 시작하고 저장소에서 폴더를 읽지 않는다. 폼 결과는 관리 모델(`formFinished`)로,
-///   관리 결과는 홈·상세에 `foldersChanged(_:)`·`dDayDeleted(id:)` 로 넘긴다. 시트·폼이 닫힌 뒤 끝난 작업의 결과도
+///   관리 결과는 홈·상세·달력에 `foldersChanged(_:)`·`dDayDeleted(id:)` 로 넘긴다. 시트·폼이 닫힌 뒤 끝난 작업의 결과도
 ///   세션으로 거르지 않고 그대로 넘긴다 (결과는 저장소에 이미 반영됐다). 상세가 지금 보는 디데이가 함께 지워지면 상세를 닫는다.
 /// - 알림: 다시 예약하는 `reminderModel`(Feature `Reminder`, 화면 없음)을 여기서 만들어 소유한다. 앱 시작·복귀는 App 루트가,
 ///   디데이 변경은 여기서 알린다: 편집 결과(saved·savedAsNew·deleted, 끌어내려 닫은 뒤 늦게 끝난 옛 편집 포함), 폴더와 함께 지운
@@ -70,6 +78,8 @@ final class AppFlow {
   /// 알림 권한·다시 예약. App 루트가 앱 시작·복귀를 알린다.
   let reminderModel: ReminderModel
   private(set) var detail: DetailSession?
+  /// 떠 있는 달력 화면 (홈 위 push). 상세는 그 위에 push 된다.
+  private(set) var calendar: CalendarSession?
   private(set) var editor: EditorSession?
   private(set) var folderManager: FolderManagerSession?
   private(set) var folderForm: FolderFormSession?
@@ -89,8 +99,8 @@ final class AppFlow {
   @ObservationIgnored private let preferences: any AppPreferencesClient
   @ObservationIgnored private let today: @MainActor () -> CalendarDay
   /// 홈이 불러오는 중에 온 알림 탭의 디데이 id (마지막 하나). 홈 불러오기가 끝나면 다시 판단하고 지운다.
-  /// 화면에 보이지 않는 값이라 관찰하지 않는다.
-  @ObservationIgnored private var pendingOpenedDDayID: UUID?
+  /// 화면에 보이지 않는 값이라 관찰하지 않는다. 바꾸는 곳은 `pendingOpenChanged(_:)` 뿐이다.
+  @ObservationIgnored private(set) var pendingOpenedDDayID: UUID?
 
   init(
     store: any DDayStoreClient,
@@ -111,8 +121,9 @@ final class AppFlow {
       onAddTapped: { folderID in flowReference.flow?.openEditor(.add, defaultFolderID: folderID) },
       onDDaySelected: { flowReference.flow?.openDetail($0) },
       onFolderManagerTapped: { flowReference.flow?.openFolderManager() },
+      onCalendarTapped: { flowReference.flow?.openCalendar() },
       onInfoTapped: { flowReference.flow?.infoPresentationChanged(true) },
-      onDDayDeleted: { _ in flowReference.flow?.rescheduleReminders(requestAuthorizationIfNeeded: false) },
+      onDDayDeleted: { flowReference.flow?.homeDDayDeleted($0) },
       onLoadFinished: { flowReference.flow?.homeLoadFinished(succeeded: $0) }
     )
     self.reminderModel = ReminderModel(
@@ -170,16 +181,48 @@ final class AppFlow {
     self.detail = nil
   }
 
+  /// 달력 바인딩의 set(nil): 뒤로 가기·스와이프 등. 달력 위 상세도 함께 빠지므로 `detail` 도 지운다
+  /// (남기면 홈 쪽 상세 바인딩이 그 세션을 돌려 홈 위에 상세가 저절로 push 된다). 이미 nil 이면 아무것도 하지 않는다.
+  func calendarDismissed() {
+    guard self.calendar != nil else { return }
+    self.calendar = nil
+    self.detail = nil
+  }
+
   // MARK: - Private
 
-  /// 카드 탭: 상세를 연다. 이미 떠 있으면(두 번 탭·push 중 탭) 무시한다 (알림 탭은 바꾼다, `applyOpen`).
+  /// 홈의 [달력으로 보기]: 달력을 연다. 달력·상세·시트·첫 실행 안내가 떠 있으면(두 번 탭·push 중 탭·늦은 콜백) 무시한다.
+  private func openCalendar() {
+    guard self.calendar == nil, self.detail == nil, self.editor == nil, !self.folderPresentation.isPresented,
+          !self.isInfoPresented, self.onboarding == nil else { return }
+    let model = CalendarModel(
+      dDays: self.homeModel.visibleDDays,
+      folders: self.homeModel.folders,
+      today: self.today,
+      onDDaySelected: { [weak self] dDay in self?.openDetail(dDay) } // 카드 탭과 같다
+    )
+    self.calendar = CalendarSession(id: UUID(), model: model)
+  }
+
+  /// 홈 스와이프 삭제 성공 (`.notFound` 포함): 달력에도 넘기고 알림을 다시 예약한다.
+  private func homeDDayDeleted(_ id: UUID) {
+    self.calendar?.model.dDayDeleted(id: id)
+    self.rescheduleReminders(requestAuthorizationIfNeeded: false)
+  }
+
+  /// 카드 탭·달력 항목 탭: 상세를 연다. 이미 떠 있으면(두 번 탭·push 중 탭) 무시한다 (알림 탭은 바꾼다, `applyOpen`).
   private func openDetail(_ dDay: DDay) {
     guard self.detail == nil else { return }
     self.presentDetail(dDay)
   }
 
-  /// 그 디데이의 새 상세 세션을 연다 (떠 있으면 새 세션으로 바꾼다). 카드 탭·알림 탭이 부른다.
-  private func presentDetail(_ dDay: DDay) {
+  /// 알림 탭 보류를 바꾼다. 알림 탭 판단(AppFlow+NotificationOpen.swift)만 부른다.
+  func pendingOpenChanged(_ id: UUID?) {
+    self.pendingOpenedDDayID = id
+  }
+
+  /// 그 디데이의 새 상세 세션을 연다 (떠 있으면 새 세션으로 바꾼다). 카드 탭·달력 항목 탭(`openDetail`)·알림 탭이 부른다.
+  func presentDetail(_ dDay: DDay) {
     let model = DDayDetailModel(
       dDay: dDay,
       folders: self.homeModel.folders,
@@ -217,7 +260,7 @@ final class AppFlow {
   }
 
   /// 떠 있는 세션의 결과면 시트를 내리고, 끌어내려 닫은 뒤 늦게 끝난 옛 세션이면 결과만 넘긴다.
-  /// 결과는 홈과 (떠 있으면) 상세 둘 다에 넘기고, 상세가 지금 보는 디데이가 지워졌으면 상세를 닫는다.
+  /// 결과는 홈과 (떠 있으면) 상세·달력에 넘기고, 상세가 지금 보는 디데이가 지워졌으면 상세를 닫는다.
   /// 그 뒤 알림을 다시 예약한다 (알림 날짜가 켜진 디데이를 저장했으면 권한 요청과 함께, 취소면 하지 않는다).
   private func editorFinished(_ outcome: DDayEditorOutcome, sessionID: UUID) {
     if self.presentation.finished(sessionID: sessionID) {
@@ -227,13 +270,16 @@ final class AppFlow {
     case let .saved(dDay):
       self.homeModel.dDaySaved(dDay)
       self.detail?.model.dDaySaved(dDay)
+      self.calendar?.model.dDaySaved(dDay)
     case let .savedAsNew(dDay, replacing: originalID):
       self.homeModel.dDaySavedAsNew(dDay, replacing: originalID)
       self.detail?.model.dDaySavedAsNew(dDay, replacing: originalID)
+      self.calendar?.model.dDaySavedAsNew(dDay, replacing: originalID)
     case let .deleted(id):
       // 삭제, 또는 원래 디데이가 저장소에 없다고 안 뒤 저장 없이 닫음.
       self.homeModel.dDayDeleted(id: id)
       self.detail?.model.dDayDeleted(id: id)
+      self.calendar?.model.dDayDeleted(id: id)
     case .cancelled:
       break
     }
@@ -309,6 +355,7 @@ extension AppFlow {
       onFoldersChanged: { [weak self] folders in
         self?.homeModel.foldersChanged(folders)
         self?.detail?.model.foldersChanged(folders)
+        self?.calendar?.model.foldersChanged(folders)
       },
       onDDayDeleted: { [weak self] id in
         self?.folderDDayDeleted(id: id)
@@ -339,62 +386,15 @@ extension AppFlow {
     manager.formFinished(outcome)
   }
 
-  /// 폴더와 함께 지운 디데이: 홈·상세에 넘기고, 상세가 지금 보는 디데이면 상세를 닫은 뒤 알림을 다시 예약한다
+  /// 폴더와 함께 지운 디데이: 홈·상세·달력에 넘기고, 상세가 지금 보는 디데이면 상세를 닫은 뒤 알림을 다시 예약한다
   /// (함께 지운 수만큼 불려도 `reminderModel` 이 겹친 요청을 모아 최대 두 회차).
   private func folderDDayDeleted(id: UUID) {
     self.homeModel.dDayDeleted(id: id)
     self.detail?.model.dDayDeleted(id: id)
+    self.calendar?.model.dDayDeleted(id: id)
     if self.detail?.model.isRemoved == true {
       self.detail = nil
     }
     self.rescheduleReminders(requestAuthorizationIfNeeded: false)
-  }
-}
-
-extension AppFlow {
-  /// 알림 탭 (`reminderModel` 의 `onNotificationOpened`).
-  private func notificationOpened(_ id: UUID) {
-    self.applyOpen(id)
-  }
-
-  /// 알림 탭한 디데이를 `ReminderOpenDecision` 의 판단대로 보인다. 새 탭은 앞 보류를 덮는다 (무시된 탭도 지운다).
-  private func applyOpen(_ id: UUID) {
-    self.pendingOpenedDDayID = nil
-    let decision = ReminderOpenDecision.decide(
-      // 첫 실행 안내(홈 위 덮개)도 시트와 같이 넘긴다: 안내 중 탭은 보류하지 않고 무시한다.
-      isSheetPresented: self.editor != nil || self.folderManager != nil || self.isInfoPresented
-        || self.onboarding != nil,
-      home: self.homeState,
-      dDay: self.homeModel.dDay(id: id),
-      presentedDetailDDayID: self.detail?.model.dDay.id
-    )
-    switch decision {
-    case .ignore, .keep:
-      break
-    case .hold:
-      self.pendingOpenedDDayID = id
-    case .closeDetail:
-      self.detail = nil
-    case let .replaceDetail(dDay), let .pushDetail(dDay):
-      self.presentDetail(dDay)
-    }
-  }
-
-  /// 홈 불러오기가 끝남 (`homeModel` 의 `onLoadFinished`): 보류한 알림 탭이 있으면 성공일 때 다시 판단하고, 실패면 버린다.
-  private func homeLoadFinished(succeeded: Bool) {
-    guard let id = self.pendingOpenedDDayID else { return }
-    self.pendingOpenedDDayID = nil
-    if succeeded {
-      self.applyOpen(id)
-    }
-  }
-
-  /// 판단에 넘길 홈 불러오기 상태.
-  private var homeState: ReminderOpenDecision.HomeState {
-    switch self.homeModel.content {
-    case .loading: .loading
-    case .loadFailed: .loadFailed
-    case .loaded: .loaded
-    }
   }
 }
