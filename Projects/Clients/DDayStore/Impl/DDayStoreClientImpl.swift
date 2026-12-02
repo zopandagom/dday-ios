@@ -26,11 +26,15 @@ import SwiftData
 ///   기본 폴더 생성(준비)은 주입한 `makeID`·`now` 를 쓰지 않는다 (Fake 는 기본 폴더를 만들지 않는다).
 ///   폴더 쓰기: `addFolder` 는 열기·이름 검증 다음에 폴더 id 를, 중복 확인 다음에 시각을 쓴다. `updateFolder` 는
 ///   `.notFound`·이름 검증 다음에 시각을 쓴다. `moveFolders`·`deleteFolder` 는 id·시각을 쓰지 않는다.
+///   `updateTimelineFilter` 도 id·시각을 쓰지 않는다 (보기 설정이라 `updatedAt` 그대로).
 /// - 폴더: `draft.folderID` 가 없는 폴더를 가리키면 nil(미분류)로 바꿔 저장·반환한다 (행 존재로 확인). 읽기는 읽을 수
 ///   있는 폴더 id 집합으로 정규화한다. 읽을 수 없는 폴더 행은 쓰기가 만들 수 없는 값이라 정상 흐름에서 둘은 같다.
 ///   폴더 쓰기(`addFolder`·`updateFolder`·`moveFolders`·`deleteFolder`, `DDayStoreClientImpl+FolderEditing`)도 각각
 ///   save 한 번이다. 이름은 `FolderNameRule` 로 검증하고, 읽을 수 없는 폴더 행의 순서·읽을 수 없는 디데이 행은 지우거나
 ///   바꾸지 않는다 (폴더를 지우면 그 디데이 행은 미분류로 옮긴다).
+/// - 기념일 목록 보기(`timelineShowsHundredDays`·`timelineShowsAnniversaries`): `DDayRecordFields` 밖이라 `add` 는 선언
+///   기본값(둘 다 켜짐), `update` 의 `apply` 는 대입하지 않는다. 쓰기는 `updateTimelineFilter`
+///   (`DDayStoreClientImpl+TimelineFilter`) 만 하고 이 두 필드만 대입한다.
 /// - 고아 압축본: 수정과 삭제가 겹쳐 삭제가 먼저 저장되면 `.replace` 수정이 넣은 `DDayPhotoRecord` 는 짝 없는
 ///   고아로 남을 수 있다. 고아는 읽히지 않는다: `fetchAll` 은 압축본 모델을 읽지 않고, `fetchPhoto` 는 먼저
 ///   `DDayRecord` 를 찾아 없으면 `.notFound` 다. `add` 는 새 id 라 고아의 `dDayID` 와 겹치지 않고, 같은 `dDayID` 로
@@ -101,7 +105,16 @@ public final class DDayStoreClientImpl: DDayStoreClient {
     var skippedCount = 0
     for record in records {
       let photo = DDayRecordMapping.photo(id: record.photoID, thumbnail: record.photoThumbnail)
-      if let dDay = DDayRecordMapping.dDay(from: record.fields, photo: photo, folderIDs: folderIDs) {
+      let timelineFilter = DDayRecordMapping.timelineFilter(
+        hundredDays: record.timelineShowsHundredDays,
+        anniversaries: record.timelineShowsAnniversaries
+      )
+      if let dDay = DDayRecordMapping.dDay(
+        from: record.fields,
+        photo: photo,
+        folderIDs: folderIDs,
+        timelineFilter: timelineFilter
+      ) {
         dDays.append(dDay)
       } else {
         skippedCount += 1
@@ -156,7 +169,9 @@ public final class DDayStoreClientImpl: DDayStoreClient {
       updatedAt: timestamp,
       photo: DDayRecordMapping.photo(id: record.photoID, thumbnail: record.photoThumbnail),
       folderID: draft.folderID,
-      showsAge: draft.showsAge
+      showsAge: draft.showsAge,
+      // 새 행의 기념일 목록 보기는 선언 기본값(둘 다 켜짐)이다.
+      timelineFilter: .all
     )
   }
 
@@ -194,7 +209,12 @@ public final class DDayStoreClientImpl: DDayStoreClient {
       updatedAt: timestamp,
       photo: DDayRecordMapping.photo(id: record.photoID, thumbnail: record.photoThumbnail),
       folderID: draft.folderID,
-      showsAge: draft.showsAge
+      showsAge: draft.showsAge,
+      // `apply` 는 기념일 목록 보기를 건드리지 않는다 (저장된 값 그대로).
+      timelineFilter: DDayRecordMapping.timelineFilter(
+        hundredDays: record.timelineShowsHundredDays,
+        anniversaries: record.timelineShowsAnniversaries
+      )
     )
   }
 
