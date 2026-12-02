@@ -10,6 +10,7 @@ public struct DDayDetailView: View {
   let model: DDayDetailModel
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   public init(model: DDayDetailModel) {
     self.model = model
@@ -66,7 +67,7 @@ public struct DDayDetailView: View {
     }
   }
 
-  /// 사진, 제목, 카운트.
+  /// 사진, 제목(나이 표시를 켰으면 아래에 나이 줄), 카운트. 큰 글자(AX1~AX5)면 카운트를 아래로 쌓는다.
   private var header: some View {
     VStack(alignment: .leading, spacing: 12) {
       DetailPhotoView(
@@ -74,11 +75,21 @@ public struct DDayDetailView: View {
         largePhoto: self.model.largePhoto,
         folderColor: self.model.folder?.color
       )
-      HStack(alignment: .firstTextBaseline, spacing: 12) {
-        // 사용자 입력 그대로 (문구 키로 쓰지 않는다)
-        Text(verbatim: self.model.dDay.title)
-          .font(.display(.title2))
-        Spacer(minLength: 8)
+      self.titleLayout {
+        VStack(alignment: .leading, spacing: 4) {
+          // 사용자 입력 그대로 (문구 키로 쓰지 않는다)
+          Text(verbatim: self.model.dDay.title)
+            .font(.display(.title2))
+          // 나이 표시를 켠 디데이면 카드와 같은 나이 줄
+          if let age = HomeText.ageText(self.model.age, locale: self.locale) {
+            Text(verbatim: age)
+              .font(.readable(.subheadline))
+              .foregroundStyle(.secondary)
+          }
+        }
+        if !self.isStacked {
+          Spacer(minLength: 8)
+        }
         Text(HomeText.count(self.model.status.label))
           .font(.display(.largeTitle))
           // 큰 글자 설정에서도 카운트는 한 줄로 두고, 자리가 모자라면 줄인다 (카드와 같다).
@@ -88,6 +99,17 @@ public struct DDayDetailView: View {
       .padding(.horizontal, 4)
     }
     .padding(.vertical, 8)
+  }
+
+  /// 손쉬운 사용 크기(AX1~AX5)면 카드와 같이 카운트를 제목·나이 아래로 내려 제목·나이 줄이 너비를 다 쓰게 한다.
+  private var isStacked: Bool {
+    self.dynamicTypeSize.isAccessibilitySize
+  }
+
+  private var titleLayout: AnyLayout {
+    self.isStacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
   }
 
   @ViewBuilder

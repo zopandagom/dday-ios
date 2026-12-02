@@ -11,7 +11,7 @@ import Observation
 ///   (따로 상태를 두지 않는다). 함께 지운 디데이는 `dDayDeleted(id:)` 로 와서 `isRemoved` 가 된다.
 /// - 사진의 압축본은 나타날 때 `fetchPhoto(id:)` 로 한 번 읽는다. 실패(`.failed`)한 읽기만 앱 복귀 때 한 번 다시 읽는다.
 ///   읽는 중·nil·실패면 화면은 썸네일을 보인다. 압축본 디코딩은 View 가 한다 (Model 은 `Data` 만 둔다).
-/// - "오늘"은 주입한 `today` 로 구하고, 앱 복귀·날짜 변경·시간대 변경 때 다시 구해 바뀌었을 때만 카운트를 다시 계산한다.
+/// - "오늘"은 주입한 `today` 로 구하고, 앱 복귀·날짜 변경·시간대 변경 때 다시 구해 바뀌었을 때만 카운트·나이를 다시 계산한다.
 /// - 편집 결과: 같은 디데이의 저장은 내용을 바꾸고 사진 id 가 바뀌면 압축본을 다시 읽는다. 원래 id 를 대신한 새로 저장은
 ///   새 디데이로 바꾼다. 지금 보는 디데이가 지워지면 `isRemoved` 가 되고 App 이 상세를 닫는다.
 ///
@@ -62,7 +62,12 @@ public final class DDayDetailModel {
     self.dDay.folderID.flatMap { id in self.folders.first { $0.id == id } }
   }
 
-  /// 마지막 카운트 계산에 쓴 오늘.
+  /// 나이 표시를 켰고 구할 수 있을 때 오늘(`currentDay`) 기준 나이. 그 밖은 nil. 홈 카드(`HomeItem.age`)와 같은 계산이다.
+  public var age: DDayAge? {
+    self.dDay.showsAge ? DDayAge(birthDate: self.dDay.schedule.date, today: self.currentDay) : nil
+  }
+
+  /// 마지막 카운트·나이 계산에 쓴 오늘.
   private var currentDay: CalendarDay
 
   @ObservationIgnored private let store: any DDayStoreClient

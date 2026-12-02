@@ -93,8 +93,10 @@ struct DDayEditorTextTests {
   func ageLabels() {
     #expect(self.text(DDayEditorText.ageToggle, Self.korean) == "나이 표시")
     #expect(self.text(DDayEditorText.ageToggle, Self.english) == "Show Age")
-    #expect(self.text(DDayEditorText.ageFooter, Self.korean) == "태어난 날짜로 입력하면 목록에 나이를 보여 줘요.")
-    #expect(self.text(DDayEditorText.ageFooter, Self.english) == "Enter the date of birth to show the age in the list.")
+    #expect(self.text(DDayEditorText.ageFooter, Self.korean) == "태어난 날짜로 입력하면 목록과 상세에 나이를 보여 줘요.")
+    #expect(self
+      .text(DDayEditorText.ageFooter, Self.english) ==
+      "Enter the date of birth to show the age in the list and details.")
   }
 
   @Test("알림창 제목·메시지")

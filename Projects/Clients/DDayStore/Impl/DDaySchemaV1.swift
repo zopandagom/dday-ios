@@ -61,7 +61,7 @@ enum DDaySchemaV1: VersionedSchema {
     /// optional(기본값 nil)은 non-optional 로 바꾸지 않는다: 이 필드가 없던 저장소의 행이 nil 로 채워진다.
     /// 사진 필드와 달리 `DDayRecordFields`·`apply(_:)` 가 옮긴다 (draft 전체가 이기는 규칙에 포함).
     var folderID: UUID?
-    /// 목록 카드 나이 표시. 선언의 기본값 `false` 는 지우지 않는다: 이 필드가 없던 저장소의 행이 이 값으로 채워진다.
+    /// 목록 카드·상세 나이 표시. 선언의 기본값 `false` 는 지우지 않는다: 이 필드가 없던 저장소의 행이 이 값으로 채워진다.
     /// `DDayRecordFields`·`apply(_:)` 가 옮긴다.
     var showsAge: Bool = false
 

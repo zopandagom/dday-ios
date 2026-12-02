@@ -7,13 +7,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter the date of birth to show the age in the list."
+            "value" : "Enter the date of birth to show the age in the list and details."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "태어난 날짜로 입력하면 목록에 나이를 보여 줘요."
+            "value" : "태어난 날짜로 입력하면 목록과 상세에 나이를 보여 줘요."
           }
         }
       }

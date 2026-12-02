@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import HomeFeature
 
-/// 목록 카드에만 쓰는 문구: 요일 붙은 양력 날짜, 음력의 양력 줄, D+·1일째의 지난 기간, 나이.
+/// 목록 카드 문구(나이는 상세 헤더도 쓴다): 요일 붙은 양력 날짜, 음력의 양력 줄, D+·1일째의 지난 기간, 나이.
 struct HomeCardTextTests {
   static let korean = Locale(identifier: "ko_KR")
   static let english = Locale(identifier: "en_US")
