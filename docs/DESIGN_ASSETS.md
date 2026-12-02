@@ -14,6 +14,7 @@
 | A. 자리 표시 에셋 | 앱 아이콘, 폴더 아이콘 12개 + 미분류, 카드 기본 배경 6개, 일러스트 4개 | 같은 이름 그대로 그림만 바꾼다 (폴더 아이콘은 템플릿 → 컬러로 바뀌어 그리는 코드도 바꾼다) | PR① 완료 |
 | B. 화면 아이콘 | 화면에 직접 쓰는 SF Symbol (툴바·약속 줄·빈 화면·오류·사진·체크·삭제·행 화살표) | 새 에셋 이름을 만들고 `Image(systemName:)` 을 에셋으로 바꾼다 | PR① 완료 |
 | C. 도형 | 칩 캡슐, 강조 버튼 캡슐, 폴더 색 원, 아이콘 칸 원, 장 표시 점 | 흰 펠트 모양 두 개(캡슐·원)를 받아, 색별·다크용은 구현 때 팔레트 값(PRODUCT §2 "디자인 팔레트")으로 칠해 만든다. 캡슐은 가로로 늘려 쓴다 (높이에 비례한 세 조각: 양 끝 반원, 가운데 늘이기) | PR② 완료 |
+| D. 폴더 확장 | 폴더 아이콘 12개 추가(친구·병원·시험 등, 24종), 폴더 색 15개 추가(20색)에 맞춘 카드 배경 15개 | 묶음 4 를 받아 새 키·에셋을 더한다 (A2·A3 와 같은 준비) | 완료 |
 
 바꾸지 않는 것:
 - 시스템이 그리는 것: 내비게이션 뒤로 가기 화살표, 메뉴, 알림창·확인 대화상자, 날짜 선택기, 권한 프롬프트. 앱이 바꿀 수 없다.
@@ -128,6 +129,62 @@ HOW TO DELIVER:
 - When all items are done, use Python to save every generated image with its exact filename as an RGB PNG, put them in one ZIP named dday-assets-3.zip, and give me the download link. If Python cannot access the generated images, say so and I will save them by the captions.
 ```
 
+### 묶음 4 — 폴더 아이콘 12개·폴더 배경 15개 추가 (27장)
+폴더 아이콘 12 → 24종(친구 포함), 폴더 색 5 → 20색 확장용이다. 새 대화에서 쓰므로, 붙여 넣을 때 앞서 받은 원본 `FolderIconCake.png`·`FolderBackgroundPeach.png` 두 장을 **함께 첨부**해 재질·조명을 맞춘다.
+```
+You are making image assets for an iOS app called "D-day", a cute pastel D-day counter for Korean women in their teens and twenties ("dakku" diary-decorating mood). I attached two images from the existing set: FolderIconCake.png (an icon) and FolderBackgroundPeach.png (a card background). Match their material, lighting, colors, framing and level of detail exactly, so the new images look like the same set.
+Generate the 27 images listed below, ONE IMAGE PER ITEM, in this exact order. Do not combine several items into one image.
+
+STYLE FOR EVERY IMAGE (identical across the whole set):
+A real photograph of handmade craft objects made of soft wool felt and colored paper. Visible felt fibers, neat hand stitching along the edges, slightly imperfect handmade shapes, soft natural window light from the top left, gentle realistic shading. Sharp focus on everything (no blur, no shallow depth of field). Clean, calm product-photo look. It must NOT look like flat vector clip art: no flat color fills, no uniform outlines. No text, letters, numbers or watermark anywhere.
+
+PART A - FOLDER ICONS (items 1-12)
+- 1024x1024, a plain seamless light gray (#EEEEEE) studio background, nothing else in the frame, the object fully inside the frame with an even margin, only a soft contact shadow directly under the object.
+- Small app icons: one single object (or one tight group), front view, simple bold silhouette with few details, centered and filling about 80% of the canvas, still readable when shrunk to 14 points.
+- Colors: soft pastel blush pink, lavender, peach, mint, butter yellow, sky blue and cream. Never use a red cross.
+
+ITEMS (filename | content):
+1. FolderIconFriends.png | two round felt smiley faces side by side, cheeks touching, one pink and one sky blue, tiny stitched smiles and rosy cheeks
+2. FolderIconHospital.png | a small felt medical bag with a cream plus sign sewn on the front (pastel pink bag, not red)
+3. FolderIconExam.png | a felt test paper with three short stitched lines and a check mark, with a small felt pencil lying across it
+4. FolderIconRing.png | a felt ring with one big puffy gem on top
+5. FolderIconBabyBottle.png | a small felt baby bottle with a nipple cap
+6. FolderIconDumbbell.png | a small felt dumbbell
+7. FolderIconTicket.png | a felt admission ticket with notched edges and a tiny stitched star (no text)
+8. FolderIconPiggyBank.png | a chubby felt piggy bank with a coin slot
+9. FolderIconCoffee.png | a felt coffee cup with a small heart on it and a little steam curl
+10. FolderIconCamera.png | a small felt instant camera
+11. FolderIconFlower.png | one felt flower with five round petals and a short stem with a leaf
+12. FolderIconCar.png | a small rounded felt car, side view
+
+PART B - FOLDER CARD BACKGROUNDS (items 13-27)
+- 1536x1024 landscape, the whole canvas is the scene itself, edge to edge.
+- Same composition as the attached FolderBackgroundPeach.png: top-down photo of handmade paper in the given color with felt texture, with about six tiny stitched felt decorations placed only along the top quarter. The rest, especially the bottom third, is calm empty paper (white text will sit there).
+- The paper color must clearly read as the given color (the hex is a target for the overall paper tone; keep natural light and texture variation). The tiny decorations use soft pastel colors that look nice on that paper.
+
+ITEMS (filename | paper color | tiny decorations along the top quarter):
+13. FolderBackgroundCoral.png | coral #FFA8A0 | tiny felt shells and starfish
+14. FolderBackgroundRose.png | dusty rose #F4B6C2 | tiny felt roses
+15. FolderBackgroundCherryBlossom.png | pale cherry blossom pink #FFD1DC | tiny felt cherry blossom petals
+16. FolderBackgroundMauve.png | mauve #E2B4D2 | tiny felt ribbons and bows
+17. FolderBackgroundLilac.png | lilac #E0C3F5 | tiny felt butterflies
+18. FolderBackgroundPeriwinkle.png | periwinkle #B8C4FF | tiny felt crescent moons and dots
+19. FolderBackgroundSkyBlue.png | sky blue #A8D8FF | tiny felt clouds and smiley faces
+20. FolderBackgroundPowderBlue.png | powder blue #C8E4F2 | tiny felt snowflakes
+21. FolderBackgroundAqua.png | aqua #A0E7E5 | tiny felt water drops and bubbles
+22. FolderBackgroundSage.png | sage green #C5DCB5 | tiny felt sprigs and leaves
+23. FolderBackgroundPistachio.png | pistachio green #D4EDA2 | tiny felt four-leaf clovers
+24. FolderBackgroundTangerine.png | tangerine #FFB98A | tiny felt orange slices
+25. FolderBackgroundCream.png | cream #F5E6CC | tiny felt buttons and stitched dots
+26. FolderBackgroundLatte.png | latte beige #DCC3A8 | tiny felt coffee beans and cookies
+27. FolderBackgroundCloud.png | soft cloud gray #DCD6E2 | tiny felt raindrops and small rainbows
+
+HOW TO DELIVER:
+- Under each image, write its exact filename as the caption (for example "1. FolderIconFriends.png").
+- If you cannot finish all items in one reply, stop after the last finished item and tell me the next item number and filename. When I say "continue", go on from there.
+- When all items are done, use Python to save every generated image with its exact filename as an RGB PNG with no alpha channel, put them in one ZIP named dday-assets-4.zip, and give me the download link. If Python cannot access the generated images, say so and I will save them by the captions.
+```
+
 ## 5. 목록 (파일 이름 → 쓰는 곳)
 프롬프트(§4)에 있는 그림이 앱의 어디에 쓰이는지다. 구현 때 이 표로 에셋을 넣는다. "배경 지움"은 회색 배경으로 받아 구현 때 지우는 그림이다.
 
@@ -155,12 +212,14 @@ HOW TO DELIVER:
 | `FolderIconPawprint` | 발자국 |
 | `FolderIconSparkles` | 반짝이 |
 | `FolderIconUnfiled` | 미분류 (예전 SF Symbol `tray`) |
+| `FolderIconFriends`·`Hospital`·`Exam`·`Ring`·`BabyBottle`·`Dumbbell`·`Ticket`·`PiggyBank`·`Coffee`·`Camera`·`Flower`·`Car` | 묶음 4 로 더한 12개 (키는 `friends`·`hospital`·`exam`·`ring`·`babyBottle`·`dumbbell`·`ticket`·`piggyBank`·`coffee`·`camera`·`flower`·`car`, 친구 기본 폴더는 `friends`) |
 
 ### A3. 카드 기본 배경 (묶음 1, 1536×1024 가로, 불투명)
 사진이 없는 카드·상세의 배경이다. 카드 아래쪽에 흰 글자(제목·D-day)가 올라가므로 장식은 위쪽 1/4 에만 둔다.
 | 파일 이름 | 쓰는 곳 |
 |---|---|
 | `FolderBackgroundBlushPink`·`Lavender`·`Peach`·`Mint`·`Butter` | 그 색 폴더의 사진 없는 카드·상세 |
+| `FolderBackgroundCherryBlossom`·`Rose`·`Coral`·`Tangerine`·`Cream`·`Latte`·`Pistachio`·`Sage`·`Aqua`·`PowderBlue`·`SkyBlue`·`Periwinkle`·`Lilac`·`Mauve`·`Cloud` | 묶음 4 로 더한 15색의 같은 용도 |
 | `DefaultCardBackground` | 미분류의 사진 없는 카드·상세 |
 
 ### A4. 일러스트 (묶음 1, 1024×1024, 배경 지움)
@@ -213,3 +272,4 @@ HOW TO DELIVER:
   - 결과 (PR①): 템플릿 칠하기를 뺐다 (에셋 `original`, 메뉴는 미리 그린 원래 색 이미지). 메뉴 Picker 접힌 행·펼친 메뉴(기본 글자 크기) 모두 컬러로 보이고, 큰 글자에서는 전처럼 펼친 메뉴의 아이콘을 시스템이 숨긴다 (iOS 27.0 시뮬레이터).
 - 앱 아이콘: 홈 화면(60pt)·설정(29pt)·알림(20pt) 크기에서 형태가 보이는지, tinted 모드에서 iOS 가 다시 칠한 모양이 뭉개지지 않는지.
   - 결과 (PR①): 시뮬레이터 홈 화면(라이트)에서 형태가 보이고, 세 벌을 180·87·60·58·40px 로 줄여도 알아볼 수 있다. 시뮬레이터 홈 화면은 다크 모드에서도 아이콘 스타일이 라이트로 남고 아이콘 스타일(tinted)을 바꿀 수 없어, 다크·tinted 표시는 실기기에서 본다.
+- 묶음 4 (폴더 확장): 27장 모두 이름·크기(아이콘 1024², 배경 1536×1024)·알파 없음이 맞았다. 아이콘은 PR① 과 같은 준비(Vision 마스크 ∪ 채도 키, 가장자리 회색 섞임 제거, 그림자 지움 → 알파 테두리 기준 여백 4% 정사각형 → 216×216), 배경은 1200×800 JPEG(품질 85) 이다. 커피 김·친구 볼터치 같은 작은 부분도 남았다. 폴더 폼은 20색을 고정 5열 격자(4줄), 24아이콘을 너비에 맞춘 6열 격자(4줄)로 그리며 라이트·다크에서 깨지지 않는다 (iOS 27 시뮬레이터 FolderManager Example).
