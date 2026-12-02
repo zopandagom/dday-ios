@@ -29,12 +29,15 @@ import ReminderFeature
 ///   첫 실행 안내 중 하나라도 떠 있으면 열지 않는다. 달력 모델은 저장소를 읽지 않고 홈의 `visibleDDays`·`folders` 로 시작하며,
 ///   편집 결과·폴더 목록 변경·폴더와 함께 지운 디데이·홈 스와이프 삭제 성공을 홈·상세와 같은 차례에 `calendar?.model` 에도 넘긴다.
 ///   오늘은 달력 화면이 스스로 다시 구한다(복귀·자정·시간대 변경). 달력 항목 탭은 카드 탭과 같은 `openDetail` 로 상세를 연다
-///   (떠 있으면 무시). 상세는 `detail` 하나이고, 달력이 떠 있으면 App 이 달력 화면 안의 목적지로 달력 위에 그린다
+///   (떠 있으면 무시). 열 때 홈의 칩(`homeModel.filter`)을 `CalendarFilter` 로 바꿔 넘겨 같은 칩으로 시작하고, 달력에서 바꾼 칩은
+///   읽지 않는다(홈 영향 없음). 음력 보기는 달력 모델이 `preferences` 로 읽고 쓴다. [이 날 추가]는 `calendarAddTapped` 가 그 날짜로
+///   추가 편집을 연다(`AppFlow+Calendar.swift`). 상세는 `detail` 하나이고, 달력이 떠 있으면 App 이 달력 화면 안의 목적지로 달력 위에 그린다
 ///   (`navigationDestination(item:)` 두 단계, `DDayApp`). 달력 닫힘(`calendarDismissed()`)은 상세도 지운다.
 ///   알림 탭 판단은 그대로다(달력은 시트가 아니다): 달력이 떠 있으면 상세가 달력 위에 열리고·바뀌고·닫힌다.
-/// - 편집 화면은 열 때 "오늘"을 한 번 받아 추가 모드의 시작 날짜로 쓴다.
+/// - 편집 화면은 열 때 "오늘"을 한 번 받아 알림 범주 판단과 추가 모드의 시작 날짜로 쓴다. 달력 [이 날 추가]면 시작 날짜는
+///   고른 날(`initialDate`)이고 `today` 는 알림 범주 판단에만 쓴다.
 /// - 폴더 목록은 홈이 불러온 값(`homeModel.folders`)을 상세·편집을 열 때 넘긴다 (편집 화면은 폴더를 읽지 않는다).
-///   추가 모드의 기본 폴더는 홈에서 고른 칩이다 (`onAddTapped` 의 인자).
+///   추가 모드의 기본 폴더는 홈 [+]면 홈에서 고른 칩, 달력 [이 날 추가]면 달력에서 고른 칩이다 (각 `onAddTapped` 의 인자).
 /// - 편집 화면의 사진 처리(읽기·자르기·JPEG 만들기)는 앱에 하나인 `photoClient` 로 한다.
 /// - 폴더 관리: 홈의 [폴더 관리](칩·툴바)가 관리 시트(NavigationStack 안쪽, 홈 위)를 열고, 그 안에서 추가·수정 폼을 push 한다.
 ///   관리 시트와 편집 시트는 동시에 뜨지 않는다 (관리 시트가 떠 있으면 편집을 열지 않고, 편집 시트가 떠 있으면 관리를 열지 않는다).
@@ -195,13 +198,19 @@ final class AppFlow {
   private func openCalendar() {
     guard self.calendar == nil, self.detail == nil, self.editor == nil, !self.folderPresentation.isPresented,
           !self.isInfoPresented, self.onboarding == nil else { return }
+    let sessionID = UUID()
     let model = CalendarModel(
       dDays: self.homeModel.visibleDDays,
       folders: self.homeModel.folders,
       today: self.today,
-      onDDaySelected: { [weak self] dDay in self?.openDetail(dDay) } // 카드 탭과 같다
+      onDDaySelected: { [weak self] dDay in self?.openDetail(dDay) }, // 카드 탭과 같다
+      filter: CalendarFilter(self.homeModel.filter), // 홈 → 달력 한 방향, 열 때 한 번
+      preferences: self.preferences,
+      onAddTapped: { [weak self] day, folderID in
+        self?.calendarAddTapped(day: day, folderID: folderID, sessionID: sessionID)
+      }
     )
-    self.calendar = CalendarSession(id: UUID(), model: model)
+    self.calendar = CalendarSession(id: sessionID, model: model)
   }
 
   /// 홈 스와이프 삭제 성공 (`.notFound` 포함): 달력에도 넘기고 알림을 다시 예약한다.
@@ -235,8 +244,9 @@ final class AppFlow {
     self.detail = DetailSession(id: UUID(), model: model)
   }
 
-  /// - Parameter defaultFolderID: 추가 모드의 처음 폴더 (홈에서 고른 칩). 수정 모드는 쓰지 않는다.
-  private func openEditor(_ mode: DDayEditorMode, defaultFolderID: UUID? = nil) {
+  /// - Parameter defaultFolderID: 추가 모드의 처음 폴더 (홈·달력에서 고른 칩). 수정 모드는 쓰지 않는다.
+  /// - Parameter initialDate: 추가 모드의 처음 날짜 (달력 [이 날 추가]). nil 이면 오늘. `today` 는 늘 오늘(알림 범주 판단).
+  func openEditor(_ mode: DDayEditorMode, defaultFolderID: UUID? = nil, initialDate: CalendarDay? = nil) {
     // 관리·앱 정보 시트나 첫 실행 안내가 떠 있으면 편집을 열지 않는다 (시트는 동시에 뜨지 않는다).
     guard self.onboarding == nil, !self.folderPresentation.isPresented, !self.isInfoPresented else { return }
     guard let sessionID = self.presentation.open(newID: UUID()) else { return }
@@ -245,6 +255,7 @@ final class AppFlow {
       store: self.store,
       photoClient: self.photoClient,
       today: self.today(),
+      initialDate: initialDate,
       folders: self.homeModel.folders,
       defaultFolderID: defaultFolderID,
       isNotificationDenied: self.reminderModel.authorization == .denied,
@@ -297,20 +308,6 @@ final class AppFlow {
     case .cancelled:
       break
     }
-  }
-
-  /// 디데이가 바뀜: 알림을 다시 예약한다. 결과는 기다리지 않는다 (겹친 요청은 `reminderModel` 이 한 번 더로 모은다).
-  private func rescheduleReminders(requestAuthorizationIfNeeded: Bool) {
-    let reminderModel = self.reminderModel
-    Task { await reminderModel.dDaysChanged(requestAuthorizationIfNeeded: requestAuthorizationIfNeeded) }
-  }
-
-  /// 읽은 알림 권한이 바뀜 (`reminderModel` 의 `onAuthorizationChanged`): 떠 있는 편집 모델에 거부 여부를,
-  /// 떠 있는 첫 실행 안내에 상태를 넘긴다(③장 버튼 모양). 둘 다 없으면 아무것도 하지 않는다
-  /// (편집은 다음에 열 때 `reminderModel.authorization` 을 읽는다). 끌어내려 닫는 중인 편집 모델은 `phase == .finished` 라 무시한다.
-  private func notificationAuthorizationChanged(_ status: NotificationAuthorization) {
-    self.editor?.model.notificationAuthorizationChanged(isDenied: status == .denied)
-    self.onboarding?.model.notificationAuthorizationChanged(status)
   }
 
   /// 첫 실행 안내 ③장 버튼. 떠 있는 세션일 때만: 표시 쓰기 → 덮개 내림 → ([알림 받기]면) 권한 요청 회차.
