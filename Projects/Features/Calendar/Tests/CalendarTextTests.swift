@@ -84,4 +84,63 @@ struct CalendarTextTests {
     #expect(self.text(resource, Self.korean) == korean)
     #expect(self.text(resource, Self.english) == english)
   }
+
+  @Test("새 화면 문구 (ko·en)", arguments: [
+    (CalendarText.filterAll, "전체", "All"),
+    (CalendarText.addOnDay, "이 날 추가", "Add on This Day"),
+    (CalendarText.lunarToggle, "음력 보기", "Show Lunar Dates"),
+    (CalendarText.monthPickerHint, "연도와 달을 고릅니다", "Choose a year and month"),
+    (CalendarText.previousYear, "이전 해", "Previous Year"),
+    (CalendarText.nextYear, "다음 해", "Next Year"),
+  ])
+  func newScreenTexts(resource: LocalizedStringResource, korean: String, english: String) {
+    #expect(self.text(resource, Self.korean) == korean)
+    #expect(self.text(resource, Self.english) == english)
+  }
+
+  @Test("[이 날 추가] VoiceOver 라벨")
+  func addOnDayAccessibility() {
+    let day = CalendarSample.day(2026, 12, 25)
+    #expect(CalendarText.addOnDayAccessibility(day, locale: Self.korean) == "12월 25일 (금)에 디데이 추가")
+    #expect(CalendarText.addOnDayAccessibility(day, locale: Self.english) == "Add D-day on Fri, December 25")
+  }
+
+  @Test("연월 창 연도 제목 (자릿수 구분 없음)")
+  func pickerYearTitle() {
+    #expect(CalendarText.pickerYearTitle(2026, locale: Self.korean) == "2026년")
+    #expect(CalendarText.pickerYearTitle(2026, locale: Self.english) == "2026")
+  }
+
+  @Test("연월 창 달 이름 12개")
+  func monthShort() {
+    #expect((1 ... 12).map { CalendarText.monthShort($0, locale: Self.korean) } == (1 ... 12).map { "\(String($0))월" })
+    #expect((1 ... 12).map { CalendarText.monthShort($0, locale: Self.english) } == [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ])
+  }
+
+  @Test("음력 칸 글자: 11.3 / 윤11.3 / L11.3")
+  func lunarCellText() {
+    let plain = LunarDate(year: 2026, month: 11, day: 3)
+    let leap = LunarDate(year: 2026, month: 11, day: 3, isLeapMonth: true)
+    #expect(CalendarText.lunarCellText(plain, locale: Self.korean) == "11.3")
+    #expect(CalendarText.lunarCellText(plain, locale: Self.english) == "11.3")
+    #expect(CalendarText.lunarCellText(leap, locale: Self.korean) == "윤11.3")
+    #expect(CalendarText.lunarCellText(leap, locale: Self.english) == "L11.3")
+  }
+
+  @Test("날짜 칸 VoiceOver 라벨에 음력 구절 (날짜 다음·개수 앞)")
+  func dayAccessibilityLabelWithLunar() {
+    let day = CalendarSample.day(2026, 12, 25)
+    let plain = LunarDate(year: 2026, month: 11, day: 7)
+    let leap = LunarDate(year: 2025, month: 6, day: 1, isLeapMonth: true)
+    #expect(CalendarText.dayAccessibilityLabel(day, entryCount: 2, isToday: true, lunar: plain, locale: Self.korean)
+      == "오늘, 12월 25일 금요일, 음력 11월 7일, 디데이 2개")
+    #expect(CalendarText.dayAccessibilityLabel(day, entryCount: 2, isToday: true, lunar: plain, locale: Self.english)
+      == "Today, Friday, December 25, lunar 11/7, 2 D-days")
+    #expect(CalendarText.dayAccessibilityLabel(day, entryCount: 0, isToday: false, lunar: leap, locale: Self.korean)
+      == "12월 25일 금요일, 음력 윤6월 1일")
+    #expect(CalendarText.dayAccessibilityLabel(day, entryCount: 0, isToday: false, lunar: leap, locale: Self.english)
+      == "Friday, December 25, lunar leap month 6, day 1")
+  }
 }

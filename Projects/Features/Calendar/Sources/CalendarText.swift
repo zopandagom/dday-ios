@@ -14,6 +14,18 @@ enum CalendarText {
   static var nextMonth: LocalizedStringResource { self.resource("calendar.nextMonth") }
   static var emptyTitle: LocalizedStringResource { self.resource("calendar.empty.title") }
   static var emptyMessage: LocalizedStringResource { self.resource("calendar.empty.message") }
+  /// 칩 줄 "전체".
+  static var filterAll: LocalizedStringResource { self.resource("calendar.filter.all") }
+  /// 고른 날 목록 아래 [이 날 추가].
+  static var addOnDay: LocalizedStringResource { self.resource("calendar.addOnDay") }
+  /// 툴바 [음력 보기].
+  static var lunarToggle: LocalizedStringResource { self.resource("calendar.lunarToggle") }
+  /// 달 제목 버튼의 VoiceOver 힌트.
+  static var monthPickerHint: LocalizedStringResource { self.resource("calendar.monthPicker.hint") }
+  /// 연월 창 [이전 해].
+  static var previousYear: LocalizedStringResource { self.resource("calendar.monthPicker.previousYear") }
+  /// 연월 창 [다음 해].
+  static var nextYear: LocalizedStringResource { self.resource("calendar.monthPicker.nextYear") }
 
   /// 요일 머리 7개 (일요일부터, "일"·"S").
   static var weekdays: [LocalizedStringResource] {
@@ -43,6 +55,39 @@ enum CalendarText {
     )
   }
 
+  /// [이 날 추가]의 VoiceOver 라벨 ("12월 25일 (금)에 디데이 추가", "Add D-day on Fri, December 25").
+  static func addOnDayAccessibility(_ day: CalendarDay, locale: Locale) -> String {
+    self.localized(self.resource("calendar.addOnDay.label \(self.dayHeader(day, locale: locale))"), locale: locale)
+  }
+
+  /// 연월 창 연도 제목 ("2026년", "2026", 자릿수 구분 없음).
+  static func pickerYearTitle(_ year: Int, locale: Locale) -> String {
+    self.localized(self.resource("calendar.monthPicker.year \(String(year))"), locale: locale)
+  }
+
+  /// 연월 창 달 칸 ("12월", "Dec"). 1...12 밖은 가까운 달.
+  static func monthShort(_ month: Int, locale: Locale) -> String {
+    let names: [LocalizedStringResource] = [
+      self.resource("calendar.monthShort.1"), self.resource("calendar.monthShort.2"),
+      self.resource("calendar.monthShort.3"), self.resource("calendar.monthShort.4"),
+      self.resource("calendar.monthShort.5"), self.resource("calendar.monthShort.6"),
+      self.resource("calendar.monthShort.7"), self.resource("calendar.monthShort.8"),
+      self.resource("calendar.monthShort.9"), self.resource("calendar.monthShort.10"),
+      self.resource("calendar.monthShort.11"), self.resource("calendar.monthShort.12"),
+    ]
+    return self.localized(names[min(max(month, 1), 12) - 1], locale: locale)
+  }
+
+  /// 날짜 칸의 음력 글자 ("11.3", 윤달 "윤11.3"·"L11.3"). `LunarDate.description` 은 쓰지 않는다.
+  static func lunarCellText(_ lunar: LunarDate, locale: Locale) -> String {
+    let month = String(lunar.month)
+    let day = String(lunar.day)
+    let resource = lunar.isLeapMonth
+      ? self.resource("calendar.lunar.leapDay \(month) \(day)")
+      : self.resource("calendar.lunar.day \(month) \(day)")
+    return self.localized(resource, locale: locale)
+  }
+
   /// 항목 종류 문구 ("D-day", "시작일", "1주년", "D+100", "100일째").
   static func kind(_ kind: CalendarEntryKind) -> LocalizedStringResource {
     switch kind {
@@ -54,15 +99,23 @@ enum CalendarText {
     }
   }
 
-  /// 날짜 칸의 VoiceOver 라벨 ("오늘, 12월 25일 금요일, 디데이 2개", "Today, Friday, December 25, 2 D-days").
-  /// 오늘이 아니면 "오늘" 없음, 항목이 없으면 개수 없음.
-  static func dayAccessibilityLabel(_ day: CalendarDay, entryCount: Int, isToday: Bool, locale: Locale) -> String {
+  /// 날짜 칸의 VoiceOver 라벨 ("오늘, 12월 25일 금요일, 음력 11월 7일, 디데이 2개",
+  /// "Today, Friday, December 25, lunar 11/7, 2 D-days"). 오늘이 아니면 "오늘" 없음, 음력이 nil 이면 음력 구절 없음,
+  /// 항목이 없으면 개수 없음.
+  static func dayAccessibilityLabel(
+    _ day: CalendarDay,
+    entryCount: Int,
+    isToday: Bool,
+    lunar: LunarDate? = nil,
+    locale: Locale
+  ) -> String {
     let month = self.monthName(day.month, locale: locale)
     let weekday = self.weekdayName(of: day, short: false, locale: locale)
-    let date = self.localized(
+    let solar = self.localized(
       self.resource("calendar.dayLabel \(month) \(String(day.day)) \(weekday)"),
       locale: locale
     )
+    let date = lunar.map { self.withLunar(solar, $0, locale: locale) } ?? solar
     let counted = switch entryCount {
     case ...0: date
     case 1: self.localized(self.resource("calendar.dayLabel.count.one \(date) \(String(entryCount))"), locale: locale)
@@ -73,6 +126,16 @@ enum CalendarText {
     }
     guard isToday else { return counted }
     return self.localized(self.resource("calendar.dayLabel.today \(counted)"), locale: locale)
+  }
+
+  /// 날짜 라벨 뒤에 음력 구절 ("…, 음력 11월 7일", "…, lunar leap month 6, day 1").
+  private static func withLunar(_ date: String, _ lunar: LunarDate, locale: Locale) -> String {
+    let month = String(lunar.month)
+    let day = String(lunar.day)
+    let resource = lunar.isLeapMonth
+      ? self.resource("calendar.dayLabel.lunarLeap \(date) \(month) \(day)")
+      : self.resource("calendar.dayLabel.lunar \(date) \(month) \(day)")
+    return self.localized(resource, locale: locale)
   }
 
   /// 달 이름 ("12월", "December").
