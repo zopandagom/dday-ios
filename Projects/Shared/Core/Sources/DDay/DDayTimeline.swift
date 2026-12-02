@@ -59,7 +59,7 @@ public struct DDayTimeline: Hashable, Sendable {
   /// 상세 [기념일] 행의 요약 대상: 오늘·오늘 뒤 행 중 기념일(mark 있음)인 첫 행.
   /// 오늘이 기념일이면 오늘 행, 아니면 다음 기념일. 필터를 따른다 (숨긴 종류는 행이 없다).
   /// mark nil 행은 오늘만 있는 행 하나뿐이라 오늘 뒤 행은 모두 기념일이고, 불변식(끝나지 않았으면 오늘 뒤 행이 있다)으로
-  /// nil 은 오늘 뒤 기념일이 없을 때(9999 끝, 또는 둘 다 끄고 디데이 날짜가 지났거나 오늘)만 생긴다.
+  /// nil 은 오늘 뒤 기념일이 없을 때(9999 끝, 또는 둘 다 끄고 디데이 날짜가 지났을 때)만 생긴다.
   /// 덧붙이기는 뒤에만 붙으므로 이 값을 바꾸지 않는다.
   public var highlight: DDayTimelineRow? {
     self.rows.first { $0.daysFromToday >= 0 && $0.mark != nil }
