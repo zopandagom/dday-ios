@@ -37,7 +37,7 @@ public final class DDayEditorModel: Identifiable {
   public private(set) var remindsEveryHundredDays: Bool
   /// D+·1일째 방식에서 N주년에도 알린다. 같은 규칙.
   public private(set) var remindsAnniversaries: Bool
-  /// 목록 카드에 날짜를 생일로 본 나이를 보인다. 세는 방식·반복과 무관.
+  /// 목록 카드·상세에 날짜를 생일로 본 나이를 보인다. 세는 방식·반복과 무관.
   public private(set) var showsAge: Bool
   public private(set) var phase: Phase = .editing
   /// 마지막으로 띄운 알림 종류. 닫혀도 남겨 닫히는 동안 제목·버튼이 바뀌지 않게 한다. 새 알림이 덮는다.
