@@ -207,8 +207,10 @@ final class ExampleFlow {
       store: self.store,
       today: self.today,
       onEditTapped: { [weak self] in self?.editingDDay = $0 },
-      // 기념일 보기 저장 성공: 다음에 같은 카드를 열 때 홈이 가진 값으로 상세를 만들므로 홈에 반영한다 (App 과 같다).
-      onTimelineFilterSaved: { [weak self] in self?.homeModel.dDaySaved($0) }
+      // 기념일 보기 저장 성공: 다음에 같은 카드를 열 때 홈이 가진 값으로 상세를 만들므로 홈에 체크만 반영한다 (App 과 같다).
+      onTimelineFilterSaved: { [weak self] in
+        self?.homeModel.timelineFilterSaved(id: $0.id, filter: $0.timelineFilter)
+      }
     )
   }
 

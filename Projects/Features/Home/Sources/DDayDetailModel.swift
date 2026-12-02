@@ -25,7 +25,8 @@ import Observation
 ///   쓰는 동안 누른 것은 끝난 뒤 마지막 값으로 한 번 더 쓴다(저장소 Impl 은 호출마다 따로 돌아 끝나는 순서를 보장하지 않는다).
 ///   실패하면 마지막으로 저장된 값으로 되돌리고, 목록 화면이 떠 있으면 알림창을 켠다(그동안 저장된 값으로 되돌려 눌렀으면
 ///   되돌릴 것이 없어 아무것도 하지 않는다). 성공한 결과는 `onTimelineFilterSaved`
-///   로 App 에 넘긴다(다음에 상세를 열 때 쓰는 홈·달력의 디데이 값). 지워진 뒤·새로 저장으로 id 가 바뀐 뒤 온 결과는 버린다.
+///   로 App 에 넘기고, App 은 그 id·체크만 홈·달력의 디데이 값에 반영한다(다음에 상세를 열 때 쓰는 값. 결과의 다른 필드는
+///   쓰기가 행을 읽은 순간 값이라 겹친 편집 저장보다 낡았을 수 있다). 지워진 뒤·새로 저장으로 id 가 바뀐 뒤 온 결과는 버린다.
 /// - 편집 결과: 같은 디데이의 저장은 내용을 바꾸고 사진 id 가 바뀌면 압축본을 다시 읽는다. 원래 id 를 대신한 새로 저장은
 ///   새 디데이로 바꾼다. 지금 보는 디데이가 지워지면 `isRemoved` 가 되고 App 이 상세를 닫는다.
 ///
@@ -53,7 +54,9 @@ import Observation
 ///   지워지지 않았으면 쓰기 루프가 돌고 있다. 루프는 한 모델에 하나다(`isSavingTimelineFilter`).
 /// - I8: `dDay.timelineFilter` 는 init·`dDaySavedAsNew` 에서만 읽는다. `dDaySaved`(편집 결과)는 필터를 바꾸지 않는다
 ///   (편집은 필터를 쓰지 않아 그 값은 같거나 낡았다). 성공한 필터 쓰기 결과로 `dDay` 를 바꾸지 않는다
-///   (겹친 편집 결과보다 낡은 제목일 수 있다). 그래서 `dDay.timelineFilter` 는 화면의 값과 다를 수 있다.
+///   (겹친 편집 결과보다 낡은 제목일 수 있다. 같은 이유로 App 도 홈·달력에 체크만 넘기고,
+///   홈·달력의 `dDaySaved` 는 반대로 가진 체크를 둔다).
+///   그래서 `dDay.timelineFilter` 는 화면의 값과 다를 수 있다.
 @MainActor
 @Observable
 public final class DDayDetailModel {
@@ -121,6 +124,7 @@ public final class DDayDetailModel {
   @ObservationIgnored private let store: any DDayStoreClient
   @ObservationIgnored private let today: @MainActor () -> CalendarDay
   @ObservationIgnored private let onEditTapped: @MainActor (DDay) -> Void
+  /// 체크 쓰기 성공 결과. id·`timelineFilter` 만 믿을 수 있다 (다른 필드는 겹친 편집 저장보다 낡았을 수 있다).
   @ObservationIgnored private let onTimelineFilterSaved: @MainActor (DDay) -> Void
   /// 저장소에 있다고 아는 기념일 보기 (I7).
   @ObservationIgnored private var savedTimelineFilter: DDayTimelineFilter
@@ -340,7 +344,8 @@ public final class DDayDetailModel {
   }
 
   /// 한 번에 하나씩 쓰고, 그동안 바뀐 것은 끝난 뒤 마지막 값으로 한 번 더 쓴다 (모델이 쓰기 순서를 정한다, I7).
-  /// 지워진 뒤·id 가 바뀐 뒤 온 결과는 버린다(콜백·되돌림·알림창 없음: 홈 `dDaySaved` 는 upsert 라 지운 디데이를 되살리지 않게).
+  /// 지워진 뒤·id 가 바뀐 뒤 온 결과는 버린다(콜백·되돌림·알림창 없음: 지운 디데이·바뀌기 전 id 를 App 에 넘기지 않게.
+  /// 홈·달력의 `timelineFilterSaved` 도 없는 id 는 무시한다).
   private func saveTimelineFilter() async {
     defer { self.isSavingTimelineFilter = false }
     while !self.isRemoved, self.timelineFilter != self.savedTimelineFilter {

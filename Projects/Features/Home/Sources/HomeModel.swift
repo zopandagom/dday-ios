@@ -3,14 +3,6 @@ import DDayStoreInterface
 import Foundation
 import Observation
 
-/// 홈 칩 필터.
-public enum HomeFilter: Hashable, Sendable {
-  case all
-  case folder(UUID)
-  /// 폴더 없음, 또는 지금 폴더 목록에 없는 폴더를 가리킴.
-  case unfiled
-}
-
 /// 홈 목록의 상태와 로직. 저장소에서 디데이와 폴더를 한 번 불러와 오늘 기준으로 정렬해 보여 주고, 칩으로 거르고, 스와이프로 지우고,
 /// 편집 결과를 반영한다.
 ///
@@ -19,7 +11,7 @@ public enum HomeFilter: Hashable, Sendable {
 ///   실패하면 다시 시도 버튼·앱 복귀(`sceneBecameActive()`)·편집 저장(`dDaySaved(_:)`)으로 다시 불러온다.
 ///   한 번 `.loaded` 가 되면 이 모델의 수명 동안 `.loaded` 에서 벗어나지 않으므로 불러오기와 삭제는 겹치지 않는다.
 /// - 편집 결과는 `dDaySaved`·`dDaySavedAsNew`·`dDayDeleted` 로 다시 읽지 않고 반영한다. 불러오는 중에 온 결과는 불러오기 결과 위에 적용한다.
-///   불러오기 실패 중 저장 결과가 오면 다시 불러온다.
+///   불러오기 실패 중 저장 결과가 오면 다시 불러온다. 체크는 `timelineFilterSaved` 로만 바뀐다(편집 결과는 가진 체크를 둔다).
 /// - "오늘"은 주입한 `today` 로 구하고, 앱 복귀·날짜 변경·시간대 변경 때 다시 구해 바뀌었을 때만 다시 정렬한다.
 ///   카드 나이도 이 오늘로 다시 구한다. 저장소는 다시 읽지 않는다.
 /// - 삭제는 항목을 바로 숨긴 뒤 저장소에서 지운다. 실패하면 원래 자리로 돌려놓고 알림창을 띄운다.
@@ -203,12 +195,12 @@ public final class HomeModel {
 
   /// 편집 화면이 저장함 (추가·수정·새로 저장). 저장소를 다시 읽지 않고 반영한다.
   /// 불러오기 실패 상태면 저장소가 열린다는 뜻이라 다시 불러오기를 시작해 그 Task 를 돌려준다. 그 밖에는 nil.
-  /// 삭제 중인 id 면 값만 바꾸고 계속 숨긴다 (삭제가 실패하면 바뀐 값으로 돌아온다).
+  /// 삭제 중인 id 면 값만 바꾸고 계속 숨긴다 (삭제가 실패하면 바뀐 값으로 돌아온다). 이미 있는 id 면 체크는 가진 값을 둔다.
   @discardableResult
   public func dDaySaved(_ dDay: DDay) -> Task<Void, Never>? {
     switch self.content {
     case .loaded:
-      Self.upsert(dDay, into: &self.dDays)
+      self.dDays.upsert(dDay)
       self.rebuild()
       return nil
     case .loading:
@@ -228,7 +220,7 @@ public final class HomeModel {
     switch self.content {
     case .loaded:
       self.dDays.removeAll { $0.id == originalID }
-      Self.upsert(dDay, into: &self.dDays)
+      self.dDays.upsert(dDay)
       self.rebuild()
       return nil
     case .loading:
@@ -238,6 +230,23 @@ public final class HomeModel {
     case .loadFailed:
       // 정상 흐름에선 오지 않는다 (수정은 .loaded 에서만 열린다). 다시 읽은 결과에 새 값이 들어 있다.
       return Task { await self.retryLoad() }
+    }
+  }
+
+  /// 기념일 보기(상세 목록 체크) 저장 성공. 가진 디데이의 `timelineFilter` 만 바꾸고 다른 필드는 그대로 둔다: 체크 저장이
+  /// 돌려준 DDay 의 제목·스케줄·폴더는 쓰기가 행을 읽은 순간 값이라, 편집 저장과 겹치면 낡았을 수 있다.
+  /// 없는 id 는 무시한다(지운 디데이를 되살리지 않는다). 삭제 중인 id 면 값만 바꾼다(`dDaySaved` 와 같다).
+  /// 불러오는 중이면 불러온 목록에 적용한다. 불러오기 실패 상태면 무시한다: 목록이 없고, 다음 불러오기가 저장된 체크를 읽는다.
+  /// 정렬·필터·카드는 체크를 쓰지 않아 순서·화면은 그대로이고, 항목의 DDay 값만 맞추려고 다시 만든다.
+  public func timelineFilterSaved(id: UUID, filter: DDayTimelineFilter) {
+    switch self.content {
+    case .loaded:
+      guard self.dDays.setTimelineFilter(filter, id: id) else { return }
+      self.rebuild()
+    case .loading:
+      self.pendingEdits.append(.timelineFilterSaved(id, filter))
+    case .loadFailed:
+      break
     }
   }
 
@@ -268,7 +277,8 @@ public final class HomeModel {
       let folders = try await self.store.fetchFolders()
       for edit in self.pendingEdits {
         switch edit {
-        case let .saved(dDay): Self.upsert(dDay, into: &dDays)
+        case let .saved(dDay): dDays.upsert(dDay)
+        case let .timelineFilterSaved(id, filter): dDays.setTimelineFilter(filter, id: id)
         case let .deleted(id): dDays.removeAll { $0.id == id }
         }
       }
@@ -323,18 +333,6 @@ public final class HomeModel {
   private func removeDeleted(id: UUID) {
     self.dDays.removeAll { $0.id == id }
     self.deletingIDs.remove(id)
-  }
-
-  /// 같은 id 가 있으면 그 자리에서 바꾸고, 없으면 fetchAll 순서(생성 시각 → id 문자열)에 맞는 자리에 넣는다.
-  private static func upsert(_ dDay: DDay, into dDays: inout [DDay]) {
-    if let index = dDays.firstIndex(where: { $0.id == dDay.id }) {
-      dDays[index] = dDay
-      return
-    }
-    let index = dDays.firstIndex { existing in
-      (existing.createdAt, existing.id.uuidString) > (dDay.createdAt, dDay.id.uuidString)
-    } ?? dDays.endIndex
-    dDays.insert(dDay, at: index)
   }
 
   /// `content` 의 목록·`hasDDays` 는 여기서만 만든다. 필터와 폴더 해석도 여기서만 한다.
@@ -397,4 +395,5 @@ public extension HomeModel {
 private enum PendingEdit {
   case saved(DDay)
   case deleted(UUID)
+  case timelineFilterSaved(UUID, DDayTimelineFilter)
 }
