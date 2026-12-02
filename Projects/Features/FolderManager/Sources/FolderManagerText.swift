@@ -56,15 +56,10 @@ enum FolderManagerText {
     self.resource("folderForm.nameTooLong \(String(max))")
   }
 
-  /// 색 이름 (선택 버튼의 접근성 라벨).
+  /// 색 이름 (선택 버튼의 접근성 라벨). 키는 `folderForm.color.<rawValue>` 이고 카탈로그에 케이스마다 수동으로 둔다
+  /// (아이콘과 같은 이유로 switch 대신 rawValue 로 키를 만든다. 빠진 키는 `FolderManagerTextTests` 가 잡는다).
   static func colorName(_ color: FolderColor) -> LocalizedStringResource {
-    switch color {
-    case .blushPink: self.resource("folderForm.color.blushPink")
-    case .lavender: self.resource("folderForm.color.lavender")
-    case .peach: self.resource("folderForm.color.peach")
-    case .mint: self.resource("folderForm.color.mint")
-    case .butter: self.resource("folderForm.color.butter")
-    }
+    self.resource(String.LocalizationValue("folderForm.color." + color.rawValue))
   }
 
   /// 아이콘 이름 (선택 버튼의 접근성 라벨). 키는 `folderForm.icon.<rawValue>` 이고 카탈로그에 케이스마다 수동으로 둔다
