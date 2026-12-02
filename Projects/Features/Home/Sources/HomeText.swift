@@ -88,7 +88,7 @@ enum HomeText {
     )
   }
 
-  /// 목록 카드의 나이 줄 ("45세 (만 44세)", 영어는 세는 나이 개념이 없어 만 나이만 "Age 44"). 나이가 없으면 nil.
+  /// 목록 카드·상세 헤더의 나이 줄 ("45세 (만 44세)", 영어는 세는 나이 개념이 없어 만 나이만 "Age 44"). 나이가 없으면 nil.
   /// 인자는 (만 나이, 세는 나이) 순서: 영어 값이 마지막 인자만 쓰지 않게 한다.
   static func ageText(_ age: DDayAge?, locale: Locale) -> String? {
     guard let age else { return nil }
