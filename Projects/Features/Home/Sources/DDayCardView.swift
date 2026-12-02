@@ -2,7 +2,8 @@ import Core
 import DesignSystem
 import SwiftUI
 
-/// 디데이 카드 하나 (3:2): 배경(사진 썸네일, 사진이 없으면 폴더 색 기본 배경) 위에 제목·카운트(주아), 날짜(고운돋움).
+/// 디데이 카드 하나 (3:2): 배경(사진 썸네일, 사진이 없으면 폴더 색 기본 배경) 위에 제목·카운트(주아),
+/// 날짜(고운돋움, 양력은 요일 포함, 음력이면 양력 줄 추가)와 D+·1일째의 지난 기간 줄(고운돋움).
 public struct DDayCardView: View {
   let item: HomeItem
   @Environment(\.locale) private var locale
@@ -44,16 +45,32 @@ public struct DDayCardView: View {
         Text(verbatim: self.item.dDay.title)
           .font(.display(.headline))
           .lineLimit(2)
-        Text(verbatim: HomeText.dateText(self.item.status.date, locale: self.locale))
+        Text(verbatim: HomeText.cardDateText(self.item.status.date, locale: self.locale))
           .font(.readable(.subheadline))
           .opacity(0.85)
+        // 음력이면 그 양력 날짜 줄
+        if let solar = HomeText.cardSolarDate(self.item.status.date, locale: self.locale) {
+          Text(verbatim: solar)
+            .font(.readable(.footnote))
+            .opacity(0.85)
+        }
       }
       Spacer(minLength: 8)
-      Text(HomeText.count(self.item.status.label))
-        .font(.display(.title))
-        // 큰 글자 설정에서도 카운트는 한 줄로 두고("D-" / "DAY" 로 끊기지 않게), 자리가 모자라면 줄인다.
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
+      VStack(alignment: .trailing, spacing: 2) {
+        Text(HomeText.count(self.item.status.label))
+          .font(.display(.title))
+          // 큰 글자 설정에서도 카운트는 한 줄로 두고("D-" / "DAY" 로 끊기지 않게), 자리가 모자라면 줄인다.
+          .lineLimit(1)
+          .minimumScaleFactor(0.5)
+        // D+·1일째면 지난 기간 줄
+        if let elapsed = HomeText.elapsedText(self.item.status.elapsed, locale: self.locale) {
+          Text(verbatim: elapsed)
+            .font(.readable(.footnote))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .opacity(0.85)
+        }
+      }
     }
     .foregroundStyle(.white)
     .padding(16)
