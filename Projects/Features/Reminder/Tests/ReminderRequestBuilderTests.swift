@@ -63,7 +63,7 @@ struct ReminderRequestBuilderTests {
       title: "사귄 날",
       on: start,
       counting: .dPlus,
-      reminder: ReminderSample.reminder([0])
+      reminder: ReminderSample.reminder([0], anniversaries: true, hundredDays: true)
     )
     let result = self.requests([couple])
 
@@ -91,7 +91,7 @@ struct ReminderRequestBuilderTests {
       4,
       on: start,
       counting: .dayOne,
-      reminder: ReminderSample.reminder([2], anniversaries: false)
+      reminder: ReminderSample.reminder([2], hundredDays: true)
     )
     let result = self.requests([dDay])
 
@@ -108,6 +108,54 @@ struct ReminderRequestBuilderTests {
     ])
     let hundredthDay = start.adding(days: 99)?.description ?? ""
     #expect(result[1].id == "dday.reminder.\(dDay.id.uuidString).\(hundredthDay).2")
+  }
+
+  @Test("D-day 방식 지난 디데이: 연·100일 단위를 켜면 주년·daysSince 문구, 디데이 날짜 알림은 없다")
+  func pastDDayMilestones() throws {
+    // 2026-12-01 은 기준일(2027-03-01)의 90일 전이라 반복 없는 디데이 날짜는 지났다.
+    let date = ReminderSample.day(2026, 12, 1)
+    let trip = ReminderSample.dDay(
+      10,
+      title: "여행",
+      on: date,
+      reminder: ReminderSample.reminder([0], anniversaries: true, hundredDays: true)
+    )
+    let result = self.requests([trip])
+
+    #expect(result.map(\.body) == [
+      self.kind(.daysSince(100, daysBefore: 0)),
+      self.kind(.daysSince(200, daysBefore: 0)),
+      self.kind(.anniversary(years: 1, daysBefore: 0)),
+      self.kind(.anniversary(years: 2, daysBefore: 0)),
+    ])
+    #expect(try result.map(\.day) == [
+      #require(date.adding(days: 100)),
+      #require(date.adding(days: 200)),
+      ReminderSample.day(2027, 12, 1),
+      ReminderSample.day(2028, 12, 1),
+    ])
+  }
+
+  @Test("범주를 끄거나 전체를 끄면 그 알림이 없다")
+  func disabledCategoriesAreExcluded() {
+    let start = ReminderSample.day(2027, 3, 3)
+    func bodies(_ reminder: ReminderSettings) -> [String] {
+      self.requests([ReminderSample.dDay(11, on: start, counting: .dPlus, reminder: reminder)]).map(\.body)
+    }
+    let start0 = self.kind(.start(daysBefore: 0))
+    let hundreds = [self.kind(.daysSince(100, daysBefore: 0)), self.kind(.daysSince(200, daysBefore: 0))]
+    let anniversaries = [
+      self.kind(.anniversary(years: 1, daysBefore: 0)),
+      self.kind(.anniversary(years: 2, daysBefore: 0)),
+    ]
+
+    #expect(bodies(ReminderSample.reminder([0], anniversaries: true, hundredDays: true))
+      == [start0] + hundreds + anniversaries)
+    #expect(bodies(ReminderSample.reminder([0], dDay: false, anniversaries: true, hundredDays: true))
+      == hundreds + anniversaries)
+    #expect(bodies(ReminderSample.reminder([0], anniversaries: false, hundredDays: true)) == [start0] + hundreds)
+    #expect(bodies(ReminderSample.reminder([0], anniversaries: true, hundredDays: false)) == [start0] + anniversaries)
+    #expect(bodies(ReminderSample.reminder([0], isEnabled: false, anniversaries: true, hundredDays: true)).isEmpty)
   }
 
   @Test("제목은 저장된 그대로 (빈 제목도 바꾸지 않는다)")

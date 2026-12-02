@@ -30,19 +30,22 @@ enum ReminderSample {
   static let now = ReminderSample.date(2027, 3, 1, 8, 0)
   static var today: CalendarDay { self.day(2027, 3, 1) }
 
+  /// 세 범주 모두 같은 `daysBefore`. 범주 켜짐 기본은 D-day 방식 새 디데이 기본값과 같다
+  /// (디데이 알림 켜짐, 연·100일 단위 꺼짐, `ReminderSettings.defaults(for: .dDay)`).
   static func reminder(
     _ daysBefore: Set<Int> = [0, 2, 7],
     isEnabled: Bool = true,
     time: TimeOfDay = .defaultReminderTime,
-    hundredDays: Bool = true,
-    anniversaries: Bool = true
+    dDay: Bool = true,
+    anniversaries: Bool = false,
+    hundredDays: Bool = false
   ) -> ReminderSettings {
     ReminderSettings(
       isEnabled: isEnabled,
-      enabledDaysBefore: daysBefore,
       time: time,
-      remindsEveryHundredDays: hundredDays,
-      remindsAnniversaries: anniversaries
+      dDay: ReminderCategorySettings(isEnabled: dDay, enabledDaysBefore: daysBefore),
+      anniversary: ReminderCategorySettings(isEnabled: anniversaries, enabledDaysBefore: daysBefore),
+      hundredDays: ReminderCategorySettings(isEnabled: hundredDays, enabledDaysBefore: daysBefore)
     )
   }
 
