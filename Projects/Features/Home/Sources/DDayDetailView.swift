@@ -5,7 +5,12 @@ import SwiftUI
 
 /// 디데이 상세. 상태를 읽어 그리기만 하고, 사용자 동작·앱 상태 변화는 Model 의 이벤트 메서드로 넘긴다.
 /// 제목·카운트는 주아, 정보 행은 기본 글꼴(고운돋움)이고 배경은 팔레트(`appScreenBackground`·`appRowBackground`)다.
-/// NavigationStack 과 이 화면으로의 `navigationDestination` 은 App·Example 이 붙인다.
+/// 정보 행 맨 아래 [기념일] 행(다음 기념일 요약)을 누르면 `timelineRowTapped()` 로 기념일 목록 화면(`DDayTimelineView`)을
+/// 띄운다. 날짜를 구할 수 없으면 [기념일] 행을 숨긴다.
+/// 상세의 NavigationStack, 이 화면으로의 목적지, 목록 화면으로의 목적지는 모두 App·Example 이 붙인다. 목록 목적지는 상세 목적지
+/// 내용의 `.id(세션 id)` 바깥에 둔다: 알림 탭으로 상세가 다른 디데이로 바뀌면 이 View 는 버려지지만 목적지는 남아
+/// item 이 nil 이 되어(새 모델은 `isTimelinePresented == false`) 옛 목록이 빠진다. 이 View 안에 두면 버려진 목적지가 띄운
+/// 목록이 남았다(iOS 27 시뮬레이터에서 확인).
 public struct DDayDetailView: View {
   let model: DDayDetailModel
   @Environment(\.scenePhase) private var scenePhase
@@ -155,6 +160,53 @@ public struct DDayDetailView: View {
     } label: {
       Text(HomeText.detailCounting)
     }
+    if let timeline = self.model.timeline {
+      self.timelineRow(timeline)
+    }
+  }
+
+  /// [기념일] 행: 왼쪽 라벨, 오른쪽 다음 기념일 요약(없으면 생략)과 화살표 (폴더 관리 행과 같은 모양).
+  /// 요약은 목록의 체크를 따른다(필터를 적용한 `timeline.highlight`): 둘 다 끄고 디데이 날짜가 지났으면 화살표만.
+  /// 큰 글자(AX1~AX5)면 헤더처럼 요약·화살표를 라벨 아래로 쌓는다(줄바꿈만, 말줄임·축소 없음).
+  /// VoiceOver 는 라벨 안을 한 요소("기념일" + 값 "다음 300일, 25일 남음")로 묶고, 버튼 특성은 Button 이 준다.
+  private func timelineRow(_ timeline: DDayTimeline) -> some View {
+    let countingStyle = timeline.schedule.countingStyle
+    let summary = HomeText.timelineSummary(timeline.highlight, countingStyle: countingStyle, locale: self.locale)
+    let spoken = HomeText.timelineSummaryAccessibilityValue(
+      timeline.highlight,
+      countingStyle: countingStyle,
+      locale: self.locale
+    )
+    return Button {
+      self.model.timelineRowTapped()
+    } label: {
+      self.timelineRowLayout {
+        Text(HomeText.timelineTitle)
+          .foregroundStyle(AppColor.text)
+        if !self.isStacked {
+          Spacer(minLength: 8)
+        }
+        HStack(spacing: 8) {
+          if let summary {
+            Text(verbatim: summary)
+              .foregroundStyle(.secondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          AppImageIcon(.chevron, size: 14, relativeTo: .footnote)
+        }
+      }
+      .contentShape(Rectangle())
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(HomeText.timelineTitle))
+      .accessibilityValue(Text(verbatim: spoken ?? ""))
+    }
+    .buttonStyle(.plain)
+  }
+
+  private var timelineRowLayout: AnyLayout {
+    self.isStacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+      : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
   }
 
   /// 카운트가 가리키는 날짜가 음력이면 그 양력 날짜. 양력이거나 계산할 수 없으면 nil.

@@ -12,6 +12,11 @@ import Observation
 /// - 상세는 열 때 홈의 폴더 목록을 넘긴다 (App 과 같다).
 /// - 상세 [편집] 은 편집 화면 대신 흉내 확인창(`editingDDay`)을 띄운다. 고른 동작을 저장소에 실제로 하고,
 ///   성공하면 결과를 홈·상세 둘 다에 넘긴다 (실패하면 넘기지 않는다). 상세가 지워졌으면(`isRemoved`) 상세를 닫는다.
+/// - "3초 뒤 …" 동작은 그 사이 [기념일] 목록 화면을 띄워 두고, 목록 화면 위에서 결과가 반영되는 것을 본다
+///   (App 의 "끌어내려 닫은 뒤 늦게 끝난 옛 편집" 과 같은 모양).
+/// - "3초 뒤 다른 디데이로 바꾸기" 는 App 의 알림 탭 전환처럼 새 세션 id 로 상세를 다른 디데이 모델로 바꾼다
+///   (목적지 View 에 `.id(session.id)` 를 붙이는 것도 App 과 같다). 기념일 목록 목적지도 App 과 같이 `.id` 바깥에 붙인다
+///   (`presentedTimeline`·`timelineDismissed(detailSessionID:)`): 바뀌면 새 모델이 false 라 목록이 빠진다.
 @MainActor
 @Observable
 final class ExampleFlow {
@@ -69,6 +74,21 @@ final class ExampleFlow {
     self.editingDDay = nil
   }
 
+  /// 기념일 목록 목적지의 item (App 의 `AppFlow.presentedTimeline` 과 같다): 떠 있는 상세 세션이 목록을 띄웠으면 그 세션,
+  /// 아니면 nil. 상세가 닫히거나(nil) 새 세션으로 바뀌면(새 모델은 false) 같은 차례에 nil 이 되어 목록이 빠진다.
+  var presentedTimeline: DetailSession? {
+    guard let detail = self.detail, detail.model.isTimelinePresented else { return nil }
+    return detail
+  }
+
+  /// 기념일 목록 바인딩의 set(nil): 뒤로 가기·스와이프. 그 목록을 띄운 세션이 지금 세션일 때만 모델에 넘긴다.
+  /// 실제로 걸러지는 것은 상세가 이미 닫혀(`detail == nil`) 넘길 모델이 없는 경우뿐이다. 다른 디데이로 바꾼 뒤 늦게 온 옛 목록의
+  /// set(nil) 은 거르지 않아도 새 모델이 이미 false 라 무해하다.
+  func timelineDismissed(detailSessionID: UUID) {
+    guard let detail = self.detail, detail.id == detailSessionID else { return }
+    detail.model.timelineDismissed()
+  }
+
   /// 앱 정보 시트 바인딩의 set(false).
   func infoDismissed() {
     self.isInfoPresented = false
@@ -113,6 +133,45 @@ final class ExampleFlow {
     self.save(dDay) { $0.title += "*" }
   }
 
+  /// "날짜 바꿔 저장": D+ 방식, 오늘 − 30일 시작으로 바꾼다 (기념일 목록이 새 날짜 기준으로 바뀌는지 확인).
+  /// 이미 그 스케줄이면 오늘 − 60일로 바꿔, 누를 때마다 스케줄이 실제로 바뀐다 (같은 스케줄이면 다시 스크롤하지 않는다).
+  @discardableResult
+  func changeDateTapped(_ dDay: DDay) -> Task<Void, Never> {
+    let today = self.today()
+    let thirtyDaysAgo = DDaySchedule(date: .solar(today.adding(days: -30) ?? today), countingStyle: .dPlus)
+    let schedule = dDay.schedule == thirtyDaysAgo
+      ? DDaySchedule(date: .solar(today.adding(days: -60) ?? today), countingStyle: .dPlus)
+      : thirtyDaysAgo
+    return self.save(dDay) { $0.schedule = schedule }
+  }
+
+  /// "3초 뒤 …": 확인창을 닫고 3초 뒤 `action` 을 부른다 (그 사이 [기념일] 목록 화면을 띄워 둔다).
+  func delayed(_ action: @escaping @MainActor () -> Void) {
+    self.editingDDay = nil
+    Task { @MainActor in
+      try? await Task.sleep(for: .seconds(3))
+      action()
+    }
+  }
+
+  /// "다른 디데이로 바꾸기": 홈 목록에서 지금 디데이가 아닌 첫 디데이로 상세를 바꾼다 (새 세션 id, App 의 알림 탭 전환과 같다).
+  /// 상세가 없거나 다른 디데이가 없으면 아무것도 하지 않는다.
+  func switchDetailTapped() {
+    guard let current = self.detail?.model.dDay.id,
+          case let .loaded(items) = self.homeModel.content,
+          let other = items.first(where: { $0.dDay.id != current })?.dDay
+    else { return }
+    self.editingDDay = nil
+    self.detail = DetailSession(id: UUID(), model: self.makeDetailModel(other))
+  }
+
+  /// "하루 뒤로": Example 시계를 하루 미루고 홈·상세에 날짜 변경을 넘긴다 (재정렬·상세 오늘 변경 수동 확인용).
+  func advanceOneDayTapped(clock: ExampleClock) {
+    clock.advanceOneDay()
+    self.homeModel.calendarDayChanged()
+    self.detail?.model.calendarDayChanged()
+  }
+
   /// "삭제": 저장소에서 지운다. 이미 지워졌으면(`.notFound`) 편집 화면처럼 지워진 것으로 넘긴다.
   @discardableResult
   func deleteTapped(_ dDay: DDay) -> Task<Void, Never> {
@@ -138,14 +197,19 @@ final class ExampleFlow {
 
   private func openDetail(_ dDay: DDay) {
     guard self.detail == nil else { return }
-    let model = DDayDetailModel(
+    self.detail = DetailSession(id: UUID(), model: self.makeDetailModel(dDay))
+  }
+
+  private func makeDetailModel(_ dDay: DDay) -> DDayDetailModel {
+    DDayDetailModel(
       dDay: dDay,
       folders: self.homeModel.folders,
       store: self.store,
       today: self.today,
-      onEditTapped: { [weak self] in self?.editingDDay = $0 }
+      onEditTapped: { [weak self] in self?.editingDDay = $0 },
+      // 기념일 보기 저장 성공: 다음에 같은 카드를 열 때 홈이 가진 값으로 상세를 만들므로 홈에 반영한다 (App 과 같다).
+      onTimelineFilterSaved: { [weak self] in self?.homeModel.dDaySaved($0) }
     )
-    self.detail = DetailSession(id: UUID(), model: model)
   }
 
   /// 확인창에 띄운 디데이(`dDay`)를 `change` 로 고친 내용으로 저장하고, 성공하면 결과를 넘긴다.

@@ -1,3 +1,4 @@
+import Core
 import DDayStoreInterface
 import DDayStoreTesting
 import Foundation
@@ -50,6 +51,10 @@ final class DeleteFailingStore: DDayStoreClient {
   func deleteFolder(id: UUID, dDays: FolderDeletion) async throws(DDayStoreError) -> [UUID] {
     try await self.base.deleteFolder(id: id, dDays: dDays)
   }
+
+  func updateTimelineFilter(id: UUID, _ filter: DDayTimelineFilter) async throws(DDayStoreError) -> DDay {
+    try await self.base.updateTimelineFilter(id: id, filter)
+  }
 }
 
 /// `fetchAll`·`fetchPhoto`·`fetchFolders` 가 돌아오지 않는 저장소 (로딩 화면 Preview). 쓰기는 모두 `.saveFailed`.
@@ -101,6 +106,11 @@ final class NeverEndingStore: DDayStoreClient {
   }
 
   func deleteFolder(id _: UUID, dDays _: FolderDeletion) async throws(DDayStoreError) -> [UUID] {
+    throw .saveFailed
+  }
+
+  // 기념일 목록 보기 쓰기도 다른 쓰기처럼 `.saveFailed`.
+  func updateTimelineFilter(id _: UUID, _: DDayTimelineFilter) async throws(DDayStoreError) -> DDay {
     throw .saveFailed
   }
 }
@@ -156,6 +166,10 @@ final class SlowPhotoStore: DDayStoreClient {
   func deleteFolder(id: UUID, dDays: FolderDeletion) async throws(DDayStoreError) -> [UUID] {
     try await self.base.deleteFolder(id: id, dDays: dDays)
   }
+
+  func updateTimelineFilter(id: UUID, _ filter: DDayTimelineFilter) async throws(DDayStoreError) -> DDay {
+    try await self.base.updateTimelineFilter(id: id, filter)
+  }
 }
 
 /// 압축본 읽기(`fetchPhoto`)만 늘 `.loadFailed` 로 실패하는 저장소 (압축본 읽기 실패 시나리오). 나머지는 `base` 그대로.
@@ -204,6 +218,10 @@ final class PhotoReadFailingStore: DDayStoreClient {
 
   func deleteFolder(id: UUID, dDays: FolderDeletion) async throws(DDayStoreError) -> [UUID] {
     try await self.base.deleteFolder(id: id, dDays: dDays)
+  }
+
+  func updateTimelineFilter(id: UUID, _ filter: DDayTimelineFilter) async throws(DDayStoreError) -> DDay {
+    try await self.base.updateTimelineFilter(id: id, filter)
   }
 }
 
@@ -263,5 +281,9 @@ final class FolderFetchFailingStore: DDayStoreClient {
 
   func deleteFolder(id: UUID, dDays: FolderDeletion) async throws(DDayStoreError) -> [UUID] {
     try await self.base.deleteFolder(id: id, dDays: dDays)
+  }
+
+  func updateTimelineFilter(id: UUID, _ filter: DDayTimelineFilter) async throws(DDayStoreError) -> DDay {
+    try await self.base.updateTimelineFilter(id: id, filter)
   }
 }
