@@ -14,7 +14,8 @@ import SwiftUI
 
 /// 조립 지점. Client Impl 을 만들어 Feature Model 에 주입하는 곳은 여기뿐이다.
 /// 첫 실행이면 홈 위에 안내 덮개를 띄운다 (`AppFlow.onboarding`, Onboarding `onboardingOverlay`).
-/// 화면 스택은 [홈]·[홈, 상세]·[홈, 달력]·[홈, 달력, 상세] 중 하나다 (`navigationDestination(item:)` 두 단계).
+/// 화면 스택은 [홈]·[홈, 상세]·[홈, 상세, 목록]·[홈, 달력]·[홈, 달력, 상세]·[홈, 달력, 상세, 목록] 중 하나다
+/// (`navigationDestination(item:)` 중첩. 목록은 기념일 목록 화면).
 @main
 struct DDayApp: App {
   @State private var flow: AppFlow
@@ -48,12 +49,14 @@ struct DDayApp: App {
     WindowGroup {
       NavigationStack {
         HomeView(model: self.flow.homeModel)
-          // 내비게이션은 path 대신 item 바인딩 두 단계(홈 → 달력, 달력 → 상세)다. 뒤로 가기·스와이프의 set(nil) 을 흐름에 알린다.
-          // path 로 바꾸지 않는 이유: 이 구조로 두 단계 push·닫기·바꾸기·프로그램 닫기가 모두 맞게 동작했다 (시뮬레이터 실행 값).
+          // 내비게이션은 path 대신 item 바인딩 중첩(홈 → 달력, 달력 → 상세, 상세 → 기념일 목록 `detailDestination`)이다.
+          // 뒤로 가기·스와이프의 set(nil) 을 흐름에 알린다. path 로 바꾸지 않는 이유: 이 구조로 push·닫기·바꾸기·프로그램 닫기가
+          // 모두 맞게 동작했다 (시뮬레이터 실행 값. 기념일 목록 단계는 홈·달력 경로 반복과 알림 탭 바꾸기로 확인, PRODUCT "디데이 상세").
           // 상세 목적지는 두 곳이다: 달력이 없으면 홈의 목적지(아래), 있으면 달력 화면 안의 목적지가 그린다.
           // 홈의 목적지 하나로 달력 위 상세까지 그리면 달력이 스택에서 빠지고 뒤로 가면 홈으로 간다 (시뮬레이터 실행 값).
           // 알림 탭으로 상세를 바꾸면 세션 id 가 바뀌므로 `.id` 로 새 View 를 만들어야 새 모델의 `onAppear`(압축본 읽기)가
           // 불린다 (id 없이 바꾸면 불리지 않는다, 시뮬레이터 실행 값).
+          // 기념일 목록 목적지는 상세 목적지 내용의 `.id` 바깥에 붙인다 (`detailDestination`): 바꾸기 때 목적지가 남아 false 로 바뀌게.
           .navigationDestination(item: Binding(
             get: { self.flow.calendar == nil ? self.flow.detail : nil },
             set: { session in
@@ -62,8 +65,7 @@ struct DDayApp: App {
               }
             }
           )) { session in
-            DDayDetailView(model: session.model)
-              .id(session.id)
+            self.detailDestination(session)
           }
           // 달력 (홈의 [달력으로 보기]). 닫힘은 달력 위 상세도 지운다 (`calendarDismissed()`).
           .navigationDestination(item: Binding(
@@ -84,8 +86,7 @@ struct DDayApp: App {
                   }
                 }
               )) { session in
-                DDayDetailView(model: session.model)
-                  .id(session.id)
+                self.detailDestination(session)
               }
           }
           // 폴더 관리 시트는 홈 위(NavigationStack 안쪽)에 띄우고, 폼은 시트 안 NavigationStack 에 push 한다.
@@ -155,5 +156,23 @@ struct DDayApp: App {
         }
       }
     }
+  }
+
+  /// 상세 목적지 내용 (홈의 목적지·달력 안 목적지가 같이 쓴다).
+  /// 기념일 목록 목적지는 `.id` 바깥이라 알림 탭으로 세션이 바뀌어도 이 목적지는 남고 item 만 nil 이 되어 목록이 빠진다.
+  /// 상세·목록 목적지가 같은 item 타입(`DetailSession`)을 쓴다. 이 조합에서 이상이 보이면 목록용으로 감싼 타입을 먼저 의심한다.
+  private func detailDestination(_ session: AppFlow.DetailSession) -> some View {
+    DDayDetailView(model: session.model)
+      .id(session.id)
+      .navigationDestination(item: Binding(
+        get: { self.flow.presentedTimeline },
+        set: { item in
+          if item == nil {
+            self.flow.timelineDismissed(detailSessionID: session.id)
+          }
+        }
+      )) { timeline in
+        DDayTimelineView(model: timeline.model)
+      }
   }
 }

@@ -12,7 +12,7 @@ import OnboardingFeature
 import PhotoInterface
 import ReminderFeature
 
-/// 화면 흐름(첫 실행 안내 덮개, 홈 → 상세 push → 편집 시트, 홈 → 달력 push → 상세 push) 상태. App 이 `@State` 로 소유한다.
+/// 화면 흐름(첫 실행 안내 덮개, 홈 → 상세 push(→ 기념일 목록 push) → 편집 시트, 홈 → 달력 push → 상세 push) 상태. App 이 `@State` 로 소유한다.
 ///
 /// - 홈의 추가 버튼은 추가 모드 편집 시트를, 카드 탭은 그 디데이의 상세 화면(NavigationStack push)을 연다.
 ///   상세의 [편집] 은 수정 모드 편집 시트를 연다. 시트는 NavigationStack 바깥이라 상세 위에서도 전체를 덮는다.
@@ -32,7 +32,7 @@ import ReminderFeature
 ///   (떠 있으면 무시). 열 때 홈의 칩(`homeModel.filter`)을 `CalendarFilter` 로 바꿔 넘겨 같은 칩으로 시작하고, 달력에서 바꾼 칩은
 ///   읽지 않는다(홈 영향 없음). 음력 보기는 달력 모델이 `preferences` 로 읽고 쓴다. [이 날 추가]는 `calendarAddTapped` 가 그 날짜로
 ///   추가 편집을 연다(`AppFlow+Calendar.swift`). 상세는 `detail` 하나이고, 달력이 떠 있으면 App 이 달력 화면 안의 목적지로 달력 위에 그린다
-///   (`navigationDestination(item:)` 두 단계, `DDayApp`). 달력 닫힘(`calendarDismissed()`)은 상세도 지운다.
+///   (`navigationDestination(item:)` 중첩, `DDayApp`). 달력 닫힘(`calendarDismissed()`)은 상세도 지운다.
 ///   알림 탭 판단은 그대로다(달력은 시트가 아니다): 달력이 떠 있으면 상세가 달력 위에 열리고·바뀌고·닫힌다.
 /// - 편집 화면은 열 때 "오늘"을 한 번 받아 알림 범주 판단과 추가 모드의 시작 날짜로 쓴다. 달력 [이 날 추가]면 시작 날짜는
 ///   고른 날(`initialDate`)이고 `today` 는 알림 범주 판단에만 쓴다.
@@ -237,9 +237,8 @@ final class AppFlow {
       folders: self.homeModel.folders,
       store: self.store,
       today: self.today,
-      onEditTapped: { [weak self] dDay in
-        self?.openEditor(.edit(dDay))
-      }
+      onEditTapped: { [weak self] in self?.openEditor(.edit($0)) },
+      onTimelineFilterSaved: { [weak self] in self?.timelineFilterSaved($0) }
     )
     self.detail = DetailSession(id: UUID(), model: model)
   }
