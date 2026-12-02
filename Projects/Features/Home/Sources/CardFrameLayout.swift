@@ -27,6 +27,13 @@ struct CardFrameLayout: Layout {
     )
   }
 
+  /// 글자 줄 영역(카드 너비 × 글자 줄 높이)이 카드를 거의 다 덮는지: 글자 줄 높이가 비율 높이의 `threshold`(기본 80%) 이상이면
+  /// true (카드가 길어진 경우 포함). 그러면 맨 위 제목이 글자 줄 그라데이션의 투명한 위쪽에 놓이므로 카드 전체 그라데이션을 쓴다.
+  static func coversMostOfCard(contentSize: CGSize, aspectRatio: CGFloat, threshold: CGFloat = 0.8) -> Bool {
+    guard aspectRatio > 0, contentSize.width > 0 else { return false }
+    return contentSize.height >= contentSize.width / aspectRatio * threshold
+  }
+
   /// 카드 높이: 비율 높이와 내용 높이 중 큰 값. 비율이 0 이하면 내용 높이.
   static func height(width: CGFloat, contentHeight: CGFloat, aspectRatio: CGFloat) -> CGFloat {
     guard aspectRatio > 0 else { return contentHeight }

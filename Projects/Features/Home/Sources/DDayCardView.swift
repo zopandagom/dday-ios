@@ -14,6 +14,8 @@ public struct DDayCardView: View {
   let item: HomeItem
   @Environment(\.locale) private var locale
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  /// 글자 줄이 카드를 거의 다 덮음 (`CardFrameLayout.coversMostOfCard`). 배치에서 잰 값이라 View 일시 상태에 둔다.
+  @State private var labelsCoverCard = false
 
   public init(item: HomeItem) {
     self.item = item
@@ -22,13 +24,18 @@ public struct DDayCardView: View {
   public var body: some View {
     CardFrameLayout(aspectRatio: PhotoCropGeometry.aspectRatio) {
       self.labels
+        .onGeometryChange(for: Bool.self) { proxy in
+          CardFrameLayout.coversMostOfCard(contentSize: proxy.size, aspectRatio: PhotoCropGeometry.aspectRatio)
+        } action: { covers in
+          self.labelsCoverCard = covers
+        }
     }
     .background {
       ZStack {
         self.background
-        // 쌓으면 글자 줄이 카드 위쪽까지 올라올 수 있어 카드 전체를 덮는 그라데이션을 깐다 (글자 줄 배경에 깔면
-        // 글자 줄이 3:2 안에 들어갈 때 카드 중간에서 어두운 띠가 끊긴다). 위도 어둡게 해 제목이 밝은 사진 위에서도 읽히게 한다.
-        if self.isStacked {
+        // 쌓거나 글자 줄이 카드를 거의 다 덮으면 제목이 카드 위쪽에 오므로 카드 전체를 덮는 그라데이션을 깐다 (글자 줄 배경에 깔면
+        // 쌓은 글자 줄이 3:2 안에 들어갈 때 카드 중간에서 어두운 띠가 끊긴다). 위도 어둡게 해 제목이 밝은 사진 위에서도 읽히게 한다.
+        if self.usesCardScrim {
           LinearGradient(colors: [.black.opacity(0.35), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
         }
       }
@@ -54,6 +61,11 @@ public struct DDayCardView: View {
     self.dynamicTypeSize.isAccessibilitySize
   }
 
+  /// 카드 전체 그라데이션을 쓴다: 쌓거나(AX1~AX5), 나란히 둬도 글자 줄이 카드를 거의 다 덮을 때(xxxLarge 의 음력·나이 카드 등).
+  private var usesCardScrim: Bool {
+    self.isStacked || self.labelsCoverCard
+  }
+
   /// 글자 가독성을 위해 아래쪽을 어둡게 하고 흰 글자로 쓴다.
   private var labels: some View {
     let layout = self.isStacked
@@ -70,8 +82,8 @@ public struct DDayCardView: View {
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background {
-      // 나란히 둘 때는 글자 줄 영역만 아래로 갈수록 어둡게 한다 (쌓을 때는 카드 전체에 깐다).
-      if !self.isStacked {
+      // 그 밖에는 글자 줄 영역만 아래로 갈수록 어둡게 한다.
+      if !self.usesCardScrim {
         LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
       }
     }
