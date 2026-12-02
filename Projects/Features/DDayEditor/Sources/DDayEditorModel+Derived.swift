@@ -157,7 +157,7 @@ public extension DDayEditorModel {
 
   // MARK: - 처음 값
 
-  /// init 이 채우는 처음 입력. 추가 모드는 기본값(오늘 날짜를 지원 범위로 맞춤), 수정 모드는 저장값(날짜는 고를 수 있게 맞춤).
+  /// init 이 채우는 처음 입력. 추가 모드는 기본값(날짜는 `initialDate`, 없으면 오늘을 지원 범위로 맞춤), 수정 모드는 저장값(날짜는 고를 수 있게 맞춤).
   internal struct InitialInput {
     let title: String
     let date: DDayDate
@@ -173,12 +173,17 @@ public extension DDayEditorModel {
     let draft: DDayDraft
   }
 
-  internal static func initialInput(mode: DDayEditorMode, today: CalendarDay) -> InitialInput {
+  /// - Parameter initialDate: 추가 모드의 시작 날짜 (nil 이면 `today`). 수정 모드는 무시한다.
+  internal static func initialInput(
+    mode: DDayEditorMode,
+    today: CalendarDay,
+    initialDate: CalendarDay? = nil
+  ) -> InitialInput {
     switch mode {
     case .add:
       // 처음 세는 방식(`DDaySchedule` 기본값 D-day)의 새 디데이 기본값.
       let reminder = ReminderSettings.defaults(for: .dDay)
-      let date = DDayDate.solar(self.clampedSolar(today))
+      let date = DDayDate.solar(self.clampedSolar(initialDate ?? today))
       let schedule = DDaySchedule(date: date)
       return InitialInput(
         title: "",
