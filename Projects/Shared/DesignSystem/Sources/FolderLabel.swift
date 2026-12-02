@@ -34,12 +34,13 @@ public struct FolderLabel: View {
   }
 
   public var body: some View {
-    Label {
-      self.title
-    } icon: {
+    // `Label` 이 아니라 `HStack` 이다. List 행 안의 `Label` 은 행 구분선을 제목 시작점에 맞추고 행 높이를 키워,
+    // 상세의 `LabeledContent` 값 자리에 두면 구분선이 오른쪽에만 그려지고 행 아래가 비었다.
+    HStack(spacing: 8) {
       FeltBadge(fill: self.fill, side: self.circleSide, isInnerVisible: self.isInnerVisible) {
         FolderIconImage(image: self.image, size: 15, relativeTo: .caption)
       }
+      self.title
     }
   }
 }
