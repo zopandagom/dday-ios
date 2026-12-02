@@ -23,6 +23,26 @@ enum Sample {
     UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", number))!
   }
 
+  /// 알림 설정. 범주 날짜를 따로 주지 않으면 세 범주가 `days` 를 같이 쓴다.
+  static func reminder(
+    isEnabled: Bool = true,
+    time: TimeOfDay = .defaultReminderTime,
+    days: Set<Int> = [0, 2, 7],
+    dDay: Bool = true,
+    anniversary: Bool = false,
+    hundredDays: Bool = false,
+    anniversaryDays: Set<Int>? = nil,
+    hundredDayDays: Set<Int>? = nil
+  ) -> ReminderSettings {
+    ReminderSettings(
+      isEnabled: isEnabled,
+      time: time,
+      dDay: ReminderCategorySettings(isEnabled: dDay, enabledDaysBefore: days),
+      anniversary: ReminderCategorySettings(isEnabled: anniversary, enabledDaysBefore: anniversaryDays ?? days),
+      hundredDays: ReminderCategorySettings(isEnabled: hundredDays, enabledDaysBefore: hundredDayDays ?? days)
+    )
+  }
+
   static func draft(
     _ title: String = "생일",
     date: DDayDate = Sample.solar(2026, 11, 26),

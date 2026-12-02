@@ -16,8 +16,13 @@ struct DDayRecordFields: Hashable, Sendable {
   var reminderIsEnabled: Bool
   var reminderDaysBefore: [Int]
   var reminderDisabledDaysBefore: [Int]
+  var reminderDDayIsEnabled: Bool
   var reminderEveryHundredDays: Bool
+  /// nil = 범주 날짜 필드가 없던 옛 행 (읽기 규칙은 `DDayRecordMapping.dDay(from:photo:folderIDs:)`). 쓰기는 늘 non-nil.
+  var reminderHundredDayDaysBefore: [Int]?
   var reminderAnniversaries: Bool
+  /// nil = 옛 행. 위와 같다.
+  var reminderAnniversaryDaysBefore: [Int]?
   var reminderHour: Int
   var reminderMinute: Int
   var createdAt: Date
@@ -35,11 +40,16 @@ struct DDayRecordFields: Hashable, Sendable {
 /// - 원칙: 쓰기가 만들 수 있는 값은 모두 읽는다. 읽기 실패(`nil`)는 쓰기가 만들 수 없는 값(모르는 문자열,
 ///   없는 양력 날짜, 양력인데 윤달 표시, 범위 밖 시각)에만 한다. 음력 날짜는 유효성을 보지 않는다
 ///   (`LunarDate` 는 어떤 정수 조합이든 만들 수 있고 유효성은 쓸 때 `KoreanLunarCalendar` 가 판단한다).
-///   알림 날짜도 읽기 실패로 보지 않고 `ReminderSettings` 가 정규화한다 (고정 선택지 밖 값은 버린다. 켜짐은 켜진
-///   필드만으로 정한다).
-/// - 알림 날짜: 켜진 날짜는 `reminderDaysBefore`, 나머지 선택지는 `reminderDisabledDaysBefore` (각각 오름차순).
-///   읽기는 켜진 필드만 본다.
-/// - 기념일 토글: `reminderEveryHundredDays`·`reminderAnniversaries` (그대로 옮긴다).
+///   알림 날짜도 읽기 실패로 보지 않고 `ReminderCategorySettings` 가 정규화한다 (고정 선택지 밖 값은 버린다. 켜짐은
+///   켜진 필드만으로 정한다).
+/// - 알림 전체·시각: `reminderIsEnabled`, `reminderHour`·`reminderMinute`.
+/// - 알림 범주 (켜짐 · 켜진 날짜, 날짜는 오름차순):
+///   디데이 = `reminderDDayIsEnabled` · `reminderDaysBefore` (나머지 선택지는 `reminderDisabledDaysBefore`, 읽지 않는다),
+///   연 단위 = `reminderAnniversaries` · `reminderAnniversaryDaysBefore`,
+///   100일 단위 = `reminderEveryHundredDays` · `reminderHundredDayDaysBefore`. 쓰기는 범주 날짜 필드를 늘 채운다.
+/// - 옛 행 이어받기 (범주 날짜 필드가 nil, 필드마다 따로 본다): 날짜는 `reminderDaysBefore` 를 복사하고, 켜짐은
+///   읽은 세는 방식이 D-day 면 꺼짐(지금까지 기념일 알림이 없었다), D+·1일째면 옛 기념일 토글 값. 디데이 알림 켜짐은
+///   선언 기본값(켜짐). 저장하지 않으면 늘 같은 값으로 읽고, 한 번 저장하면 그 뒤로는 저장값 그대로다.
 /// - 사진: `photoID`·`photoThumbnail` 이 둘 다 있을 때만 사진이다. 사진 필드는 `DDayRecordFields` 에 넣지 않는다.
 /// - 폴더: `folderID` 는 읽을 수 있는 폴더 id 집합에 있을 때만 그대로, 아니면 미분류(nil). 행은 읽는다.
 ///   쓰기는 draft 의 값을 그대로 옮긴다 (없는 폴더 id 를 nil 로 바꾸는 정규화는 Impl 이 쓰기 전에 한다).
@@ -70,11 +80,14 @@ enum DDayRecordMapping {
       repeatRule: self.string(for: draft.schedule.repeatRule),
       countingStyle: self.string(for: draft.schedule.countingStyle),
       reminderIsEnabled: draft.reminder.isEnabled,
-      reminderDaysBefore: draft.reminder.enabledDaysBefore.sorted(),
+      reminderDaysBefore: draft.reminder.dDay.enabledDaysBefore.sorted(),
       reminderDisabledDaysBefore: ReminderSettings.daysBeforeChoices
-        .filter { !draft.reminder.enabledDaysBefore.contains($0) },
-      reminderEveryHundredDays: draft.reminder.remindsEveryHundredDays,
-      reminderAnniversaries: draft.reminder.remindsAnniversaries,
+        .filter { !draft.reminder.dDay.enabledDaysBefore.contains($0) },
+      reminderDDayIsEnabled: draft.reminder.dDay.isEnabled,
+      reminderEveryHundredDays: draft.reminder.hundredDays.isEnabled,
+      reminderHundredDayDaysBefore: draft.reminder.hundredDays.enabledDaysBefore.sorted(),
+      reminderAnniversaries: draft.reminder.anniversary.isEnabled,
+      reminderAnniversaryDaysBefore: draft.reminder.anniversary.enabledDaysBefore.sorted(),
       reminderHour: draft.reminder.time.hour,
       reminderMinute: draft.reminder.time.minute,
       createdAt: createdAt,
@@ -109,18 +122,39 @@ enum DDayRecordMapping {
       id: fields.id,
       title: fields.title,
       schedule: DDaySchedule(date: date, repeatRule: repeatRule, countingStyle: countingStyle),
-      reminder: ReminderSettings(
-        isEnabled: fields.reminderIsEnabled,
-        enabledDaysBefore: Set(fields.reminderDaysBefore),
-        time: time,
-        remindsEveryHundredDays: fields.reminderEveryHundredDays,
-        remindsAnniversaries: fields.reminderAnniversaries
-      ),
+      reminder: self.reminder(from: fields, time: time, countingStyle: countingStyle),
       createdAt: fields.createdAt,
       updatedAt: fields.updatedAt,
       photo: photo,
       folderID: fields.folderID.flatMap { folderIDs.contains($0) ? $0 : nil },
       showsAge: fields.showsAge
+    )
+  }
+
+  /// 알림 설정. 범주 날짜 필드가 nil 인 옛 행은 타입 주석의 이어받기 규칙대로 읽는다.
+  private static func reminder(
+    from fields: DDayRecordFields,
+    time: TimeOfDay,
+    countingStyle: CountingStyle
+  ) -> ReminderSettings {
+    func category(isEnabled: Bool, daysBefore: [Int]?) -> ReminderCategorySettings {
+      guard let daysBefore else {
+        return ReminderCategorySettings(
+          isEnabled: countingStyle == .dDay ? false : isEnabled,
+          enabledDaysBefore: Set(fields.reminderDaysBefore)
+        )
+      }
+      return ReminderCategorySettings(isEnabled: isEnabled, enabledDaysBefore: Set(daysBefore))
+    }
+    return ReminderSettings(
+      isEnabled: fields.reminderIsEnabled,
+      time: time,
+      dDay: ReminderCategorySettings(
+        isEnabled: fields.reminderDDayIsEnabled,
+        enabledDaysBefore: Set(fields.reminderDaysBefore)
+      ),
+      anniversary: category(isEnabled: fields.reminderAnniversaries, daysBefore: fields.reminderAnniversaryDaysBefore),
+      hundredDays: category(isEnabled: fields.reminderEveryHundredDays, daysBefore: fields.reminderHundredDayDaysBefore)
     )
   }
 

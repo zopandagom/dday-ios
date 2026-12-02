@@ -16,6 +16,12 @@ import SwiftData
 ///
 /// 출시 전 변경: 나이 표시 `DDayRecord.showsAge` 추가 (기본값 `false` 로 기존 행은 꺼짐으로 읽힌다, 기본값은 지우지 않는다,
 /// `DDayStoreLegacyOpenTests` 의 폴더 V1 사본으로 확인). 버전 1.0.0 유지.
+///
+/// 출시 전 변경: 알림 범주 (디데이 / 연 단위 / 100일 단위). 기존 필드는 이름을 그대로 두고 뜻을 범주에 맞춰 이어 쓴다
+/// (`reminderDaysBefore`·`reminderDisabledDaysBefore` = 디데이 알림 날짜, `reminderAnniversaries` = 연 단위 켜짐,
+/// `reminderEveryHundredDays` = 100일 단위 켜짐). 새 필드 `reminderDDayIsEnabled`(기본값 `true`)·
+/// `reminderAnniversaryDaysBefore`·`reminderHundredDayDaysBefore`(optional·기본값 nil = 이 필드가 없던 옛 행) 추가.
+/// 옛 행 이어받기는 `DDayRecordMapping` 이 한다 (`DDayStoreLegacyOpenTests` 의 나이 V1 사본으로 확인). 버전 1.0.0 유지.
 enum DDaySchemaV1: VersionedSchema {
   static let versionIdentifier = Schema.Version(1, 0, 0)
   static var models: [any PersistentModel.Type] {
@@ -34,18 +40,27 @@ enum DDaySchemaV1: VersionedSchema {
     var dateIsLeapMonth: Bool
     var repeatRule: String
     var countingStyle: String
+    /// 알림 전체 스위치.
     var reminderIsEnabled: Bool
-    /// 켜진 알림 날짜 (오름차순).
+    /// 디데이 알림의 켜진 날짜 (오름차순). 범주 날짜 필드가 없던 옛 행에서는 모든 범주의 날짜 출처다.
     var reminderDaysBefore: [Int]
-    /// 고정 선택지 중 꺼진 알림 날짜 (오름차순). 읽기는 켜진 필드만 본다 (켜진 필드에 없는 선택지는 꺼짐).
+    /// 디데이 알림의 고정 선택지 중 꺼진 날짜 (오름차순). 읽기는 켜진 필드만 본다 (켜진 필드에 없는 선택지는 꺼짐).
     /// 선언의 기본값 `[]` 은 지우지 않는다: 이 필드가 없던 저장소의 행이 이 값으로 채워져 경량 마이그레이션된다
     /// (기본값이 없으면 컨테이너를 열지 못한다).
     var reminderDisabledDaysBefore: [Int] = []
-    /// 100일 단위 기념일 알림 켜짐. 선언의 기본값 `true` 는 지우지 않는다: 이 필드가 없던 저장소의 행이 이 값으로
-    /// 채워진다 (기본값이 없으면 컨테이너를 열지 못한다).
+    /// 디데이 알림 켜짐 (전체 스위치와 별개). 선언의 기본값 `true` 는 지우지 않는다: 이 필드가 없던 저장소의 행이
+    /// 이 값(켜짐)으로 채워진다 (기본값이 없으면 컨테이너를 열지 못한다).
+    var reminderDDayIsEnabled: Bool = true
+    /// 100일 단위 알림 켜짐 (옛 이름 그대로, 뜻은 100일 단위 범주). 선언의 기본값 `true` 는 지우지 않는다: 이 필드가
+    /// 없던 저장소의 행이 이 값으로 채워진다 (기본값이 없으면 컨테이너를 열지 못한다).
     var reminderEveryHundredDays: Bool = true
-    /// N주년 알림 켜짐. 기본값 `true` 는 위와 같은 이유로 지우지 않는다.
+    /// 100일 단위 알림의 켜진 날짜 (오름차순). nil 이면 이 필드가 없던 옛 행이다 (읽기 규칙은 `DDayRecordMapping`).
+    /// optional(기본값 nil)은 non-optional 로 바꾸지 않는다: 옛 행 표시가 nil 이다.
+    var reminderHundredDayDaysBefore: [Int]?
+    /// 연 단위(N주년) 알림 켜짐 (옛 이름 그대로). 기본값 `true` 는 위와 같은 이유로 지우지 않는다.
     var reminderAnniversaries: Bool = true
+    /// 연 단위 알림의 켜진 날짜 (오름차순). nil 이면 이 필드가 없던 옛 행이다. optional 은 위와 같은 이유로 유지한다.
+    var reminderAnniversaryDaysBefore: [Int]?
     var reminderHour: Int
     var reminderMinute: Int
     var createdAt: Date
@@ -78,8 +93,11 @@ enum DDaySchemaV1: VersionedSchema {
       self.reminderIsEnabled = fields.reminderIsEnabled
       self.reminderDaysBefore = fields.reminderDaysBefore
       self.reminderDisabledDaysBefore = fields.reminderDisabledDaysBefore
+      self.reminderDDayIsEnabled = fields.reminderDDayIsEnabled
       self.reminderEveryHundredDays = fields.reminderEveryHundredDays
+      self.reminderHundredDayDaysBefore = fields.reminderHundredDayDaysBefore
       self.reminderAnniversaries = fields.reminderAnniversaries
+      self.reminderAnniversaryDaysBefore = fields.reminderAnniversaryDaysBefore
       self.reminderHour = fields.reminderHour
       self.reminderMinute = fields.reminderMinute
       self.createdAt = fields.createdAt
@@ -101,8 +119,11 @@ enum DDaySchemaV1: VersionedSchema {
       self.reminderIsEnabled = fields.reminderIsEnabled
       self.reminderDaysBefore = fields.reminderDaysBefore
       self.reminderDisabledDaysBefore = fields.reminderDisabledDaysBefore
+      self.reminderDDayIsEnabled = fields.reminderDDayIsEnabled
       self.reminderEveryHundredDays = fields.reminderEveryHundredDays
+      self.reminderHundredDayDaysBefore = fields.reminderHundredDayDaysBefore
       self.reminderAnniversaries = fields.reminderAnniversaries
+      self.reminderAnniversaryDaysBefore = fields.reminderAnniversaryDaysBefore
       self.reminderHour = fields.reminderHour
       self.reminderMinute = fields.reminderMinute
       self.createdAt = fields.createdAt
@@ -126,8 +147,11 @@ enum DDaySchemaV1: VersionedSchema {
         reminderIsEnabled: self.reminderIsEnabled,
         reminderDaysBefore: self.reminderDaysBefore,
         reminderDisabledDaysBefore: self.reminderDisabledDaysBefore,
+        reminderDDayIsEnabled: self.reminderDDayIsEnabled,
         reminderEveryHundredDays: self.reminderEveryHundredDays,
+        reminderHundredDayDaysBefore: self.reminderHundredDayDaysBefore,
         reminderAnniversaries: self.reminderAnniversaries,
+        reminderAnniversaryDaysBefore: self.reminderAnniversaryDaysBefore,
         reminderHour: self.reminderHour,
         reminderMinute: self.reminderMinute,
         createdAt: self.createdAt,

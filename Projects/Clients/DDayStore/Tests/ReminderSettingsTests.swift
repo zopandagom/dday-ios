@@ -3,85 +3,93 @@ import DDayStoreInterface
 import Testing
 
 struct ReminderSettingsTests {
+  private let today = CalendarDay(year: 2026, month: 11, day: 26)!
+
   @Test("고를 수 있는 알림 날짜는 당일·2일 전·7일 전·30일 전 오름차순이다")
   func choicesAreFixed() {
     #expect(ReminderSettings.daysBeforeChoices == [0, 2, 7, 30])
   }
 
-  @Test("선택지 밖 값(-1, 1, 14, 365)은 버린다")
+  @Test("범주 날짜도 선택지 밖 값(-1, 1, 14, 365)은 버린다")
   func dropsValuesOutsideChoices() {
-    let settings = ReminderSettings(enabledDaysBefore: [-1, 0, 1, 14, 30, 365], time: Sample.time(9, 0))
-    #expect(settings.enabledDaysBefore == [0, 30])
+    let category = ReminderCategorySettings(enabledDaysBefore: [-1, 0, 1, 14, 30, 365])
+    #expect(category.enabledDaysBefore == [0, 30])
+    #expect(category.isEnabled)
+    let settings = Sample.reminder(days: [-1, 2, 365], anniversaryDays: [1, 7], hundredDayDays: [14])
+    #expect(settings.dDay.enabledDaysBefore == [2])
+    #expect(settings.anniversary.enabledDaysBefore == [7])
+    #expect(settings.hundredDays.enabledDaysBefore.isEmpty)
   }
 
-  @Test("계획기에 넘길 날짜는 켜진 날짜 오름차순이다")
-  func scheduledDaysBeforeAscending() {
-    let settings = ReminderSettings(enabledDaysBefore: [30, 0, 7], time: Sample.time(9, 0))
-    #expect(settings.scheduledDaysBefore == [0, 7, 30])
+  @Test("범주 계획 날짜는 전체·범주가 켜져 있을 때만 켜진 날짜 오름차순")
+  func categoryScheduledDays() {
+    let settings = Sample.reminder(
+      days: [30, 0, 7],
+      dDay: true,
+      anniversary: false,
+      hundredDays: true,
+      anniversaryDays: [2],
+      hundredDayDays: [7, 2]
+    )
+    #expect(settings.scheduledDaysBefore(for: .dDay) == [0, 7, 30])
+    #expect(settings.scheduledDaysBefore(for: .anniversary).isEmpty)
+    #expect(settings.scheduledDaysBefore(for: .hundredDays) == [2, 7])
+    #expect(settings[.anniversary].enabledDaysBefore == [2])
+    let emptyDays = Sample.reminder(days: [], anniversary: true, hundredDays: true)
+    for category in ReminderCategory.allCases {
+      #expect(emptyDays.scheduledDaysBefore(for: category).isEmpty)
+    }
   }
 
-  @Test("빈 집합은 빈 집합 그대로 둔다")
-  func keepsEmptyDays() {
-    let settings = ReminderSettings(enabledDaysBefore: [], time: Sample.time(9, 0))
-    #expect(settings.enabledDaysBefore.isEmpty)
+  @Test("전체를 끄면 모든 범주의 계획 날짜가 없고 범주 값은 남는다")
+  func disabledKeepsCategoryValues() {
+    let settings = Sample.reminder(isEnabled: false, days: [0, 2], anniversary: true, hundredDays: true)
+    for category in ReminderCategory.allCases {
+      #expect(settings.scheduledDaysBefore(for: category).isEmpty)
+      #expect(settings[category].isEnabled)
+      #expect(settings[category].enabledDaysBefore == [0, 2])
+    }
+  }
+
+  @Test(
+    "기본값: D-day 방식은 연·100일 단위 꺼짐, D+·1일째는 켜짐, 모두 당일·2일 전·7일 전, 오전 9시",
+    arguments: CountingStyle.allCases
+  )
+  func defaults(style: CountingStyle) {
+    let settings = ReminderSettings.defaults(for: style)
     #expect(settings.isEnabled)
-    #expect(settings.scheduledDaysBefore.isEmpty)
-  }
-
-  @Test("기본값은 켜짐, 당일·2일 전·7일 전 켜짐(30일 전 꺼짐), 오전 9시, 기념일 토글 둘 다 켜짐이다")
-  func defaultSettings() {
-    let settings = ReminderSettings.default
-    #expect(settings.isEnabled)
-    #expect(settings.enabledDaysBefore == [0, 2, 7])
-    #expect(!settings.enabledDaysBefore.contains(30))
     #expect(settings.time == Sample.time(9, 0))
-    #expect(settings.remindsEveryHundredDays)
-    #expect(settings.remindsAnniversaries)
+    #expect(settings.dDay.isEnabled)
+    #expect(settings.anniversary.isEnabled == (style != .dDay))
+    #expect(settings.hundredDays.isEnabled == (style != .dDay))
+    for category in ReminderCategory.allCases {
+      #expect(settings[category].enabledDaysBefore == [0, 2, 7])
+    }
+    #expect(ReminderSettings.default == ReminderSettings.defaults(for: .dDay))
   }
 
-  @Test("기념일 토글은 기본 켜짐이고 끈 값도 그대로 받는다")
-  func milestoneTogglesDefaultOn() {
-    let byDefault = ReminderSettings(enabledDaysBefore: [0], time: Sample.time(9, 0))
-    #expect(byDefault.remindsEveryHundredDays && byDefault.remindsAnniversaries)
-    let off = ReminderSettings(
-      enabledDaysBefore: [0],
-      time: Sample.time(9, 0),
-      remindsEveryHundredDays: false,
-      remindsAnniversaries: false
-    )
-    #expect(!off.remindsEveryHundredDays && !off.remindsAnniversaries)
+  @Test("예약할 알림 여부는 적용되는 범주만 본다")
+  func hasScheduledRemindersUsesApplicableCategories() {
+    let passed = DDaySchedule(date: Sample.solar(2026, 11, 1))
+    #expect(!Sample.reminder(dDay: true).hasScheduledReminders(for: passed, today: self.today))
+    #expect(Sample.reminder(dDay: true, anniversary: true).hasScheduledReminders(for: passed, today: self.today))
+    #expect(!Sample.reminder(isEnabled: false, anniversary: true).hasScheduledReminders(for: passed, today: self.today))
+    #expect(!Sample.reminder(anniversary: true, anniversaryDays: []).hasScheduledReminders(
+      for: passed,
+      today: self.today
+    ))
+
+    let yearly = DDaySchedule(date: Sample.solar(2020, 12, 25), repeatRule: .yearly)
+    #expect(!Sample.reminder(dDay: false, anniversary: true).hasScheduledReminders(for: yearly, today: self.today))
+    #expect(Sample.reminder(dDay: true).hasScheduledReminders(for: yearly, today: self.today))
+    #expect(Sample.reminder(dDay: false, hundredDays: true).hasScheduledReminders(for: yearly, today: self.today))
   }
 
-  @Test("전체 알림을 꺼도 기념일 토글 값은 남는다")
-  func milestoneTogglesKeptWhenDisabled() {
-    let settings = ReminderSettings(
-      isEnabled: false,
-      enabledDaysBefore: [0],
-      time: Sample.time(9, 0),
-      remindsEveryHundredDays: false,
-      remindsAnniversaries: true
-    )
-    #expect(!settings.remindsEveryHundredDays)
-    #expect(settings.remindsAnniversaries)
-    #expect(settings.scheduledDaysBefore.isEmpty)
-  }
-
-  @Test("기념일 토글이 다르면 다른 설정이다", arguments: [(false, true), (true, false), (false, false)])
-  func milestoneTogglesAffectEquality(hundred: Bool, years: Bool) {
-    let changed = ReminderSettings(
-      enabledDaysBefore: [0, 2, 7],
-      time: .defaultReminderTime,
-      remindsEveryHundredDays: hundred,
-      remindsAnniversaries: years
-    )
-    #expect(changed != .default)
-    #expect(changed.enabledDaysBefore == ReminderSettings.default.enabledDaysBefore)
-  }
-
-  @Test("전체 알림이 꺼져 있으면 계획기에 넘길 날짜가 없고 켜진 날짜는 남는다")
-  func scheduledDaysBeforeEmptyWhenDisabled() {
-    let settings = ReminderSettings(isEnabled: false, enabledDaysBefore: [0, 2], time: Sample.time(9, 0))
-    #expect(settings.scheduledDaysBefore.isEmpty)
-    #expect(settings.enabledDaysBefore == [0, 2])
+  @Test("범주 값이 다르면 다른 설정이다")
+  func categoriesAffectEquality() {
+    #expect(Sample.reminder() == .default)
+    #expect(Sample.reminder(anniversary: true) != .default)
+    #expect(Sample.reminder(hundredDayDays: [30]) != .default)
+    #expect(Sample.reminder(dDay: false) != .default)
   }
 }
