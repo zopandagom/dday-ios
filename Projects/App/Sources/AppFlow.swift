@@ -40,9 +40,9 @@ import ReminderFeature
 /// - 알림: 다시 예약하는 `reminderModel`(Feature `Reminder`, 화면 없음)을 여기서 만들어 소유한다. 앱 시작·복귀는 App 루트가,
 ///   디데이 변경은 여기서 알린다: 편집 결과(saved·savedAsNew·deleted, 끌어내려 닫은 뒤 늦게 끝난 옛 편집 포함), 폴더와 함께 지운
 ///   디데이, 홈 스와이프 삭제 성공(`.notFound` 포함). 홈·상세 반영과 시트 내림 뒤에 부르고 결과는 기다리지 않는다.
-///   권한은 첫 실행 안내 ③장 [알림 받기](덮개를 내린 같은 차례, `reminderModel.notificationsRequested()`)와 알림 날짜가 하나 이상
-///   켜진 디데이(`reminder.scheduledDaysBefore` 가 비어 있지 않음)를 저장한 결과(시트를 내린 같은 차례)에서만 요청하고
-///   (상태가 미결정일 때만 `reminderModel` 이 프롬프트를 띄운다), 앱 시작·복귀·삭제에서는 요청하지 않는다.
+///   권한은 첫 실행 안내 ③장 [알림 받기](덮개를 내린 같은 차례, `reminderModel.notificationsRequested()`)와 예약할 알림이 있는
+///   디데이(`reminder.hasScheduledReminders(for:today:)`: 적용되는 범주 중 켜진 날짜가 있음, 오늘은 그 차례의 `today()`)를 저장한
+///   결과(시트를 내린 같은 차례)에서만 요청하고(미결정일 때만 `reminderModel` 이 프롬프트를 띄운다), 시작·복귀·삭제에서는 요청하지 않는다.
 ///   편집 화면에는 열 때 권한 거부 여부(`reminderModel.authorization == .denied`)를 넘기고, 열린 동안 권한이 바뀌면
 ///   (`onAuthorizationChanged`) 떠 있는 편집 모델에 다시 넘긴다. 떠 있는 첫 실행 안내에도 읽은 권한을 넘긴다(③장 버튼 모양). 편집 화면의 [설정 열기] 는
 ///   `reminderModel.notificationSettingsRequested()` 로 잇는다 (설정 화면은 Client 가 연다).
@@ -244,7 +244,8 @@ final class AppFlow {
     // 시트를 내린 같은 차례에 부르므로 권한 프롬프트는 시트 위가 아니라 내려가는 중·뒤의 화면 위에 뜬다.
     switch outcome {
     case let .saved(dDay), let .savedAsNew(dDay, replacing: _):
-      self.rescheduleReminders(requestAuthorizationIfNeeded: !dDay.reminder.scheduledDaysBefore.isEmpty)
+      let hasReminders = dDay.reminder.hasScheduledReminders(for: dDay.schedule, today: self.today())
+      self.rescheduleReminders(requestAuthorizationIfNeeded: hasReminders)
     case .deleted:
       self.rescheduleReminders(requestAuthorizationIfNeeded: false)
     case .cancelled:
