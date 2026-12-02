@@ -10,6 +10,8 @@ import Observation
 /// - "오늘"은 주입한 `today` 로 구하고, 앱 복귀·날짜 변경·시간대 변경 때 다시 구해 바뀌었을 때만 오늘 칸을 옮긴다
 ///   (보이는 달·고른 날은 그대로).
 /// - 항목을 누르면 `onDDaySelected` 로 그 디데이를 넘긴다 (상세를 열지는 App 이 정한다).
+/// - 기념일 보기 저장 결과(`timelineFilterSaved`)는 받은 디데이의 체크만 바꾼다 (다음에 상세를 열 때 쓰는 값).
+///   체크는 이 이벤트로만 바뀌고, 편집 결과(`dDaySaved`)는 가진 디데이의 체크를 둔다.
 /// - 칩 필터(`filter`)는 App 이 열 때 홈의 필터로 시작하고, 여기서 바꾼 값은 App 이 읽지 않는다 (홈에 영향 없음).
 ///   점·고른 날 목록 모두 필터를 따른다. 고른 폴더가 지워지면 전체로 돌아간다.
 /// - 달 넘김: [이전 달]·[다음 달]·[오늘]·연월 창(`monthTitleTapped` → 연도 좌우·달 고르기).
@@ -237,10 +239,11 @@ public final class CalendarModel {
 
   // MARK: - 결과 이벤트 (App 이 편집·폴더 결과를 넘긴다)
 
-  /// 디데이 저장 (수정 또는 추가). 같은 id 가 있으면 바꾸고 없으면 넣는다.
+  /// 디데이 저장 (수정 또는 추가). 같은 id 가 있으면 바꾸고 없으면 넣는다. 바꿀 때 체크는 가진 값을 둔다: 체크는
+  /// `timelineFilterSaved` 로만 바뀐다 (편집 결과의 체크는 먼저 온 체크 저장 결과보다 낡았을 수 있다).
   public func dDaySaved(_ dDay: DDay) {
     if let index = self.dDays.firstIndex(where: { $0.id == dDay.id }) {
-      self.dDays[index] = dDay
+      self.dDays[index] = dDay.withTimelineFilter(self.dDays[index].timelineFilter)
     } else {
       self.dDays.append(dDay)
     }
@@ -251,6 +254,15 @@ public final class CalendarModel {
   public func dDaySavedAsNew(_ dDay: DDay, replacing originalID: UUID) {
     self.dDays.removeAll { $0.id == originalID || $0.id == dDay.id }
     self.dDays.append(dDay)
+    self.rebuild()
+  }
+
+  /// 기념일 보기(상세 목록 체크) 저장 성공. 가진 디데이의 `timelineFilter` 만 바꾸고 다른 필드는 그대로 둔다 (체크 저장이
+  /// 돌려준 DDay 의 제목·스케줄·폴더는 쓰기가 행을 읽은 순간 값이라 겹친 편집 저장보다 낡았을 수 있다). 없는 id 면 무시
+  /// (지운 디데이를 되살리지 않는다). 점·목록은 체크를 쓰지 않아 그대로이고, 항목의 DDay 값만 맞추려고 다시 만든다 (C3).
+  public func timelineFilterSaved(id: UUID, filter: DDayTimelineFilter) {
+    guard let index = self.dDays.firstIndex(where: { $0.id == id }) else { return }
+    self.dDays[index] = self.dDays[index].withTimelineFilter(filter)
     self.rebuild()
   }
 
