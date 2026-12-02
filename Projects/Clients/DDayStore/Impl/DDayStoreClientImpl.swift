@@ -18,6 +18,7 @@ import SwiftData
 ///   `DDayRecord` 만 읽고 압축본은 `fetchPhoto(id:)` 만 읽는다. `.replace` 는 새 사진 id 를 만들어 두 행에 같은 id 를
 ///   쓰고, `.remove`·삭제는 압축본 행도 지운다. 모두 그 호출의 한 `save()` 라 실패하면 옛 사진이 그대로 남는다.
 ///   압축본 행은 먼저 조회해 있으면 고치고 없으면 넣는다 (unique 의 조용한 upsert 에 기대지 않는다).
+///   사진 읽기·쓰기는 `DDayStoreClientImpl+Photos` 에 있다.
 /// - makeID 순서: `add` 는 디데이 id 를 열기 전에, 사진 id 는 시각 다음에 만든다 (`.replace` 일 때만).
 ///   `update` 는 `.notFound` 판정·시각 다음에 사진 id 를 만든다. `.notFound`·`.alreadyExists`·열기 실패로 끝난
 ///   호출은 사진 id·시각을 쓰지 않는다 (`add` 의 디데이 id 는 쓴다). Fake 도 같은 때에 부른다.
@@ -213,25 +214,6 @@ public final class DDayStoreClientImpl: DDayStoreClient {
   }
 
   @concurrent
-  public func fetchPhoto(id: UUID) async throws(DDayStoreError) -> Data? {
-    let context = try await self.makeContext()
-    // 디데이 행을 먼저 찾는다: 짝 없는 고아 압축본은 여기서 `.notFound` 가 되어 읽히지 않는다.
-    guard let record = try Self.fetchRecord(id: id, in: context, operation: "fetchPhoto") else {
-      throw DDayStoreError.notFound
-    }
-    guard let photoID = record.photoID else { return nil }
-    guard let photoRecord = try Self.fetchPhotoRecord(dDayID: id, in: context, operation: "fetchPhoto") else {
-      Self.logger.error("DDayStore fetchPhoto photo row missing")
-      return nil
-    }
-    guard photoRecord.photoID == photoID else {
-      Self.logger.error("DDayStore fetchPhoto photo id mismatch")
-      return nil
-    }
-    return photoRecord.imageData
-  }
-
-  @concurrent
   public func fetchFolders() async throws(DDayStoreError) -> [DDayFolder] {
     let context = try await self.makeContext()
     return try Self.readableFolders(in: context, operation: "fetchFolders")
@@ -260,7 +242,7 @@ public final class DDayStoreClientImpl: DDayStoreClient {
     return descriptor
   }
 
-  private static func fetchRecord(
+  static func fetchRecord(
     id: UUID,
     in context: ModelContext,
     operation: String
@@ -270,40 +252,6 @@ public final class DDayStoreClientImpl: DDayStoreClient {
     } catch {
       self.logFailure(operation, error)
       throw DDayStoreError.loadFailed
-    }
-  }
-
-  static func fetchPhotoRecord(
-    dDayID: UUID,
-    in context: ModelContext,
-    operation: String
-  ) throws(DDayStoreError) -> DDayPhotoRecord? {
-    var descriptor = FetchDescriptor<DDayPhotoRecord>(predicate: #Predicate { $0.dDayID == dDayID })
-    descriptor.fetchLimit = 1
-    do {
-      return try context.fetch(descriptor).first
-    } catch {
-      self.logFailure(operation, error)
-      throw DDayStoreError.loadFailed
-    }
-  }
-
-  /// 썸네일·사진 id 를 디데이 행에, 압축본을 압축본 행에 쓴다 (저장은 부른 쪽의 save 한 번).
-  /// 압축본 행은 `dDayID` 로 조회해 있으면 고치고 없으면 넣는다 (unique 의 조용한 upsert 에 기대지 않는다).
-  private static func writePhoto(
-    _ cardPhoto: CardPhoto,
-    photoID: UUID,
-    to record: DDayRecord,
-    in context: ModelContext,
-    operation: String
-  ) throws(DDayStoreError) {
-    record.photoThumbnail = cardPhoto.thumbnail
-    record.photoID = photoID
-    if let photoRecord = try self.fetchPhotoRecord(dDayID: record.id, in: context, operation: operation) {
-      photoRecord.photoID = photoID
-      photoRecord.imageData = cardPhoto.image
-    } else {
-      context.insert(DDayPhotoRecord(dDayID: record.id, photoID: photoID, imageData: cardPhoto.image))
     }
   }
 
