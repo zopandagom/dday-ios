@@ -167,6 +167,21 @@ struct CalendarModelTests {
     harness.expectInvariants()
   }
 
+  @Test("오늘 버튼 막힘: 오늘을 고른 동안만 막히고, 다른 날·다른 달이면 누를 수 있다")
+  func canGoToToday() {
+    let harness = CalendarModelHarness()
+    let model = harness.model
+    #expect(model.canGoToToday == false)
+    model.daySelected(CalendarSample.day(2026, 12, 25))
+    #expect(model.canGoToToday)
+    model.todayButtonTapped()
+    #expect(model.canGoToToday == false)
+    model.nextMonthTapped()
+    #expect(model.canGoToToday)
+    model.todayButtonTapped()
+    #expect(model.canGoToToday == false)
+  }
+
   @Test("날짜 고르기: 보이는 달의 날짜면 바뀌고 다른 달 날짜면 무시")
   func daySelected() {
     let harness = CalendarModelHarness(dDays: [self.christmas])

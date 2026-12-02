@@ -138,36 +138,4 @@ struct CalendarModelMonthPickerTests {
     #expect(model.monthPickerYear == 2027)
     harness.expectInvariants()
   }
-
-  // MARK: - 밀기
-
-  @Test("밀기: 이전·다음 달과 같은 고른 날 규칙")
-  func swipe() {
-    let harness = CalendarModelHarness()
-    let model = harness.model
-    model.monthSwiped(.next)
-    #expect(model.month == CalendarSample.month(2027, 1))
-    #expect(model.selectedDay == CalendarSample.day(2027, 1, 1))
-    harness.expectInvariants()
-    model.monthSwiped(.previous)
-    #expect(model.month == CalendarSample.month(2026, 12))
-    #expect(model.selectedDay == CalendarSample.day(2026, 12, 2))
-    model.monthSwiped(.previous)
-    #expect(model.month == CalendarSample.month(2026, 11))
-    #expect(model.selectedDay == CalendarSample.day(2026, 11, 1))
-    harness.expectInvariants()
-  }
-
-  @Test("밀기: 1년 1월·9999년 12월에서는 무시")
-  func swipeBounds() {
-    let first = CalendarModelHarness(today: CalendarSample.day(1, 1, 15))
-    first.model.monthSwiped(.previous)
-    #expect(first.model.month == CalendarSample.month(1, 1))
-    #expect(first.model.selectedDay == CalendarSample.day(1, 1, 15))
-    let last = CalendarModelHarness(today: CalendarSample.day(9999, 12, 15))
-    last.model.monthSwiped(.next)
-    #expect(last.model.month == CalendarSample.month(9999, 12))
-    #expect(last.model.selectedDay == CalendarSample.day(9999, 12, 15))
-    last.expectInvariants()
-  }
 }

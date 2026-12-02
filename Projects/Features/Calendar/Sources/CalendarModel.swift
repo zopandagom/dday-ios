@@ -12,7 +12,7 @@ import Observation
 /// - 항목을 누르면 `onDDaySelected` 로 그 디데이를 넘긴다 (상세를 열지는 App 이 정한다).
 /// - 칩 필터(`filter`)는 App 이 열 때 홈의 필터로 시작하고, 여기서 바꾼 값은 App 이 읽지 않는다 (홈에 영향 없음).
 ///   점·고른 날 목록 모두 필터를 따른다. 고른 폴더가 지워지면 전체로 돌아간다.
-/// - 달 넘김: [이전 달]·[다음 달]·[오늘]·좌우 밀기(`monthSwiped`)·연월 창(`monthTitleTapped` → 연도 좌우·달 고르기).
+/// - 달 넘김: [이전 달]·[다음 달]·[오늘]·연월 창(`monthTitleTapped` → 연도 좌우·달 고르기).
 ///   연월 창 상태는 열 때 연도를 보이는 달의 연도로 덮고, 다른 이벤트는 건드리지 않는다.
 /// - [음력 보기](`showsLunar`)는 만들 때 `AppPreferencesClient` 에서 동기로 한 번 읽고, 바꾸면 같은 차례에 남긴다.
 ///   켜져 있으면 보이는 달 칸의 음력(`lunarDays`)을 달이 바뀔 때마다 다시 구한다 (변환 범위 밖 날짜는 키 없음).
@@ -57,6 +57,9 @@ public final class CalendarModel {
 
   /// 고른 날에 [이 날 추가]를 둘지: 편집기가 고를 수 있는 양력 범위(1900-01-31 ~ 2050-12-31) 안일 때만.
   public var canAddOnSelectedDay: Bool { KoreanLunarCalendar.supportedSolarRange.contains(self.selectedDay) }
+
+  /// [오늘]을 누를 수 있음. 이미 오늘을 고른 상태(보이는 달도 오늘의 달, C1)면 할 일이 없어 막는다.
+  public var canGoToToday: Bool { self.selectedDay != self.today }
 
   /// 연월 창 [이전 해]를 누를 수 있음.
   public var monthPickerCanGoBack: Bool { self.monthPickerYear > Self.minimumYear }
@@ -134,14 +137,6 @@ public final class CalendarModel {
       self.month = month
       self.rebuild()
       self.rebuildLunar()
-    }
-  }
-
-  /// 월 머리·그리드를 좌우로 밀었다. 이전·다음 달과 같다 (범위 끝이면 무시).
-  func monthSwiped(_ direction: CalendarSwipe.Direction) {
-    switch direction {
-    case .previous: self.showMonth(self.month.adding(months: -1))
-    case .next: self.showMonth(self.month.adding(months: 1))
     }
   }
 

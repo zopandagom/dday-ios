@@ -10,11 +10,10 @@ import SwiftUI
 ///   + 요일 머리(일요일 시작) + 날짜 칸(`CalendarDayCell`, [음력 보기]면 음력 줄). 종이 질감 배경
 ///   (`CalendarAsset.paper` 를 카드색으로 칠함). 요일 머리·날짜 칸만 글자 크기 상한(기본 최대 xxxLarge)이 있다:
 ///   7열 칸 너비(iPhone 17 약 44pt)보다 AX 크기 숫자·원이 커서 칸을 넘기 때문이고, 정보는 칸 VoiceOver 라벨과 아래 목록에 다 있다.
-///   월 머리+그리드를 좌우로 밀면 이전·다음 달(`simultaneousGesture` 라 세로 스크롤·칸 버튼을 막지 않고, 칩 줄은 제스처 밖).
 /// - 섹션 2: 고른 날 머리 + 항목(`CalendarEntryRow`, 누르면 `entryTapped`) 또는 빈 상태(`CalendarEmptyDayView`)
-///   + [이 날 추가](고른 날이 편집기 범위 안일 때만).
-/// - 툴바 [음력 보기](버튼 모양 토글, IconMoon) · [오늘](IconToday, 오늘의 달·오늘로).
-/// 움직임: 달 넘김(이전·다음 달·[오늘]·밀기·연월 고르기)은 애니메이션 없이 바로 바뀐다(달이 바뀐 차례만
+/// - 섹션 3: [이 날 추가](고른 날이 편집기 범위 안일 때만, 섹션 2 바로 아래 따로 둔 카드).
+/// - 툴바 [음력 보기](버튼 모양 토글, IconMoon) · [오늘](IconToday, 오늘의 달·오늘로. 이미 오늘을 골랐으면 흐리고 막힘, `canGoToToday`).
+/// 움직임: 달 넘김(이전·다음 달·[오늘]·연월 고르기)은 애니메이션 없이 바로 바뀐다(달이 바뀐 차례만
 /// `transaction(value: month)` 로 끈다). 칩 필터를 바꾸면 고른 날 목록만 `.list` 로 바뀌고 그리드 점은 바로 바뀐다.
 /// 같은 달 안에서 고른 날 원은 `appAnimation(.selection)`, 항목 목록은 `.list` 다 (동작 줄이기를 따른다).
 /// 햅틱: 칩을 골라 필터가 바뀌면 선택 햅틱 (`CalendarHaptics`, 홈과 같다).
@@ -43,15 +42,6 @@ public struct CalendarView: View {
             self.monthHeader
             self.grid
           }
-          .contentShape(.rect)
-          // List 세로 스크롤·날짜 칸 버튼을 막지 않게 함께 인식하고, 끝났을 때 가로가 우세할 때만 달을 넘긴다.
-          .simultaneousGesture(
-            DragGesture(minimumDistance: 20).onEnded { value in
-              if let direction = CalendarSwipe.direction(translation: value.translation) {
-                self.model.monthSwiped(direction)
-              }
-            }
-          )
         }
         .padding(.vertical, 8)
         .listRowBackground(
@@ -78,7 +68,17 @@ public struct CalendarView: View {
             .appRowBackground()
           }
         }
-        if self.model.canAddOnSelectedDay {
+      } header: {
+        Text(CalendarText.dayHeader(self.model.selectedDay, locale: self.locale))
+          .font(.display(.headline))
+          .foregroundStyle(AppColor.text)
+          .textCase(nil)
+      }
+
+      // [이 날 추가]는 따로 섹션이다: 빈 상태(배경 없는 행) 아래에 붙이면 행 사이 구분선이 빈 상태 글자 시작점부터 그려져
+      // 왼쪽이 잘려 보였다(실기기). 따로 두면 구분선 없이 둥근 카드 하나가 된다.
+      if self.model.canAddOnSelectedDay {
+        Section {
           Button {
             self.model.addOnDayTapped()
           } label: {
@@ -93,11 +93,6 @@ public struct CalendarView: View {
           .appRowBackground()
           .accessibilityLabel(Text(CalendarText.addOnDayAccessibility(self.model.selectedDay, locale: self.locale)))
         }
-      } header: {
-        Text(CalendarText.dayHeader(self.model.selectedDay, locale: self.locale))
-          .font(.display(.headline))
-          .foregroundStyle(AppColor.text)
-          .textCase(nil)
       }
     }
     .listStyle(.insetGrouped)
@@ -125,8 +120,11 @@ public struct CalendarView: View {
         Button {
           self.model.todayButtonTapped()
         } label: {
+          // 원래 색으로 미리 그린 이미지라 시스템이 흐리게 하지 않아 직접 0.4 로 흐린다 (안내 [다음] 과 같은 값).
           AppImage.today.renderedImage(side: AppImage.toolbarSide)
+            .opacity(self.model.canGoToToday ? 1 : 0.4)
         }
+        .disabled(!self.model.canGoToToday)
         .accessibilityLabel(Text(CalendarText.today))
       }
     }

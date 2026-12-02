@@ -41,7 +41,7 @@ struct CalendarModelLunarTests {
     harness.expectInvariants()
   }
 
-  @Test("이전·다음 달·밀기·연월 고르기·[오늘]으로 달이 바뀌면 음력이 새 달")
+  @Test("이전·다음 달·연월 고르기·[오늘]으로 달이 바뀌면 음력이 새 달")
   func monthChangesRebuildLunar() {
     let harness = CalendarModelHarness(showsLunar: true)
     let model = harness.model
@@ -50,9 +50,8 @@ struct CalendarModelLunarTests {
     harness.expectInvariants()
     model.previousMonthTapped()
     harness.expectInvariants()
-    model.monthSwiped(.next)
-    harness.expectInvariants()
     model.monthTitleTapped()
+    model.monthPickerNextYearTapped()
     model.monthPickerMonthTapped(5)
     #expect(model.month == CalendarSample.month(2027, 5))
     harness.expectInvariants()
