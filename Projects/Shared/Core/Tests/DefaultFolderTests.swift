@@ -8,7 +8,8 @@ struct DefaultFolderTests {
       (DefaultFolder.birthday, FolderColor.peach, FolderIcon.cake, 0),
       (.family, .mint, .house, 1),
       (.couple, .blushPink, .heart, 2),
-      (.other, .lavender, .star, 3),
+      (.friend, .skyBlue, .friends, 3),
+      (.other, .lavender, .star, 4),
     ]
   )
   func values(folder: DefaultFolder, color: FolderColor, icon: FolderIcon, order: Int) {
@@ -25,16 +26,24 @@ struct DefaultFolderTests {
 
   @Test("rawValue 목록이 고정되어 있다")
   func rawValues() {
-    #expect(FolderColor.allCases.map(\.rawValue) == ["blushPink", "lavender", "peach", "mint", "butter"])
-    #expect(FolderIcon.allCases.map(\.rawValue) == [
-      "cake", "house", "heart", "star", "gift", "airplane",
-      "graduationCap", "book", "musicNote", "pawprint", "briefcase", "sparkles",
+    #expect(FolderColor.allCases.map(\.rawValue) == [
+      "blushPink", "cherryBlossom", "rose", "coral", "peach",
+      "tangerine", "butter", "cream", "latte", "pistachio",
+      "sage", "mint", "aqua", "powderBlue", "skyBlue",
+      "periwinkle", "lavender", "lilac", "mauve", "cloud",
     ])
-    #expect(DefaultFolder.allCases.map(\.rawValue) == ["birthday", "family", "couple", "other"])
+    #expect(FolderIcon.allCases.map(\.rawValue) == [
+      "cake", "house", "heart", "friends", "star", "gift",
+      "ring", "flower", "airplane", "car", "ticket", "musicNote",
+      "coffee", "camera", "graduationCap", "book", "exam", "briefcase",
+      "piggyBank", "hospital", "babyBottle", "dumbbell", "pawprint", "sparkles",
+    ])
+    #expect(DefaultFolder.allCases.map(\.rawValue) == ["birthday", "family", "couple", "friend", "other"])
   }
 
-  @Test("아이콘은 12개다")
-  func iconCount() {
-    #expect(FolderIcon.allCases.count == 12)
+  @Test("아이콘은 24개, 색은 20개다")
+  func counts() {
+    #expect(FolderIcon.allCases.count == 24)
+    #expect(FolderColor.allCases.count == 20)
   }
 }
