@@ -4,7 +4,8 @@ import DesignSystem
 import SwiftUI
 
 /// 디데이 상세의 기념일 목록 화면 (상세 위 push). 상태는 상세와 같은 `DDayDetailModel` 을 읽는다.
-/// 들어갈 때마다, 그리고 떠 있는 동안 스케줄이 바뀐 저장마다(`timelineScrollGeneration`) 오늘 행으로 스크롤한다(`.center`:
+/// 들어갈 때마다, 그리고 떠 있는 동안 스케줄이 바뀐 저장·체크 변경·저장 실패 되돌림·새로 저장으로 기념일 보기가 바뀔 때마다
+/// (`timelineScrollGeneration`) 오늘 행으로 스크롤한다(`.center`:
 /// 오늘 행을 화면 가운데로 옮겨 위로 지난 행, 아래로 다가올 행이 함께 보인다). 오늘 변경·제목·폴더·사진만 바뀐 저장으로는
 /// 다시 스크롤하지 않는다. 아래쪽 행이 나타나면 Model 이 다음 묶음을 덧붙인다(애니메이션 없음).
 /// 날짜를 구할 수 없게 되면(timeline nil) Model 이 이 화면을 닫고, 닫히는 동안은 빈 목록이다.
@@ -52,7 +53,7 @@ public struct DDayTimelineView: View {
           proxy.scrollTo(target, anchor: .center)
         }
       }
-      // 새 View 의 첫 task(들어갈 때마다)와 세대가 바뀔 때(스케줄이 바뀐 저장) 오늘 행으로 간다.
+      // 새 View 의 첫 task(들어갈 때마다)와 세대가 바뀔 때(`DDayDetailModel.timelineScrollGeneration` 주석) 오늘 행으로 간다.
       .task(id: self.model.timelineScrollGeneration) {
         guard let target = self.model.timelineScrollTarget else { return }
         // `.task` 첫 차례에 바로 부르면 오늘 행이 처음 묶음 끝으로 튀는 경우가 있어(iOS 27 시뮬레이터에서 확인)
