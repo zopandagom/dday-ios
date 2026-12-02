@@ -1,3 +1,4 @@
+import Core
 import Foundation
 import SwiftUI
 import Testing
@@ -31,5 +32,24 @@ struct HomeHapticsTests {
   func deleteFailed() {
     #expect(HomeHaptics.deleteFailedAlertChanged(isPresented: true) == .error)
     #expect(HomeHaptics.deleteFailedAlertChanged(isPresented: false) == nil)
+  }
+
+  @Test("기념일 목록 체크 칩으로 보기가 바뀌면 선택 햅틱, 같으면 없다")
+  func timelineFilterChanged() {
+    let hundredDaysOff = DDayTimelineFilter(showsHundredDays: false, showsAnniversaries: true)
+    #expect(HomeHaptics.timelineFilterChanged(from: .all, to: hundredDaysOff, isSaveFailedAlertPresented: false)
+      == .selection)
+    #expect(HomeHaptics.timelineFilterChanged(from: hundredDaysOff, to: .all, isSaveFailedAlertPresented: false)
+      == .selection)
+    #expect(HomeHaptics.timelineFilterChanged(from: .all, to: .all, isSaveFailedAlertPresented: false) == nil)
+  }
+
+  @Test("기념일 보기 저장 실패로 되돌리면(알림창이 함께 뜸) 선택 햅틱이 없고 알림창이 오류 햅틱")
+  func timelineFilterSaveFailed() {
+    let hundredDaysOff = DDayTimelineFilter(showsHundredDays: false, showsAnniversaries: true)
+    #expect(HomeHaptics.timelineFilterChanged(from: hundredDaysOff, to: .all, isSaveFailedAlertPresented: true)
+      == nil)
+    #expect(HomeHaptics.timelineFilterSaveFailedAlertChanged(isPresented: true) == .error)
+    #expect(HomeHaptics.timelineFilterSaveFailedAlertChanged(isPresented: false) == nil)
   }
 }

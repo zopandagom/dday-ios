@@ -160,6 +160,7 @@ struct DDayDetailModelTests {
 
   // MARK: sceneBecameActive
 
+  // 기념일 목록 화면과 그 아래 상세가 같은 앱 복귀에 함께 부르는 경우도 이 테스트가 고정한다 (읽기 하나, I3).
   @Test("앱 복귀 때 실패한 읽기만 한 번 다시 읽고, 그 사이 또 불러도 호출은 하나")
   func sceneBecameActiveRetriesFailedOnce() async throws {
     let store = ControlledPhotoStore()
