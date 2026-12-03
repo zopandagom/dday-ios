@@ -3,7 +3,7 @@ import ProjectDescriptionHelpers
 
 let project = Project.app(
   infoPlist: [
-    "CFBundleDisplayName": "디데이",
+    "CFBundleDisplayName": "D-Day",
   ],
   dependencies: [
     .feature(.home),
