@@ -18,6 +18,8 @@ struct ExampleSetup {
   var folders: [DDayFolder] = DDayStoreClientFake.defaultFolders
   var defaultFolderID: UUID?
   var isNotificationDenied = false
+  /// 받은 공유 링크의 내용 (App 이 링크를 받아 추가 편집을 열 때 넘긴다).
+  var sharedContent: DDayShareContent?
 }
 
 /// Example 앱에서 고르는 편집 화면 상태 (설계 §8.3).
@@ -44,6 +46,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
   case slowPhoto
   case alreadyDeletedWithPhoto
   case notificationDenied
+  case sharedLink
 
   var id: Self { self }
 
@@ -71,6 +74,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     case .slowPhoto: "느린 사진 처리 (3초: 불러오기 취소·편집 취소)"
     case .alreadyDeletedWithPhoto: "이미 지워진 디데이 (사진 있음)"
     case .notificationDenied: "알림 권한 거부 (안내·설정 열기)"
+    case .sharedLink: "링크로 받은 디데이 (음력 윤달·매년)"
     }
   }
 
@@ -80,7 +84,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     case .addEmptyTitle:
       let fake = ExampleSamples.fake()
       return ExampleSetup(mode: .add, store: fake, fake: fake)
-    case .addInFolder, .editWithFolder, .editFolderMissing, .noFolders, .editSolarYearly:
+    case .addInFolder, .editWithFolder, .editFolderMissing, .noFolders, .editSolarYearly, .sharedLink:
       return self.makeFolderSetup() ?? Self.editing(ExampleSamples.birthday)
     case .editLunarLeap:
       return Self.editing(ExampleSamples.dDay(
@@ -119,7 +123,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     }
   }
 
-  /// 폴더 시나리오의 편집 모드·저장소·폴더 목록. 폴더 시나리오가 아니면 nil.
+  /// 폴더 시나리오(받은 링크의 미분류 시작 포함)의 편집 모드·저장소·폴더 목록. 폴더 시나리오가 아니면 nil.
   private func makeFolderSetup() -> ExampleSetup? {
     switch self {
     case .addInFolder:
@@ -146,6 +150,15 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
       let fake = DDayStoreClientFake()
       var setup = ExampleSetup(mode: .add, store: fake, fake: fake)
       setup.folders = []
+      return setup
+    case .sharedLink:
+      // 받은 링크: 안내 줄, 받은 값이 채워지고 폴더는 미분류, 바로 [취소] 하면 확인 없이 닫힌다.
+      let fake = ExampleSamples.fake()
+      var setup = ExampleSetup(mode: .add, store: fake, fake: fake)
+      setup.sharedContent = DDayShareContent(title: "우리 윤달 기념일", schedule: DDaySchedule(
+        date: .lunar(LunarDate(year: 2023, month: 2, day: 15, isLeapMonth: true)),
+        repeatRule: .yearly
+      ))
       return setup
     default:
       return nil
@@ -208,6 +221,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
       store: setup.store,
       photoClient: setup.photoClient,
       today: CalendarDay(Date(), in: .autoupdatingCurrent),
+      sharedContent: setup.sharedContent,
       folders: setup.folders,
       defaultFolderID: setup.defaultFolderID,
       isNotificationDenied: setup.isNotificationDenied,

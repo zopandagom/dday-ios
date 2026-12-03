@@ -26,6 +26,12 @@ public struct DDayEditorView<PickerButton: View>: View {
     NavigationStack {
       Form {
         Group {
+          // 받은 공유 링크로 열었으면 맨 위에 안내 한 줄 (폴더는 미분류로 시작한다).
+          if self.model.isFromShareLink {
+            Section {
+              Text(DDayEditorText.shareLinkNotice)
+            }
+          }
           DDayEditorPhotoSection(model: self.model, photoPickerButton: self.photoPickerButton)
           self.titleSection
           // 폴더 목록이 없으면(홈 불러오기 전·실패) 섹션을 숨긴다. 추가는 미분류로, 수정은 원래 폴더 id 로 저장한다

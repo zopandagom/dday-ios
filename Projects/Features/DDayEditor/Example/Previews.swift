@@ -23,6 +23,11 @@ import SwiftUI
   DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
 }
 
+#Preview("링크로 받은 디데이 (음력 윤달·매년)") {
+  @Previewable @State var model = ExampleScenario.sharedLink.makePreviewModel()
+  DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
+}
+
 #Preview("수정(사진 있음)") {
   @Previewable @State var model = ExampleScenario.editWithPhoto.makePreviewModel()
   DDayEditorView(model: model, photoPickerButton: PhotoPickerButtonFake.init)
