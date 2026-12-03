@@ -210,3 +210,159 @@ struct ShareLinkInboxTests {
     #expect(inbox.alert == .invalid)
   }
 }
+
+extension ShareLinkInboxTests {
+  // MARK: - 받은 편집 시트가 나타났는지 확인
+
+  /// 보류에서 꺼내 편집을 연 것처럼 세션 id 를 붙인다 (App 의 `drainShareLink` → `openEditor` → `editorOpened`).
+  private static func openNext(_ inbox: inout ShareLinkInbox, expecting content: DDayShareContent) -> UUID {
+    let action = inbox.next(Self.free)
+    #expect(action == .openEditor(content))
+    let sessionID = UUID()
+    inbox.editorOpened(sessionID: sessionID, content: content)
+    return sessionID
+  }
+
+  @Test("연 뒤 나타나면 시간 초과는 아무것도 하지 않는다")
+  func appearedThenTimeoutIsNoop() {
+    var inbox = ShareLinkInbox()
+    inbox.received(.valid(Self.first), presentedContent: nil)
+    let sessionID = Self.openNext(&inbox, expecting: Self.first)
+    #expect(inbox.unconfirmed == .init(sessionID: sessionID, content: Self.first))
+
+    inbox.editorAppeared(sessionID: sessionID)
+
+    let shouldClose = inbox.appearanceTimedOut(sessionID: sessionID, isSessionPresented: true)
+
+    #expect(shouldClose == false)
+    #expect(inbox.pending == nil)
+    #expect(inbox.unconfirmed == nil)
+  }
+
+  @Test("연 뒤 나타나지 않으면 세션을 닫게 하고 같은 내용을 다시 보류한다")
+  func timeoutRequeuesOnce() {
+    var inbox = ShareLinkInbox()
+    inbox.received(.valid(Self.first), presentedContent: nil)
+    let sessionID = Self.openNext(&inbox, expecting: Self.first)
+
+    let shouldClose = inbox.appearanceTimedOut(sessionID: sessionID, isSessionPresented: true)
+
+    #expect(shouldClose)
+    #expect(inbox.pending == .valid(Self.first))
+    #expect(inbox.unconfirmed == nil)
+    let nextAction = inbox.next(Self.free)
+    #expect(nextAction == .openEditor(Self.first))
+  }
+
+  @Test("다시 연 것도 나타나지 않으면 세션을 닫게 하고 더 시도하지 않는다")
+  func secondTimeoutGivesUp() {
+    var inbox = ShareLinkInbox()
+    inbox.received(.valid(Self.first), presentedContent: nil)
+    let firstID = Self.openNext(&inbox, expecting: Self.first)
+    _ = inbox.appearanceTimedOut(sessionID: firstID, isSessionPresented: true)
+    let secondID = Self.openNext(&inbox, expecting: Self.first)
+
+    let shouldClose = inbox.appearanceTimedOut(sessionID: secondID, isSessionPresented: true)
+
+    #expect(shouldClose)
+    #expect(inbox.pending == nil)
+    #expect(inbox.unconfirmed == nil)
+    let nextAction = inbox.next(Self.free)
+    #expect(nextAction == nil)
+  }
+
+  @Test("포기한 뒤 같은 링크를 다시 받으면 다시 한 번 시도한다")
+  func receivingAgainRestoresRetry() {
+    var inbox = ShareLinkInbox()
+    inbox.received(.valid(Self.first), presentedContent: nil)
+    let firstID = Self.openNext(&inbox, expecting: Self.first)
+    _ = inbox.appearanceTimedOut(sessionID: firstID, isSessionPresented: true)
+    let secondID = Self.openNext(&inbox, expecting: Self.first)
+    _ = inbox.appearanceTimedOut(sessionID: secondID, isSessionPresented: true)
+
+    inbox.received(.valid(Self.first), presentedContent: nil)
+    let thirdID = Self.openNext(&inbox, expecting: Self.first)
+
+    let shouldClose = inbox.appearanceTimedOut(sessionID: thirdID, isSessionPresented: true)
+
+    #expect(shouldClose)
+    #expect(inbox.pending == .valid(Self.first))
+  }
+
+  @Test("시간 초과 때 더 새 링크가 보류돼 있으면 그것을 두고 앞 링크는 다시 열지 않는다")
+  func timeoutKeepsNewerPending() {
+    var inbox = ShareLinkInbox()
+    inbox.received(.valid(Self.first), presentedContent: nil)
+    let sessionID = Self.openNext(&inbox, expecting: Self.first)
+    inbox.received(.valid(Self.second), presentedContent: Self.first)
+
+    let shouldClose = inbox.appearanceTimedOut(sessionID: sessionID, isSessionPresented: true)
+
+    #expect(shouldClose)
+    #expect(inbox.pending == .valid(Self.second))
+    let nextAction = inbox.next(Self.free)
+    #expect(nextAction == .openEditor(Self.second))
+  }
+
+  @Test("기다리는 세션이 아닌 시간 초과(늦은 Task)는 아무것도 바꾸지 않는다")
+  func timeoutForOtherSessionIsIgnored() {
+    var inbox = ShareLinkInbox()
+    inbox.received(.valid(Self.first), presentedContent: nil)
+    let sessionID = Self.openNext(&inbox, expecting: Self.first)
+    let before = inbox
+
+    let shouldClose = inbox.appearanceTimedOut(sessionID: UUID(), isSessionPresented: true)
+
+    #expect(shouldClose == false)
+    #expect(inbox == before)
+    #expect(inbox.unconfirmed?.sessionID == sessionID)
+  }
+
+  @Test("그 세션이 이미 닫혔으면 기다림만 끝내고 다시 열지 않는다")
+  func timeoutAfterSessionClosedOnlyClears() {
+    var inbox = ShareLinkInbox()
+    inbox.received(.valid(Self.first), presentedContent: nil)
+    let sessionID = Self.openNext(&inbox, expecting: Self.first)
+
+    let shouldClose = inbox.appearanceTimedOut(sessionID: sessionID, isSessionPresented: false)
+
+    #expect(shouldClose == false)
+    #expect(inbox.unconfirmed == nil)
+    #expect(inbox.pending == nil)
+  }
+
+  @Test("나타남은 다른 세션이면 무시하고 같은 세션이면 멱등이다")
+  func appearedIsIdempotent() {
+    var inbox = ShareLinkInbox()
+    inbox.received(.valid(Self.first), presentedContent: nil)
+    let sessionID = Self.openNext(&inbox, expecting: Self.first)
+
+    inbox.editorAppeared(sessionID: UUID())
+    #expect(inbox.unconfirmed?.sessionID == sessionID)
+
+    inbox.editorAppeared(sessionID: sessionID)
+    let afterFirst = inbox
+    inbox.editorAppeared(sessionID: sessionID)
+    #expect(inbox == afterFirst)
+    #expect(inbox.unconfirmed == nil)
+  }
+
+  @Test("다시 연 편집이 나타나면 같은 내용을 새로 열 때 다시 한 번 시도한다")
+  func appearingRestoresRetry() {
+    var inbox = ShareLinkInbox()
+    inbox.received(.valid(Self.first), presentedContent: nil)
+    let firstID = Self.openNext(&inbox, expecting: Self.first)
+    _ = inbox.appearanceTimedOut(sessionID: firstID, isSessionPresented: true)
+    let secondID = Self.openNext(&inbox, expecting: Self.first)
+    inbox.editorAppeared(sessionID: secondID)
+
+    // `received` 도 예산을 되살리므로 받지 않고 바로 열어 나타남만의 효과를 본다.
+    let thirdID = UUID()
+    inbox.editorOpened(sessionID: thirdID, content: Self.first)
+
+    let shouldClose = inbox.appearanceTimedOut(sessionID: thirdID, isSessionPresented: true)
+
+    #expect(shouldClose)
+    #expect(inbox.pending == .valid(Self.first))
+  }
+}
