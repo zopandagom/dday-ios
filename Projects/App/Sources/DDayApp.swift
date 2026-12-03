@@ -16,24 +16,45 @@ import SwiftUI
 /// 첫 실행이면 홈 위에 안내 덮개를 띄운다 (`AppFlow.onboarding`, Onboarding `onboardingOverlay`).
 /// 화면 스택은 [홈]·[홈, 상세]·[홈, 상세, 목록]·[홈, 달력]·[홈, 달력, 상세]·[홈, 달력, 상세, 목록] 중 하나다
 /// (`navigationDestination(item:)` 중첩. 목록은 기념일 목록 화면).
+/// DEBUG 빌드에는 App Store 스크린샷 촬영 모드가 있다(`Screenshots/`, `Tools/Screenshots/capture.sh`): 실행 인자
+/// `-DDayScreenshot <장면>` 이 있으면 메모리 저장소·촬영 전용 설정·고정 오늘로 흐름을 만들고 샘플을 채워 그 장면을 연다.
+/// 알림 회차(권한 읽기·예약)는 돌리지 않는다. Release 는 이 분기 없이 컴파일된다.
 @main
 struct DDayApp: App {
   @State private var flow: AppFlow
   @Environment(\.scenePhase) private var scenePhase
+  #if DEBUG
+    /// 촬영 모드의 장면 진행 (일반 실행이면 nil). `flow` 와 같이 `@State` 라 App init 이 다시 불려도 처음 만든 둘(같은 저장소)을 쓴다.
+    @State private var screenshot: ScreenshotDriver?
+  #endif
 
   init() {
     // 내비게이션 바 제목 글꼴(주아)과 글자색. 화면이 만들어지기 전에 한 번 둔다.
     // SwiftUI 툴바 글자 버튼에는 닿지 않아 각 버튼 라벨에 `.font(.display(.body))` 를 준다.
     AppAppearance.apply()
-    // 저장소는 앱에 하나. 여기서는 열지 않고 첫 호출에서 연다 (열기 실패는 목록의 불러오기 오류로 보인다).
-    // 홈과 상세·편집 화면이 이 store 를 같이 쓴다.
-    let store = DDayStoreClientImpl()
     // 사진 처리는 상태가 없어 앱에 하나만 둔다. 선택 버튼(PhotosPicker)은 편집 화면 슬롯에 주입한다
     // (App 은 PhotosUI 를 import 하지 않는다).
     let photoClient = PhotoClientImpl()
     // 로컬 알림 Client 는 만들 때(여기, `didFinishLaunching` 전) 알림 탭 delegate 를 붙이므로 앱에 하나만 둔다
     // (둘을 만들면 마지막 것이 delegate 를 가져간다). 설정 화면 열기도 이 Client 가 한다 (App 은 UIKit 을 import 하지 않는다).
     let notifications = LocalNotificationClientImpl()
+    #if DEBUG
+      // 촬영 모드: 디스크 저장소·`.standard` 설정 대신 촬영용 Client 와 고정 오늘을 쓴다 (`ScreenshotLaunch`).
+      if let launch = ScreenshotLaunch(photoClient: photoClient) {
+        self._flow = State(initialValue: AppFlow(
+          store: launch.store,
+          photoClient: photoClient,
+          notifications: notifications,
+          preferences: launch.preferences,
+          today: launch.today
+        ))
+        self._screenshot = State(initialValue: launch.driver)
+        return
+      }
+    #endif
+    // 저장소는 앱에 하나. 여기서는 열지 않고 첫 호출에서 연다 (열기 실패는 목록의 불러오기 오류로 보인다).
+    // 홈과 상세·편집 화면이 이 store 를 같이 쓴다.
+    let store = DDayStoreClientImpl()
     // 첫 실행 안내를 끝냈다는 표시(UserDefaults). 앱에 하나, 흐름이 init 에서 동기로 읽어 첫 화면을 정한다.
     let preferences = AppPreferencesClientImpl()
     self._flow = State(initialValue: AppFlow(
@@ -47,113 +68,133 @@ struct DDayApp: App {
 
   var body: some Scene {
     WindowGroup {
-      NavigationStack {
-        HomeView(model: self.flow.homeModel)
-          // 내비게이션은 path 대신 item 바인딩 중첩(홈 → 달력, 달력 → 상세, 상세 → 기념일 목록 `detailDestination`)이다.
-          // 뒤로 가기·스와이프의 set(nil) 을 흐름에 알린다. path 로 바꾸지 않는 이유: 이 구조로 push·닫기·바꾸기·프로그램 닫기가
-          // 모두 맞게 동작했다 (시뮬레이터 실행 값. 기념일 목록 단계는 홈·달력 경로 반복과 알림 탭 바꾸기로 확인, PRODUCT "디데이 상세").
-          // 상세 목적지는 두 곳이다: 달력이 없으면 홈의 목적지(아래), 있으면 달력 화면 안의 목적지가 그린다.
-          // 홈의 목적지 하나로 달력 위 상세까지 그리면 달력이 스택에서 빠지고 뒤로 가면 홈으로 간다 (시뮬레이터 실행 값).
-          // 알림 탭으로 상세를 바꾸면 세션 id 가 바뀌므로 `.id` 로 새 View 를 만들어야 새 모델의 `onAppear`(압축본 읽기)가
-          // 불린다 (id 없이 바꾸면 불리지 않는다, 시뮬레이터 실행 값).
-          // 기념일 목록 목적지는 상세 목적지 내용의 `.id` 바깥에 붙인다 (`detailDestination`): 바꾸기 때 목적지가 남아 false 로 바뀌게.
-          .navigationDestination(item: Binding(
-            get: { self.flow.calendar == nil ? self.flow.detail : nil },
-            set: { session in
-              if session == nil {
-                self.flow.detailDismissed()
-              }
+      #if DEBUG
+        if let screenshot = self.screenshot {
+          ScreenshotHost(driver: screenshot, flow: self.flow) { self.root }
+        } else {
+          self.root
+        }
+      #else
+        self.root
+      #endif
+    }
+  }
+
+  /// 앱 루트 화면 (홈 NavigationStack 과 시트·덮개·알림 회차).
+  private var root: some View {
+    NavigationStack {
+      HomeView(model: self.flow.homeModel)
+        // 내비게이션은 path 대신 item 바인딩 중첩(홈 → 달력, 달력 → 상세, 상세 → 기념일 목록 `detailDestination`)이다.
+        // 뒤로 가기·스와이프의 set(nil) 을 흐름에 알린다. path 로 바꾸지 않는 이유: 이 구조로 push·닫기·바꾸기·프로그램 닫기가
+        // 모두 맞게 동작했다 (시뮬레이터 실행 값. 기념일 목록 단계는 홈·달력 경로 반복과 알림 탭 바꾸기로 확인, PRODUCT "디데이 상세").
+        // 상세 목적지는 두 곳이다: 달력이 없으면 홈의 목적지(아래), 있으면 달력 화면 안의 목적지가 그린다.
+        // 홈의 목적지 하나로 달력 위 상세까지 그리면 달력이 스택에서 빠지고 뒤로 가면 홈으로 간다 (시뮬레이터 실행 값).
+        // 알림 탭으로 상세를 바꾸면 세션 id 가 바뀌므로 `.id` 로 새 View 를 만들어야 새 모델의 `onAppear`(압축본 읽기)가
+        // 불린다 (id 없이 바꾸면 불리지 않는다, 시뮬레이터 실행 값).
+        // 기념일 목록 목적지는 상세 목적지 내용의 `.id` 바깥에 붙인다 (`detailDestination`): 바꾸기 때 목적지가 남아 false 로 바뀌게.
+        .navigationDestination(item: Binding(
+          get: { self.flow.calendar == nil ? self.flow.detail : nil },
+          set: { session in
+            if session == nil {
+              self.flow.detailDismissed()
             }
-          )) { session in
-            self.detailDestination(session)
           }
-          // 달력 (홈의 [달력으로 보기]). 닫힘은 달력 위 상세도 지운다 (`calendarDismissed()`).
-          .navigationDestination(item: Binding(
-            get: { self.flow.calendar },
-            set: { calendar in
-              if calendar == nil {
-                self.flow.calendarDismissed()
-              }
+        )) { session in
+          self.detailDestination(session)
+        }
+        // 달력 (홈의 [달력으로 보기]). 닫힘은 달력 위 상세도 지운다 (`calendarDismissed()`).
+        .navigationDestination(item: Binding(
+          get: { self.flow.calendar },
+          set: { calendar in
+            if calendar == nil {
+              self.flow.calendarDismissed()
             }
-          )) { calendar in
-            CalendarView(model: calendar.model)
-              // 달력 위 상세 (항목 탭·달력이 떠 있을 때의 알림 탭).
+          }
+        )) { calendar in
+          CalendarView(model: calendar.model)
+            // 달력 위 상세 (항목 탭·달력이 떠 있을 때의 알림 탭).
+            .navigationDestination(item: Binding(
+              get: { self.flow.detail },
+              set: { session in
+                if session == nil {
+                  self.flow.detailDismissed()
+                }
+              }
+            )) { session in
+              self.detailDestination(session)
+            }
+        }
+        // 폴더 관리 시트는 홈 위(NavigationStack 안쪽)에 띄우고, 폼은 시트 안 NavigationStack 에 push 한다.
+        .sheet(item: Binding(
+          get: { self.flow.folderManager },
+          set: { session in
+            if session == nil {
+              self.flow.folderManagerDismissed()
+            }
+          }
+        )) { session in
+          NavigationStack {
+            FolderManagerView(model: session.model)
               .navigationDestination(item: Binding(
-                get: { self.flow.detail },
-                set: { session in
-                  if session == nil {
-                    self.flow.detailDismissed()
+                get: { self.flow.folderForm },
+                set: { form in
+                  if form == nil {
+                    self.flow.folderFormDismissed()
                   }
                 }
-              )) { session in
-                self.detailDestination(session)
+              )) { form in
+                FolderFormView(model: form.model)
               }
           }
-          // 폴더 관리 시트는 홈 위(NavigationStack 안쪽)에 띄우고, 폼은 시트 안 NavigationStack 에 push 한다.
-          .sheet(item: Binding(
-            get: { self.flow.folderManager },
-            set: { session in
-              if session == nil {
-                self.flow.folderManagerDismissed()
-              }
-            }
-          )) { session in
-            NavigationStack {
-              FolderManagerView(model: session.model)
-                .navigationDestination(item: Binding(
-                  get: { self.flow.folderForm },
-                  set: { form in
-                    if form == nil {
-                      self.flow.folderFormDismissed()
-                    }
-                  }
-                )) { form in
-                  FolderFormView(model: form.model)
-                }
-            }
-            .appTheme()
-          }
-          // 앱 정보 시트 (앱 약속·개인정보 처리방침 링크·오픈소스 라이선스, AppInfoView). 닫힘([닫기]·끌어내림)은 바인딩 set(false) 로 흐름에 알린다.
-          .sheet(isPresented: Binding(
-            get: { self.flow.isInfoPresented },
-            set: { isPresented in
-              if !isPresented {
-                self.flow.infoPresentationChanged(false)
-              }
-            }
-          )) {
-            AppInfoView()
-              .appTheme()
-          }
-      }
-      // 기본 글꼴(고운돋움)·글자색·강조색. 시트 내용에도 따로 붙인다.
-      .appTheme()
-      .sheet(item: Binding(
-        get: { self.flow.editor },
-        set: { session in
-          if session == nil {
-            self.flow.editorSheetDismissed()
-          }
-        }
-      )) { session in
-        DDayEditorView(model: session.model, photoPickerButton: PhotoPickerButton.init)
           .appTheme()
-      }
-      // 첫 실행 안내 (홈 위 덮개). init 에서 만든 세션이라 첫 프레임부터 그린다. 아래 홈 불러오기·알림 회차는 그대로 돈다.
-      // 편집 시트는 흐름이 안내 중 열지 않는다 (시트는 덮개 위에 뜰 수 있어 덮개에 기대지 않는다).
-      .onboardingOverlay(self.flow.onboarding?.model)
-      // 알림 다시 예약: 앱 시작·앱 복귀 (권한 요청 없음). 홈의 복귀 처리(HomeView)와 별개다.
-      .task {
-        await self.flow.reminderModel.appLaunched()
-      }
-      // 알림 탭 구독 (끝나지 않는다, 위의 끝나는 회차와 따로 둔다). 콜드 스타트 탭은 이 구독보다 먼저 오고 Client 가 보관했다가 준다.
-      .task {
-        await self.flow.reminderModel.notificationOpensObserved()
-      }
-      .onChange(of: self.scenePhase) { _, phase in
-        if phase == .active {
-          Task { await self.flow.reminderModel.sceneBecameActive() }
         }
+        // 앱 정보 시트 (앱 약속·개인정보 처리방침 링크·오픈소스 라이선스, AppInfoView). 닫힘([닫기]·끌어내림)은 바인딩 set(false) 로 흐름에 알린다.
+        .sheet(isPresented: Binding(
+          get: { self.flow.isInfoPresented },
+          set: { isPresented in
+            if !isPresented {
+              self.flow.infoPresentationChanged(false)
+            }
+          }
+        )) {
+          AppInfoView()
+            .appTheme()
+        }
+    }
+    // 기본 글꼴(고운돋움)·글자색·강조색. 시트 내용에도 따로 붙인다.
+    .appTheme()
+    .sheet(item: Binding(
+      get: { self.flow.editor },
+      set: { session in
+        if session == nil {
+          self.flow.editorSheetDismissed()
+        }
+      }
+    )) { session in
+      DDayEditorView(model: session.model, photoPickerButton: PhotoPickerButton.init)
+        .appTheme()
+    }
+    // 첫 실행 안내 (홈 위 덮개). init 에서 만든 세션이라 첫 프레임부터 그린다. 아래 홈 불러오기·알림 회차는 그대로 돈다.
+    // 편집 시트는 흐름이 안내 중 열지 않는다 (시트는 덮개 위에 뜰 수 있어 덮개에 기대지 않는다).
+    .onboardingOverlay(self.flow.onboarding?.model)
+    // 알림 다시 예약: 앱 시작·앱 복귀 (권한 요청 없음). 홈의 복귀 처리(HomeView)와 별개다.
+    .task {
+      #if DEBUG
+        // 촬영 모드는 알림 권한을 읽지도, 예약·비우기도 하지 않는다.
+        guard self.screenshot == nil else { return }
+      #endif
+      await self.flow.reminderModel.appLaunched()
+    }
+    // 알림 탭 구독 (끝나지 않는다, 위의 끝나는 회차와 따로 둔다). 콜드 스타트 탭은 이 구독보다 먼저 오고 Client 가 보관했다가 준다.
+    .task {
+      await self.flow.reminderModel.notificationOpensObserved()
+    }
+    .onChange(of: self.scenePhase) { _, phase in
+      #if DEBUG
+        guard self.screenshot == nil else { return }
+      #endif
+      if phase == .active {
+        Task { await self.flow.reminderModel.sceneBecameActive() }
       }
     }
   }
