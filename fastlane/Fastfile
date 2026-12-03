@@ -174,18 +174,18 @@ platform :ios do
     if submit && app.get_live_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
       UI.user_error!("업데이트 버전은 fastlane/metadata/<언어>/release_notes.txt 가 필요합니다 (fastlane/metadata 없음)") unless upload_metadata
       # deliver 가 언어로 보지 않는 폴더(review_information 등 심사 정보, default·appleTV·iMessage)는 뺀다.
-      # default/release_notes.txt 는 deliver 가 모든 언어에 채우므로 있으면 그 언어 폴더의 파일을 대신한다.
+      # default/release_notes.txt 는 언어 폴더 파일을 대신하지 않는다: 언어 폴더에 지난 노트가 남아 있으면 deliver 가
+      # 그것을 먼저 쓰므로, 언어 폴더마다 이번 노트를 두는 규칙(PRODUCT §3)만 받는다.
       require "deliver"
-      not_languages = Deliver::Loader::EXCEPTION_DIRECTORIES + Deliver::Loader::SPECIAL_DIR_NAMES
+      not_languages = (Deliver::Loader::EXCEPTION_DIRECTORIES + Deliver::Loader::SPECIAL_DIR_NAMES).map(&:downcase)
       languages = Dir.children(METADATA_DIR).select do |name|
         File.directory?(File.join(METADATA_DIR, name)) && !not_languages.include?(name.downcase)
       end.sort
       UI.user_error!("fastlane/metadata 에 언어 폴더가 없습니다") if languages.empty?
-      has_notes = lambda do |folder|
-        notes = File.join(METADATA_DIR, folder, "release_notes.txt")
+      missing = languages.reject do |language|
+        notes = File.join(METADATA_DIR, language, "release_notes.txt")
         File.file?(notes) && !File.read(notes).strip.empty?
       end
-      missing = has_notes.call(Deliver::Loader::DEFAULT_DIR_NAME) ? [] : languages.reject { |language| has_notes.call(language) }
       unless missing.empty?
         UI.user_error!("업데이트 버전은 모든 언어 폴더에 release_notes.txt 가 필요합니다 (태그 전 PR 에서 갱신). 없음: #{missing.join(', ')}")
       end
