@@ -69,7 +69,8 @@ footer { color: var(--secondary); font-size: 0.85rem; text-align: center; margin
 .shared p { margin: 4px 0; }
 .shared-title { font-size: 1.3rem; font-weight: 700; overflow-wrap: anywhere; }
 .shared-date, .shared-repeat { color: var(--secondary); }
-a.store {
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+a.store, a.open-app {
   display: inline-block;
   background: #ff8fb1;
   color: #2a2430;
@@ -78,3 +79,5 @@ a.store {
   border-radius: 999px;
   padding: 10px 20px;
 }
+a.open-app { background: transparent; color: var(--accent-text); border: 2px solid #ff8fb1; padding: 8px 18px; }
+a.open-app[hidden] { display: none; }

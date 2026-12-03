@@ -6,7 +6,9 @@
   var KNOWN_VERSION = "1";
   var REPEAT = { none: true, yearly: true };
   var COUNTING = { dday: true, dplus: true, dayone: true };
-  // 제목은 앱이 글자 수로 제한한다. 여기서는 터무니없이 긴 값만 막는다.
+  // [디데이 앱에서 열기]가 쓰는 앱 전용 주소. 인앱 브라우저(카카오톡 등)에서는 유니버설 링크가 앱을 열지 않는다.
+  var APP_URL_PREFIX = "zopandagom-dday://share";
+  // 제목은 앱이 1~200자로 제한한다. 여기서는 터무니없이 긴 값만 막는다.
   var MAX_TITLE_CODE_POINTS = 1000;
 
   function has(object, key) {
@@ -101,7 +103,8 @@
   }
 
   // 처음 연 주소의 '#' 뒤만 쓴다. 언어 링크 등으로 '#' 가 바뀌어도 받은 디데이는 그대로 둔다.
-  var result = parse(location.hash);
+  var sharedHash = location.hash;
+  var result = parse(sharedHash);
 
   function render() {
     var articles = document.querySelectorAll("article[lang]");
@@ -116,6 +119,11 @@
         article.querySelector('[data-field="date"]').textContent = dateText(result.dDay, language);
         article.querySelector('[data-field="repeat"]').hidden = !result.dDay.yearly;
       }
+      // 읽은 링크일 때만 앱 전용 주소로 같은 '#' 뒤를 그대로 넘긴다.
+      var openApp = article.querySelector("[data-open-app]");
+      openApp.hidden = result.state !== "ok";
+      if (result.state === "ok") openApp.href = APP_URL_PREFIX + sharedHash;
+      else openApp.removeAttribute("href");
       article.querySelector('[data-state="empty"]').hidden = result.state !== "empty";
       article.querySelector('[data-state="invalid"]').hidden = result.state !== "invalid";
       article.querySelector('[data-state="newer"]').hidden = result.state !== "newer";
