@@ -29,7 +29,7 @@ make test-hooks  # git 훅 동작 테스트만 (임시 레포에서 main 커밋�
 make lint        # 포맷·아키텍처 규칙 검사 (make format 으로 자동 수정)
 ```
 
-`vX.Y.Z` 태그를 main 커밋에 push 하면 GitHub Actions(`release.yml`)가 fastlane 으로 서명·App Store Connect 업로드·심사 제출까지 하고, 통과하면 자동 공개한다. GitHub Release 노트도 함께 게시한다 ([PRODUCT §3 태그 출시](docs/PRODUCT.md#3-프로젝트-규칙)).
+`vX.Y.Z` 태그를 main 의 머지 커밋에 push 하면 GitHub Actions(`release.yml`)가 fastlane 으로 서명·App Store Connect 업로드·심사 제출까지 하고, 통과하면 자동 공개한다. GitHub Release 노트도 함께 게시한다 ([PRODUCT §3 태그 출시](docs/PRODUCT.md#3-프로젝트-규칙)).
 
 ## 문서
 - [제품 결정: 약속·기술 결정·프로젝트 규칙](docs/PRODUCT.md)
