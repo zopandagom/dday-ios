@@ -50,7 +50,13 @@ public enum Env {
 
 public extension Project {
   /// 앱 조립 지점. Feature 와 Client Impl 을 모두 알고 있는 유일한 모듈.
-  static func app(infoPlist: [String: Plist.Value], dependencies: [TargetDependency]) -> Project {
+  /// - Parameter entitlements: 앱 타깃에만 넣는 entitlements (Example 앱에는 넣지 않는다). Tuist 가
+  ///   `Derived/Entitlements/DDay.entitlements` 를 만들고 `CODE_SIGN_ENTITLEMENTS` 로 연결한다.
+  static func app(
+    infoPlist: [String: Plist.Value],
+    entitlements: [String: Plist.Value] = [:],
+    dependencies: [TargetDependency]
+  ) -> Project {
     Project(
       name: "App",
       options: Env.projectOptions,
@@ -65,6 +71,7 @@ public extension Project {
           infoPlist: .extendingDefault(with: Env.appInfoPlist.merging(Env.releaseInfoPlist) { $1 }
             .merging(infoPlist) { $1 }),
           buildableFolders: ["Sources", "Resources"],
+          entitlements: entitlements.isEmpty ? nil : .dictionary(entitlements),
           dependencies: dependencies
         ),
       ]
