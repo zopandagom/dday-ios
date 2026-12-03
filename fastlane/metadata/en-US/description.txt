@@ -1,6 +1,6 @@
 Count down to the days that matter, beautifully.
 
-D-Day collects the days you're waiting for and the days you've come through, like birthdays, anniversaries and family milestones, as photo cards. It's completely free with no ads. No sign-in, no servers: your D-days and photos are stored only on your device and never sent anywhere.
+D-Day collects the days you're waiting for and the days you've come through, like birthdays, anniversaries and family milestones, as photo cards. It's completely free with no ads. No sign-in, no servers: your D-days and photos are stored only on your device, and nothing leaves it except a D-day link you share yourself.
 
 ■ Photo cards
 - Decorate each D-day with your own photo or a built-in background
@@ -26,7 +26,7 @@ D-Day collects the days you're waiting for and the days you've come through, lik
 
 ■ Our promises
 - Completely free: no ads, no in-app purchases
-- No sign-in, no servers: your data stays on your device
+- No sign-in, no servers: your data is stored only on your device (only a D-day link you share yourself leaves it)
 - Only the photos you pick are used (no full photo library access)
 
 Available in English and Korean, with dark mode.
