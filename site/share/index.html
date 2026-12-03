@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- 디데이 공유 링크가 앱이 없는 기기에서 열리는 페이지 (docs/PRODUCT.md §2 "디데이 공유 링크").
+     앱이 깔린 기기에서는 유니버설 링크라 이 페이지 대신 앱이 열린다.
+     디데이 내용은 주소의 '#' 뒤에만 있어 서버(GitHub Pages)로 가지 않고, share.js 가 이 기기 안에서만 읽어 보인다.
+     외부 스크립트·글꼴·분석을 넣지 않는다 (docs/PRODUCT.md §3 "개인정보 문서 동기화"). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <!-- 메시지 앱 링크 미리보기용. 미리보기는 '#' 뒤를 받지 않으므로 디데이 내용 없이 고정 문구다. -->
+  <meta property="og:title" content="D-Day · 디데이">
+  <meta property="og:description" content="Someone shared a D-Day with you. · 디데이를 받았어요.">
+  <title>D-Day</title>
+  <link rel="stylesheet" href="../style.css">
+  <script src="../lang.js"></script>
+  <script src="share.js"></script>
+</head>
+<body>
+<main>
+  <article lang="en" id="en">
+    <h1>Someone shared a D-Day</h1>
+    <section class="shared" hidden>
+      <p class="shared-title" data-field="title"></p>
+      <p class="shared-date" data-field="date"></p>
+      <p class="shared-repeat" data-field="repeat" hidden>Every year</p>
+    </section>
+    <p class="summary" data-state="empty" hidden>This link has no D-Day in it. Please ask for the link again.</p>
+    <p class="summary" data-state="invalid" hidden>This link can't be read. Please ask for the link again.</p>
+    <p class="summary" data-state="newer" hidden>This link was made by a newer version of the app. Please update D-Day, then tap the link again.</p>
+    <p><a class="store" href="https://apps.apple.com/app/id6842225654">Get D-Day on the App Store</a></p>
+    <h2>To save it</h2>
+    <ol>
+      <li>Install D-Day (free, no ads).</li>
+      <li>Tap the link again in the app where you got it (Messages, KakaoTalk and so on). D-Day opens and you can save it.</li>
+    </ol>
+    <p class="meta">Typing or pasting the link into Safari's address bar opens this page instead of the app.
+      This page reads the D-Day only on your device and sends nothing to a server.</p>
+  </article>
+
+  <article lang="ko" id="ko">
+    <h1>디데이를 받았어요</h1>
+    <section class="shared" hidden>
+      <p class="shared-title" data-field="title"></p>
+      <p class="shared-date" data-field="date"></p>
+      <p class="shared-repeat" data-field="repeat" hidden>매년 반복</p>
+    </section>
+    <p class="summary" data-state="empty" hidden>링크에 디데이가 없어요. 링크를 다시 받아 주세요.</p>
+    <p class="summary" data-state="invalid" hidden>링크를 읽을 수 없어요. 링크를 다시 받아 주세요.</p>
+    <p class="summary" data-state="newer" hidden>새 버전의 앱으로 만든 링크예요. 디데이 앱을 업데이트한 뒤 링크를 다시 눌러 주세요.</p>
+    <p><a class="store" href="https://apps.apple.com/app/id6842225654">App Store 에서 디데이 받기</a></p>
+    <h2>저장하려면</h2>
+    <ol>
+      <li>디데이 앱을 설치해 주세요 (완전 무료·광고 없음).</li>
+      <li>링크를 받은 앱(메시지·카카오톡 등)에서 링크를 다시 눌러 주세요. 디데이 앱이 열리고 저장할 수 있어요.</li>
+    </ol>
+    <p class="meta">Safari 주소창에 링크를 직접 입력하거나 붙여 넣으면 앱 대신 이 페이지가 열려요.
+      이 페이지는 디데이를 이 기기 안에서만 읽고 서버로 보내지 않아요.</p>
+  </article>
+
+  <footer>D-Day · <a href="../privacy.html">Privacy · 개인정보 처리방침</a> · <a href="../support.html">Support · 지원</a></footer>
+</main>
+</body>
+</html>
