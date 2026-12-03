@@ -125,8 +125,14 @@ public enum DDayShareLink {
     text.replacingOccurrences(of: "+", with: " ").removingPercentEncoding
   }
 
+  /// 제목 앞뒤에서 지우는 글자: `whitespacesAndNewlines` 에 U+FEFF(BOM·zero width no-break space)를 더한다.
+  /// U+FEFF 가 `whitespacesAndNewlines` 에 드는지는 Foundation 버전마다 달라서(macOS 27.2 에서는 빠짐) 직접 넣어
+  /// 어느 OS 에서든 같은 링크를 같게 판정한다. JS `trim()` 도 U+FEFF 를 지운다.
+  private static let trimmedCharacters = CharacterSet.whitespacesAndNewlines
+    .union(CharacterSet(charactersIn: "\u{FEFF}"))
+
   private static func trimmed(_ text: String) -> String {
-    text.trimmingCharacters(in: .whitespacesAndNewlines)
+    text.trimmingCharacters(in: self.trimmedCharacters)
   }
 
   /// `키=값` 을 `&` 로 나눠 디코딩한 사전. 빈 조각·`=` 없는 조각·디코딩 실패·같은 키 두 번이면 nil.

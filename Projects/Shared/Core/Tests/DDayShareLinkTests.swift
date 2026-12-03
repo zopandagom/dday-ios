@@ -93,6 +93,9 @@ struct DDayShareLinkTests {
     #expect(DDayShareLink.fragment(for: ShareSample.content(" \n\t ")) == nil)
     #expect(DDayShareLink.url(for: ShareSample.content("   ")) == nil)
     #expect(DDayShareLink.sharingTitle("") == nil)
+    // U+FEFF 는 Foundation 버전과 무관하게 지운다 (macOS 27.2 의 whitespacesAndNewlines 에는 없다)
+    #expect(DDayShareLink.sharingTitle("\u{FEFF}우리\u{FEFF}") == "우리")
+    #expect(DDayShareLink.sharingTitle("\u{FEFF}") == nil)
   }
 
   @Test("200자보다 긴 제목은 앞 200자(Character, 가족 이모지도 한 글자)만 담는다")
@@ -292,7 +295,7 @@ struct DDayShareLinkTests {
       ShareSample.dated("d=2026-03-01&cal=Solar"), ShareSample.dated("d=2026-03-01"),
       ShareSample.dated("d=2026-03-01&cal=solar&leap=1"), ShareSample.dated("d=2023-02-15&cal=lunar&leap=0"),
       ShareSample.dated("d=2023-02-15&cal=lunar&leap="),
-      // 제목이 U+FEFF 하나: iOS 의 `whitespacesAndNewlines` 정리가 지워 빈 제목이 된다 (웹은 JS trim 이 지워 같은 거절)
+      // 제목이 U+FEFF 하나: 앱 정리 집합에 직접 넣어 OS 와 무관하게 빈 제목이 된다 (웹은 JS trim 이 지워 같은 거절)
       ShareSample.titled("%EF%BB%BF"),
       // r·c
       "v=1&t=a&d=2026-03-01&cal=solar&r=None&c=dday", "v=1&t=a&d=2026-03-01&cal=solar&r=&c=dday",
