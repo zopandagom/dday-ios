@@ -1,5 +1,5 @@
 {
-  "sourceLanguage" : "ko",
+  "sourceLanguage" : "en",
   "strings" : {
     "home.add" : {
       "extractionState" : "manual",
@@ -466,7 +466,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Loading"
+            "value" : "Loading…"
           }
         },
         "ko" : {
@@ -619,7 +619,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every 100 days"
+            "value" : "Every 100 Days"
           }
         },
         "ko" : {
@@ -670,7 +670,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't Save"
+            "value" : "Couldn't Save Milestone Settings"
           }
         },
         "ko" : {
@@ -976,7 +976,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every year"
+            "value" : "Every Year"
           }
         },
         "ko" : {
@@ -1010,7 +1010,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Days left (D-day)"
+            "value" : "Days Left (D-Day)"
           }
         },
         "ko" : {
@@ -1027,7 +1027,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Days since (D+)"
+            "value" : "Days Since (D+)"
           }
         },
         "ko" : {
@@ -1095,7 +1095,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap + to add a D-day to this folder"
+            "value" : "Tap + to add a D-Day to this folder"
           }
         },
         "ko" : {
@@ -1112,7 +1112,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No D-days in this folder"
+            "value" : "No D-Days in This Folder"
           }
         },
         "ko" : {
@@ -1129,7 +1129,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "D-days without a folder show up here"
+            "value" : "D-Days without a folder show up here"
           }
         },
         "ko" : {
@@ -1146,7 +1146,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No unfiled D-days"
+            "value" : "No Unfiled D-Days"
           }
         },
         "ko" : {
@@ -1248,7 +1248,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your D-days and photos are saved only on this device"
+            "value" : "Your D-Days and photos are saved only on this device"
           }
         },
         "ko" : {

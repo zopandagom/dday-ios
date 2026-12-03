@@ -14,7 +14,7 @@ struct CalendarTextTests {
   @Test(
     "항목 종류 문구 (ko·en)",
     arguments: [
-      (CalendarEntryKind.target, "D-day", "D-day"),
+      (CalendarEntryKind.target, "D-day", "D-Day"),
       (.start, "시작일", "Start date"),
       (.anniversary(years: 1), "1주년", "1-year anniversary"),
       (.daysSince(1000), "D+1000", "D+1000"),
@@ -51,8 +51,8 @@ struct CalendarTextTests {
     "날짜 칸 VoiceOver 라벨: 오늘 여부와 개수(0·1·2)",
     arguments: [
       (0, false, "12월 25일 금요일", "Friday, December 25"),
-      (1, false, "12월 25일 금요일, 디데이 1개", "Friday, December 25, 1 D-day"),
-      (2, true, "오늘, 12월 25일 금요일, 디데이 2개", "Today, Friday, December 25, 2 D-days"),
+      (1, false, "12월 25일 금요일, 디데이 1개", "Friday, December 25, 1 D-Day"),
+      (2, true, "오늘, 12월 25일 금요일, 디데이 2개", "Today, Friday, December 25, 2 D-Days"),
       (0, true, "오늘, 12월 25일 금요일", "Today, Friday, December 25"),
     ]
   )
@@ -76,7 +76,7 @@ struct CalendarTextTests {
       (CalendarText.today, "오늘", "Today"),
       (CalendarText.previousMonth, "이전 달", "Previous Month"),
       (CalendarText.nextMonth, "다음 달", "Next Month"),
-      (CalendarText.emptyTitle, "이 날은 디데이가 없어요", "Nothing on this day"),
+      (CalendarText.emptyTitle, "이 날은 디데이가 없어요", "Nothing on This Day"),
       (CalendarText.emptyMessage, "다른 날을 골라 보세요", "Pick another day"),
     ]
   )
@@ -102,7 +102,7 @@ struct CalendarTextTests {
   func addOnDayAccessibility() {
     let day = CalendarSample.day(2026, 12, 25)
     #expect(CalendarText.addOnDayAccessibility(day, locale: Self.korean) == "12월 25일 (금)에 디데이 추가")
-    #expect(CalendarText.addOnDayAccessibility(day, locale: Self.english) == "Add D-day on Fri, December 25")
+    #expect(CalendarText.addOnDayAccessibility(day, locale: Self.english) == "Add D-Day on Fri, December 25")
   }
 
   @Test("연월 창 연도 제목 (자릿수 구분 없음)")
@@ -137,7 +137,7 @@ struct CalendarTextTests {
     #expect(CalendarText.dayAccessibilityLabel(day, entryCount: 2, isToday: true, lunar: plain, locale: Self.korean)
       == "오늘, 12월 25일 금요일, 음력 11월 7일, 디데이 2개")
     #expect(CalendarText.dayAccessibilityLabel(day, entryCount: 2, isToday: true, lunar: plain, locale: Self.english)
-      == "Today, Friday, December 25, lunar 11/7, 2 D-days")
+      == "Today, Friday, December 25, lunar 11/7, 2 D-Days")
     #expect(CalendarText.dayAccessibilityLabel(day, entryCount: 0, isToday: false, lunar: leap, locale: Self.korean)
       == "12월 25일 금요일, 음력 윤6월 1일")
     #expect(CalendarText.dayAccessibilityLabel(day, entryCount: 0, isToday: false, lunar: leap, locale: Self.english)

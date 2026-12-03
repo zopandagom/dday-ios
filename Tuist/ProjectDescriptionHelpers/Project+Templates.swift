@@ -5,13 +5,16 @@ public enum Env {
   public static let bundleIdPrefix = "com.zopandagom.dday"
   public static let destinations: Destinations = [.iPhone]
   public static let deploymentTargets: DeploymentTargets = .iOS("18.0")
+  /// 모든 프로젝트(App·Feature·Client·Shared)의 언어 설정. 개발(대체) 언어는 영어이고 한국어를 함께 지원한다.
+  /// 기기 언어가 ko·en 어느 것도 아니면 앱이 영어로 떨어지고, 앱 로캘(`Locale.current`)과 하위 번들 문구도 영어를 따른다.
+  static let projectOptions: Project.Options = .options(defaultKnownRegions: ["en", "ko"], developmentRegion: "en")
   /// 앱 타깃(App·Example) Info.plist 에 공통으로 넣는 값.
-  /// `CFBundleLocalizations`: 하위 리소스 번들(Feature 문구)의 언어가 메인 앱의 지원 언어를 따르므로 ko·en 을 선언한다.
+  /// `CFBundleLocalizations`: 하위 리소스 번들(Feature 문구)의 언어가 메인 앱의 지원 언어를 따르므로 en·ko 를 선언한다.
   /// 없으면 하위 번들 언어가 메인 앱 developmentRegion 하나로 고정된다.
   /// `UISupportedInterfaceOrientations`: 세로 화면만 지원한다 (PRODUCT §2 "최소 지원").
   static let appInfoPlist: [String: Plist.Value] = [
     "UILaunchScreen": [:],
-    "CFBundleLocalizations": ["ko", "en"],
+    "CFBundleLocalizations": ["en", "ko"],
     "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
   ]
   /// Apple Developer Program 팀 ID ("Joongwon Kim", 개인 팀). 실기기 빌드는 Xcode 자동 서명으로 프로비저닝한다.
@@ -36,7 +39,7 @@ public extension Project {
   static func app(infoPlist: [String: Plist.Value], dependencies: [TargetDependency]) -> Project {
     Project(
       name: "App",
-      options: .options(defaultKnownRegions: ["ko", "en"], developmentRegion: "ko"),
+      options: Env.projectOptions,
       settings: .settings(base: Env.baseSettings),
       targets: [
         .target(
@@ -69,6 +72,7 @@ public extension Project {
     let otherTestings = clients.map { TargetDependency.client(testing: $0) }
     return Project(
       name: client.rawValue,
+      options: Env.projectOptions,
       settings: .settings(base: Env.baseSettings),
       targets: [
         .module(name: client.interface, sources: "Interface", dependencies: shared + interfaceDependencies),
@@ -104,6 +108,7 @@ public extension Project {
     let shared = shared.map { TargetDependency.shared($0) }
     return Project(
       name: feature.name,
+      options: Env.projectOptions,
       settings: .settings(base: Env.baseSettings),
       targets: [
         .module(
@@ -132,6 +137,7 @@ public extension Project {
     let dependencies = dependencies.map { TargetDependency.shared($0) }
     return Project(
       name: shared.name,
+      options: Env.projectOptions,
       settings: .settings(base: Env.baseSettings),
       targets: [
         .module(name: shared.name, sources: "Sources", dependencies: dependencies),

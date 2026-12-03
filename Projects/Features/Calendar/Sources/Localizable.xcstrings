@@ -1,5 +1,5 @@
 {
-  "sourceLanguage" : "ko",
+  "sourceLanguage" : "en",
   "strings" : {
     "calendar.addOnDay" : {
       "extractionState" : "manual",
@@ -24,7 +24,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add D-day on %@"
+            "value" : "Add D-Day on %@"
           }
         },
         "ko" : {
@@ -75,7 +75,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@ D-day"
+            "value" : "%1$@, %2$@ D-Day"
           }
         },
         "ko" : {
@@ -92,7 +92,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@ D-days"
+            "value" : "%1$@, %2$@ D-Days"
           }
         },
         "ko" : {
@@ -177,7 +177,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing on this day"
+            "value" : "Nothing on This Day"
           }
         },
         "ko" : {
@@ -279,7 +279,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "D-day"
+            "value" : "D-Day"
           }
         },
         "ko" : {

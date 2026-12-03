@@ -36,7 +36,7 @@ struct HomeTextTests {
       (HomeText.infoClose, "닫기", "Close"),
       (HomeText.infoPromises, "약속", "Our Promise"),
       (HomeText.infoPromiseFree, "완전 무료, 광고 없음", "Completely free, no ads"),
-      (HomeText.infoPromiseOnDevice, "디데이와 사진은 이 기기 안에만 저장해요", "Your D-days and photos are saved only on this device"),
+      (HomeText.infoPromiseOnDevice, "디데이와 사진은 이 기기 안에만 저장해요", "Your D-Days and photos are saved only on this device"),
       (
         HomeText.infoPromiseNoServer,
         "로그인·서버 없이, 아무것도 밖으로 보내지 않아요",
@@ -99,7 +99,7 @@ struct HomeTextTests {
     "상세의 반복 문구",
     arguments: [
       (RepeatRule.none, "반복 없음", "Never"),
-      (.yearly, "매년", "Every year"),
+      (.yearly, "매년", "Every Year"),
     ]
   )
   func repeatText(rule: RepeatRule, korean: String, english: String) {
@@ -110,8 +110,8 @@ struct HomeTextTests {
   @Test(
     "상세의 세는 방식 문구",
     arguments: [
-      (CountingStyle.dDay, "남은 날 (D-day)", "Days left (D-day)"),
-      (.dPlus, "지난 날 (D+)", "Days since (D+)"),
+      (CountingStyle.dDay, "남은 날 (D-day)", "Days Left (D-Day)"),
+      (.dPlus, "지난 날 (D+)", "Days Since (D+)"),
       (.dayOne, "시작일을 1일로", "Start as Day 1"),
     ]
   )
@@ -124,10 +124,10 @@ struct HomeTextTests {
     "폴더 칩·필터 빈 화면·상세 폴더 문구",
     arguments: [
       (HomeText.filterAll, "전체", "All"),
-      (HomeText.filterEmptyFolderTitle, "이 폴더에 디데이가 없어요", "No D-days in this folder"),
-      (HomeText.filterEmptyUnfiledTitle, "미분류 디데이가 없어요", "No unfiled D-days"),
-      (HomeText.filterEmptyFolderMessage, "[+] 를 눌러 이 폴더에 디데이를 추가해 보세요", "Tap + to add a D-day to this folder"),
-      (HomeText.filterEmptyUnfiledMessage, "폴더에 넣지 않은 디데이가 여기에 보여요", "D-days without a folder show up here"),
+      (HomeText.filterEmptyFolderTitle, "이 폴더에 디데이가 없어요", "No D-Days in This Folder"),
+      (HomeText.filterEmptyUnfiledTitle, "미분류 디데이가 없어요", "No Unfiled D-Days"),
+      (HomeText.filterEmptyFolderMessage, "[+] 를 눌러 이 폴더에 디데이를 추가해 보세요", "Tap + to add a D-Day to this folder"),
+      (HomeText.filterEmptyUnfiledMessage, "폴더에 넣지 않은 디데이가 여기에 보여요", "D-Days without a folder show up here"),
       (HomeText.detailFolder, "폴더", "Folder"),
     ]
   )

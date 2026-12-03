@@ -1,5 +1,5 @@
 {
-  "sourceLanguage" : "ko",
+  "sourceLanguage" : "en",
   "strings" : {
     "reminder.body.anniversary.daysBefore %@ %@" : {
       "extractionState" : "manual",
@@ -75,7 +75,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@ days to go until %1$@ days"
+            "value" : "%2$@ days until %1$@ days"
           }
         },
         "ko" : {

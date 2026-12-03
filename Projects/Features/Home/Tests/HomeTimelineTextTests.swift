@@ -25,13 +25,13 @@ struct HomeTimelineTextTests {
   @Test("기념일 목록 체크 칩·묶음 라벨·저장 실패 알림창 문구")
   func timelineFilterTexts() {
     #expect(self.text(HomeText.timelineFilterHundredDays, Self.korean) == "100일 단위")
-    #expect(self.text(HomeText.timelineFilterHundredDays, Self.english) == "Every 100 days")
+    #expect(self.text(HomeText.timelineFilterHundredDays, Self.english) == "Every 100 Days")
     #expect(self.text(HomeText.timelineFilterAnniversaries, Self.korean) == "연 단위")
     #expect(self.text(HomeText.timelineFilterAnniversaries, Self.english) == "Yearly")
     #expect(self.text(HomeText.timelineFilterLabel, Self.korean) == "표시할 기념일")
     #expect(self.text(HomeText.timelineFilterLabel, Self.english) == "Milestones to show")
     #expect(self.text(HomeText.timelineFilterSaveFailedTitle, Self.korean) == "기념일 보기를 저장하지 못했어요")
-    #expect(self.text(HomeText.timelineFilterSaveFailedTitle, Self.english) == "Couldn't Save")
+    #expect(self.text(HomeText.timelineFilterSaveFailedTitle, Self.english) == "Couldn't Save Milestone Settings")
     #expect(self.text(HomeText.timelineFilterSaveFailedMessage, Self.korean) == "잠시 후 다시 시도해 주세요.")
     #expect(self.text(HomeText.timelineFilterSaveFailedMessage, Self.english) == "Please try again in a moment.")
   }

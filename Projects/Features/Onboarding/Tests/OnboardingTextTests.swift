@@ -20,7 +20,11 @@ struct OnboardingTextTests {
       (OnboardingText.allowNotifications, "알림 받기", "Turn On Notifications"),
       (OnboardingText.later, "나중에", "Not Now"),
       (OnboardingText.start, "시작하기", "Get Started"),
-      (OnboardingText.promiseOnDevice, "디데이와 사진은 이 기기 안에만 저장해요", "Your D-days and photos stay on this device"),
+      (
+        OnboardingText.promiseOnDevice,
+        "디데이와 사진은 이 기기 안에만 저장해요",
+        "Your D-Days and photos are saved only on this device"
+      ),
       (OnboardingText.promiseFree, "완전 무료, 광고 없음", "Completely free, no ads"),
     ]
   )
@@ -48,18 +52,18 @@ struct OnboardingTextTests {
       (
         OnboardingPage.dDays,
         "디데이를 만들고 좋아하는 사진을 붙여 예쁜 카드로 모아 봐요.",
-        "Create D-days, add your favorite photos, and keep them as pretty cards."
+        "Create D-Days, add your favorite photos, and keep them as pretty cards."
       ),
       (
         .folders,
         "생일·가족·연인처럼 폴더로 묶어 한눈에 봐요.",
-        "Group your days into folders like Birthdays, Family, and Couple."
+        "Group your days into folders like Birthday, Family, and Couple."
       ),
       (
         .notifications,
         "기본으로 7일 전·2일 전·당일 오전 9시에 알려 드려요. 디데이마다 바꿀 수 있어요.",
         "By default, you'll get reminders 7 days before, 2 days before, and on the day at 9 AM. "
-          + "You can change them for each D-day."
+          + "You can change them for each D-Day."
       ),
     ]
   )

@@ -20,7 +20,7 @@ struct ReminderTextTests {
       (.start(daysBefore: 0), "오늘부터 시작이에요", "It starts today"),
       (.start(daysBefore: 2), "시작까지 2일 남았어요", "2 days until it starts"),
       (.daysSince(100, daysBefore: 0), "오늘로 100일이 됐어요", "It's been 100 days today"),
-      (.daysSince(200, daysBefore: 7), "200일까지 7일 남았어요", "7 days to go until 200 days"),
+      (.daysSince(200, daysBefore: 7), "200일까지 7일 남았어요", "7 days until 200 days"),
       (.dayCount(100, daysBefore: 0), "오늘은 100일째 되는 날이에요", "Today is day 100"),
       (.dayCount(300, daysBefore: 30), "300일째까지 30일 남았어요", "30 days until day 300"),
       (.anniversary(years: 1, daysBefore: 0), "오늘은 1주년이에요", "Today is your 1-year anniversary"),

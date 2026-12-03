@@ -55,7 +55,7 @@ enum CalendarText {
     )
   }
 
-  /// [이 날 추가]의 VoiceOver 라벨 ("12월 25일 (금)에 디데이 추가", "Add D-day on Fri, December 25").
+  /// [이 날 추가]의 VoiceOver 라벨 ("12월 25일 (금)에 디데이 추가", "Add D-Day on Fri, December 25").
   static func addOnDayAccessibility(_ day: CalendarDay, locale: Locale) -> String {
     self.localized(self.resource("calendar.addOnDay.label \(self.dayHeader(day, locale: locale))"), locale: locale)
   }
@@ -100,7 +100,7 @@ enum CalendarText {
   }
 
   /// 날짜 칸의 VoiceOver 라벨 ("오늘, 12월 25일 금요일, 음력 11월 7일, 디데이 2개",
-  /// "Today, Friday, December 25, lunar 11/7, 2 D-days"). 오늘이 아니면 "오늘" 없음, 음력이 nil 이면 음력 구절 없음,
+  /// "Today, Friday, December 25, lunar 11/7, 2 D-Days"). 오늘이 아니면 "오늘" 없음, 음력이 nil 이면 음력 구절 없음,
   /// 항목이 없으면 개수 없음.
   static func dayAccessibilityLabel(
     _ day: CalendarDay,
