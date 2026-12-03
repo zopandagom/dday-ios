@@ -31,7 +31,7 @@ concurrency:
 permissions: {}
 
 jobs:
-  # macOS 잡을 띄우기 전에 태그 형식·main 포함·Secrets·스토어 URL(처리방침·지원 페이지 200, 실제 출시만)을 싸게 검사한다.
+  # macOS 잡을 띄우기 전에 태그 형식·main 의 머지 커밋인지·Secrets·스토어 URL(처리방침·지원 페이지 200, 실제 출시만)을 싸게 검사한다.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # 태그 커밋이 main 의 조상인지 보려면 main 이력 전체가 필요하다
+          fetch-depth: 0 # 태그 커밋이 main 의 first-parent 사슬에 있는지 보려면 main 이력 전체가 필요하다
           persist-credentials: false
       - name: main 받기
         # checkout 이 가져오는 ref 에 기대지 않고 origin/main 을 명시적으로 받는다. 공개 레포라 인증이 필요 없다.

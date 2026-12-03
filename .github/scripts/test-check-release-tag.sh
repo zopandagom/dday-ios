@@ -3,7 +3,7 @@
 # make test-release-tag 가 실행하고, make test(로컬·CI)가 그것을 포함한다.
 # 사용: test-check-release-tag.sh [검사 스크립트]   (기본: 이 스크립트 옆의 check-release-tag.sh)
 #   version: 1~7 (vX.Y.Z 통과, v1.0·1.0.0·앞자리 0·접미사·네 자리 거절)
-#   on-main: 8~14 (main 커밋·조상·머지 뒤 PR 커밋·annotated 태그 통과, 기능 브랜치·머지 전 PR 커밋·얕은 클론·main ref 없음 거절)
+#   on-main: 8~14 (main 커밋·main 의 옛 커밋·머지 커밋·annotated 태그 통과, 기능 브랜치·머지 전과 머지 뒤 PR 커밋·얕은 클론·main ref 없음 거절)
 # 거절은 문구까지 확인하므로 check-release-tag.sh 의 문구를 바꾸면 여기도 고친다.
 set -euo pipefail
 
@@ -92,7 +92,7 @@ expect "8. main 끝 커밋 통과" 0 "" -- on-main "$main_head" origin/main
 expect "9. main 의 옛 조상 커밋 통과" 0 "" -- on-main "$old" origin/main
 expect "10. 기능 브랜치 커밋 거절" 1 "$not_on_main" -- on-main "$feature" origin/main
 
-# 11. 머지 전 PR 브랜치 끝 커밋은 거절, Merge commit 으로 머지한 뒤에는 통과
+# 11. PR 브랜치 끝 커밋은 머지 전에도 뒤에도 거절(main 의 조상이 돼도 first-parent 사슬이 아니다), 머지 커밋은 통과
 cd "$work"
 git switch -q -c chore/pr main
 pr=$(commit pr)
@@ -102,9 +102,11 @@ expect "11a. 머지 전 PR 커밋 거절" 1 "$not_on_main" -- on-main "$pr" orig
 cd "$work"
 git switch -q main
 git merge -q --no-ff -m "Merge chore/pr" chore/pr
+merge=$(git rev-parse HEAD)
 git push -q origin main
 cd "$clone" && git fetch -q origin
-expect "11b. 머지 뒤 PR 커밋 통과" 0 "" -- on-main "$pr" origin/main
+expect "11b. 머지 뒤 PR 커밋 거절" 1 "태그 커밋이 main 의 머지 커밋이 아닙니다" -- on-main "$pr" origin/main
+expect "11c. 머지 커밋 통과" 0 "" -- on-main "$merge" origin/main
 
 # 12. 얕은 클론은 판정할 수 없으므로 거절
 shallow="$tmp/shallow"
