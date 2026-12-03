@@ -175,6 +175,9 @@ struct DDayApp: App {
     ), onDismiss: { self.flow.sheetDidDismiss() }, content: { session in
       DDayEditorView(model: session.model, photoPickerButton: PhotoPickerButton.init)
         .appTheme()
+        // 받은 링크로 연 시트가 실제로 떴는지 흐름이 확인한다
+        // (안 뜨면 3초 뒤 세션을 닫고 한 번 다시 연다, PRODUCT "디데이 공유 링크").
+        .onAppear { self.flow.editorSheetAppeared(session.id) }
     })
     // 받은 공유 링크를 열 수 없음 (거절·새 버전). 닫힘([확인])은 바인딩 set(false) 로만 받는다.
     // 다른 표시 위에서 띄워도 SwiftUI 가 그것을 내리고 이 알림창을 띄운다 (iOS 27 시뮬레이터 실행 값).

@@ -76,7 +76,7 @@ import ReminderFeature
 ///   불리지 않는다). 바뀐 앞 상세에서 연 편집의 늦은 결과는 새 상세 모델이 id 로 걸러 화면에 닿지 않는다.
 ///   상세 공유 시트가 떠 있는 동안의 알림 탭도 시트와 같이 무시한다.
 /// - 공유 링크: App 루트 `onOpenURL` 로 받은 디데이 공유 링크는 Feature 의 순수 값 `ShareLinkInbox` 가 보류·처리를 판단하고
-///   (`shareLinkInbox`), 정상이면 받은 값으로 추가 편집을 열고 거절·새 버전이면 루트 알림창을 띄운다 (`AppFlow+ShareLink.swift`).
+///   (`shareLinks.inbox`), 정상이면 받은 값으로 추가 편집을 열고 거절·새 버전이면 루트 알림창을 띄운다 (`AppFlow+ShareLink.swift`).
 @MainActor
 @Observable
 final class AppFlow {
@@ -93,8 +93,8 @@ final class AppFlow {
   private(set) var isInfoPresented = false
   /// 떠 있는(또는 첫 화면에 띄울) 첫 실행 안내. init 에서 표시를 읽어 정하고, 끝나면 nil. 다시 생기지 않는다.
   private(set) var onboarding: OnboardingSession?
-  /// 받은 공유 링크의 보류와 공유 링크 알림창 (`AppFlow+ShareLink.swift`). 바꾸는 곳은 아래 `shareLinkInbox…` 이벤트 셋뿐이다.
-  private(set) var shareLinkInbox = ShareLinkInbox()
+  /// 받은 공유 링크의 보류·알림창·받은 편집 기다림 (`AppFlow+ShareLink.swift`, 이름 있는 이벤트로만 바뀐다).
+  let shareLinks = ShareLinkState()
 
   @ObservationIgnored private var presentation = DDayEditorPresentation()
   @ObservationIgnored private var folderPresentation = FolderManagerPresentation()
@@ -156,6 +156,7 @@ final class AppFlow {
 
   /// 시트 바인딩의 set(nil): 끌어내려 닫힘. 떠 있던 세션이면 먼저 editor 를 nil 로 두고 그 모델에 `sheetDismissed()` 를 알린다.
   /// 이미 닫혔으면(프로그램으로 nil 로 바꾼 뒤 다시 불림) `dismissed()` 가 nil 이라 아무것도 하지 않는다.
+  /// 받은 편집이 시간 안에 나타나지 않을 때(`sharedEditorAppearanceTimedOut`, 시트가 뜨지 않아 `onDismiss` 없음)도 부른다.
   func editorSheetDismissed() {
     guard let dismissedID = self.presentation.dismissed(), let session = self.editor else { return }
     assert(session.id == dismissedID, "editor 와 presentation 의 세션이 어긋났다")
@@ -221,19 +222,6 @@ final class AppFlow {
   /// 알림 탭 보류를 바꾼다. 알림 탭 판단(AppFlow+NotificationOpen.swift)만 부른다.
   func pendingOpenChanged(_ id: UUID?) {
     self.pendingOpenedDDayID = id
-  }
-
-  /// 공유 링크를 받음 / 공유 링크 알림창이 닫힘 / 처리할 다음 일. 공유 링크 처리(AppFlow+ShareLink.swift)만 부른다.
-  func shareLinkInboxReceived(_ result: DDayShareLinkResult, presentedContent: DDayShareContent?) {
-    self.shareLinkInbox.received(result, presentedContent: presentedContent)
-  }
-
-  func shareLinkInboxAlertDismissed() {
-    self.shareLinkInbox.alertDismissed()
-  }
-
-  func shareLinkInboxNext(_ context: ShareLinkInbox.Context) -> ShareLinkInbox.Action? {
-    self.shareLinkInbox.next(context)
   }
 
   /// 그 디데이의 새 상세 세션을 연다 (떠 있으면 새 세션으로 바꾼다). 카드 탭·달력 항목 탭(`openDetail`)·알림 탭이 부른다.

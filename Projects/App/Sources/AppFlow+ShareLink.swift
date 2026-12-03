@@ -2,6 +2,7 @@ import Core
 import DDayEditorFeature
 import Foundation
 import HomeFeature
+import Observation
 
 // 받은 디데이 공유 링크 (docs/PRODUCT.md §2 "디데이 공유 링크"). `AppFlow` 가 길어져(file_length) 나눠 둔다.
 //
@@ -14,12 +15,50 @@ import HomeFeature
 //   상세 공유 시트가 다 내려감(상세 모델의 `onShareDismissed`), 알림창 닫힘, 첫 실행 안내 끝, 홈 불러오기 끝.
 //   시트는 바인딩 set 이 아니라 다 내려간 뒤(`onDismiss`) 풀어 내려가는 시트 위에 새 시트를 띄우지 않는다.
 // - 정상 링크는 받은 값으로 추가 편집을 연다 (폴더 미분류, 저장은 사용자가 [저장] 해야). 저장 결과는 기존 `editorFinished` 다.
+// - 회복 (PR #32 CI F1): 받은 링크로 연 편집은 시트 내용이 실제로 나타났는지(`editorSheetAppeared`) 확인한다.
+//   `ShareLinkInbox.appearanceTimeout`(3초) 안에 나타나지 않으면 SwiftUI 가 표시를 버린 것으로 보고 세션을 저장 없이 닫아
+//   `editor`·편집 표시 상태가 남아 [+]·시트·이후 링크·알림 탭이 막히는 일을 없애고, 같은 내용을 한 번만 다시 연다.
+//   예외: 이때는 `onDismiss` 를 기다리지 않고 같은 차례에 drain 한다. 시트가 늦게 떠 있었다면(느린 기기) SwiftUI 가
+//   그 시트를 내리면서 새 시트를 띄운다 (내려가는 시트 위에 띄우지 않는다는 위 원칙의 예외, 최악이면 새 시트도 버려진다).
+// - 보류 상태는 `ShareLinkState` 가 갖고 `ShareLinkInbox` 의 같은 이름 메서드로만 바꾼다 (범용 변경 통로를 두지 않는다).
+/// 받은 공유 링크의 보류·알림창·받은 편집 기다림. `AppFlow` 가 하나 갖고(`shareLinks`) 아래 확장만 부른다.
+/// 상태는 `ShareLinkInbox` 의 같은 이름 이벤트로만 바뀐다 (`AppFlow.swift` 의 파일 길이 때문에 따로 둔 보관 객체).
+@MainActor
+@Observable
+final class ShareLinkState {
+  private(set) var inbox = ShareLinkInbox()
+
+  func received(_ result: DDayShareLinkResult, presentedContent: DDayShareContent?) {
+    self.inbox.received(result, presentedContent: presentedContent)
+  }
+
+  func alertDismissed() {
+    self.inbox.alertDismissed()
+  }
+
+  func next(_ context: ShareLinkInbox.Context) -> ShareLinkInbox.Action? {
+    self.inbox.next(context)
+  }
+
+  func editorOpened(sessionID: UUID, content: DDayShareContent) {
+    self.inbox.editorOpened(sessionID: sessionID, content: content)
+  }
+
+  func editorAppeared(sessionID: UUID) {
+    self.inbox.editorAppeared(sessionID: sessionID)
+  }
+
+  func appearanceTimedOut(sessionID: UUID, isSessionPresented: Bool) -> Bool {
+    self.inbox.appearanceTimedOut(sessionID: sessionID, isSessionPresented: isSessionPresented)
+  }
+}
+
 extension AppFlow {
   /// App 루트의 `onOpenURL`: 공유 링크면 보류에 넣고 바로 처리를 시도한다.
   func shareLinkOpened(_ url: URL) {
     guard let result = DDayShareLink.read(url) else { return }
     let presentedContent = self.editor?.sharedContent
-    self.shareLinkInboxReceived(result, presentedContent: presentedContent)
+    self.shareLinks.received(result, presentedContent: presentedContent)
     self.drainShareLink()
   }
 
@@ -30,12 +69,12 @@ extension AppFlow {
 
   /// 떠 있는 공유 링크 알림창 (루트 `.alert`). nil 이면 없음.
   var shareLinkAlert: ShareLinkAlert? {
-    self.shareLinkInbox.alert
+    self.shareLinks.inbox.alert
   }
 
   /// 공유 링크 알림창 바인딩의 set(false) ([확인]). 멱등.
   func shareLinkAlertDismissed() {
-    self.shareLinkInboxAlertDismissed()
+    self.shareLinks.alertDismissed()
     self.drainShareLink()
   }
 
@@ -48,7 +87,29 @@ extension AppFlow {
         || self.detail?.model.isSharePresented == true,
       isHomeLoading: isHomeLoading
     )
-    guard case let .openEditor(content)? = self.shareLinkInboxNext(context) else { return }
+    guard case let .openEditor(content)? = self.shareLinks.next(context) else { return }
     self.openEditor(.add, sharedContent: content)
+    guard let session = self.editor, session.sharedContent == content else { return }
+    let sessionID = session.id
+    self.shareLinks.editorOpened(sessionID: sessionID, content: content)
+    Task { [weak self] in
+      try? await Task.sleep(for: ShareLinkInbox.appearanceTimeout)
+      self?.sharedEditorAppearanceTimedOut(sessionID: sessionID)
+    }
+  }
+
+  /// 편집 시트 내용의 `onAppear`: 받은 편집이 실제로 떴음. 받은 편집이 아니거나 이미 확인했으면 아무것도 하지 않는다.
+  func editorSheetAppeared(_ sessionID: UUID) {
+    self.shareLinks.editorAppeared(sessionID: sessionID)
+  }
+
+  /// 받은 편집을 연 뒤 `ShareLinkInbox.appearanceTimeout` 이 지남. 아직 나타나지 않았고 떠 있는 세션이면 닫고
+  /// (시트가 뜨지 않았으니 `onDismiss` 가 오지 않는다) 바로 drain 해 같은 내용(한 번만) 또는 더 새 링크를 연다.
+  private func sharedEditorAppearanceTimedOut(sessionID: UUID) {
+    let isSessionPresented = self.editor?.id == sessionID
+    let shouldClose = self.shareLinks.appearanceTimedOut(sessionID: sessionID, isSessionPresented: isSessionPresented)
+    guard shouldClose else { return }
+    self.editorSheetDismissed()
+    self.drainShareLink()
   }
 }
