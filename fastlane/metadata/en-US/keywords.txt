@@ -1,1 +1,1 @@
-countdown,anniversary,birthday,days since,couple,lunar,calendar,reminder,event,100 days
+anniversary,birthday,days since,couple,lunar,calendar,reminder,event,100 days,milestone
