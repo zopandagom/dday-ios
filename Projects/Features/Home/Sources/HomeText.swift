@@ -31,14 +31,6 @@ enum HomeText {
   static var filterEmptyUnfiledTitle: LocalizedStringResource { self.resource("home.filterEmpty.unfiledTitle") }
   static var filterEmptyFolderMessage: LocalizedStringResource { self.resource("home.filterEmpty.folderMessage") }
   static var filterEmptyUnfiledMessage: LocalizedStringResource { self.resource("home.filterEmpty.unfiledMessage") }
-  static var info: LocalizedStringResource { self.resource("home.info") }
-  static var infoClose: LocalizedStringResource { self.resource("home.info.close") }
-  static var infoPromises: LocalizedStringResource { self.resource("home.info.promises") }
-  static var infoPromiseFree: LocalizedStringResource { self.resource("home.info.promise.free") }
-  static var infoPromiseOnDevice: LocalizedStringResource { self.resource("home.info.promise.onDevice") }
-  static var infoPromiseNoServer: LocalizedStringResource { self.resource("home.info.promise.noServer") }
-  static var infoLicenses: LocalizedStringResource { self.resource("home.info.licenses") }
-  static var infoLicensesFooter: LocalizedStringResource { self.resource("home.info.licenses.footer") }
   static var timelineTitle: LocalizedStringResource { self.resource("home.timeline.title") }
   static var timelineToday: LocalizedStringResource { self.resource("home.timeline.today") }
   /// 기념일 목록 화면 위 체크 칩 (편집 화면 알림 범주 "100일 단위 알림"·"연 단위 알림"과 맞춘다).
@@ -306,4 +298,21 @@ enum HomeText {
   private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {
     LocalizedStringResource(key, bundle: .atURL(Bundle.module.bundleURL))
   }
+}
+
+/// 앱 정보 화면 문구. 본체 enum 길이 제한(type_body_length) 때문에 확장으로 나눈다.
+extension HomeText {
+  static var info: LocalizedStringResource { self.resource("home.info") }
+  static var infoClose: LocalizedStringResource { self.resource("home.info.close") }
+  static var infoPromises: LocalizedStringResource { self.resource("home.info.promises") }
+  static var infoPromiseFree: LocalizedStringResource { self.resource("home.info.promise.free") }
+  static var infoPromiseOnDevice: LocalizedStringResource { self.resource("home.info.promise.onDevice") }
+  static var infoPromiseNoServer: LocalizedStringResource { self.resource("home.info.promise.noServer") }
+  static var infoLicenses: LocalizedStringResource { self.resource("home.info.licenses") }
+  static var infoLicensesFooter: LocalizedStringResource { self.resource("home.info.licenses.footer") }
+  /// 음력 표 출처의 MIT 라이선스 행 (이름·라이선스 이름).
+  static var infoLicenseLunar: LocalizedStringResource { self.resource("home.info.license.lunar") }
+  static var infoLicenseLunarKind: LocalizedStringResource { self.resource("home.info.license.lunar.kind") }
+  static var infoPrivacyPolicy: LocalizedStringResource { self.resource("home.info.privacyPolicy") }
+  static var infoPrivacyPolicyFooter: LocalizedStringResource { self.resource("home.info.privacyPolicy.footer") }
 }

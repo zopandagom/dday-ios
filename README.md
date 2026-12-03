@@ -13,7 +13,7 @@
 - 달력으로 보기: 월 달력에 디데이와 켜 둔 기념일(N주년·100일 단위), 날짜를 누르면 그 날 목록, 폴더 필터, 고른 날짜에서 바로 디데이 추가, 음력 날짜 표시, 연월 바로 이동
 - 디데이 상세에서 다음 기념일을 보고, 기념일 목록(디데이 날짜·100일 단위·N주년을 날짜 순으로, 100일 단위·연 단위는 체크로 거르기)을 열면 오늘로 바로 이동
 - 로컬 알림: 기본 7일 전·2일 전·당일 오전 9시, 디데이마다 끄기·시간 설정, 디데이 알림·연 단위(N주년) 알림·100일 단위(100·200·300…일) 알림을 디데이마다 켜고 끄고 범주마다 알림 날짜(30일 전·7일 전·2일 전·당일) 켜기·끄기, 알림에 디데이 사진 썸네일 첨부, 알림을 누르면 그 디데이 상세
-- 한국어·영어, 다크 모드, 첫 실행 안내
+- 한국어·영어, 다크 모드, 첫 실행 안내, 앱 정보(약속·개인정보 처리방침·오픈소스 라이선스)
 
 ## 기술 스택
 - SwiftUI (규칙 기반 단방향 MV), Swift 6 strict concurrency, iOS 18.0+ (iPhone)
@@ -30,6 +30,8 @@ make lint        # 포맷·아키텍처 규칙 검사 (make format 으로 자동
 ```
 
 `vX.Y.Z` 태그를 main 의 머지 커밋에 push 하면 GitHub Actions(`release.yml`)가 fastlane 으로 서명·App Store Connect 업로드·심사 제출까지 하고, 통과하면 자동 공개한다. GitHub Release 노트도 함께 게시한다 ([PRODUCT §3 태그 출시](docs/PRODUCT.md#3-프로젝트-규칙)).
+
+개인정보 처리방침·지원 페이지는 `site/` 에 있고, main 에 머지되면 GitHub Actions(`pages.yml`)가 [GitHub Pages](https://zopandagom.github.io/dday-ios/) 로 게시한다. 앱 정보 화면의 처리방침 링크와 스토어 URL 이 이 주소를 가리킨다 ([PRODUCT §2](docs/PRODUCT.md#2-확정된-기술-결정)). 문의는 [GitHub Issues](https://github.com/zopandagom/dday-ios/issues).
 
 ## 문서
 - [제품 결정: 약속·기술 결정·프로젝트 규칙](docs/PRODUCT.md)
