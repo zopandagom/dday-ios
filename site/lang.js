@@ -19,6 +19,11 @@
     for (var i = 0; i < articles.length; i++) {
       articles[i].classList.toggle("shown", articles[i].lang === language);
     }
+    // 꼬리말 링크(다른 페이지)가 지금 고른 언어를 이어받게 한다.
+    var links = document.querySelectorAll("footer a");
+    for (var j = 0; j < links.length; j++) {
+      links[j].hash = language;
+    }
     var title = document.querySelector("article.shown h1");
     if (title) document.title = title.textContent + " · D-Day";
   }
