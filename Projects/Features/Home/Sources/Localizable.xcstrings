@@ -885,6 +885,23 @@
         }
       }
     },
+    "home.detail.share" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유"
+          }
+        }
+      }
+    },
     "home.detail.date" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1265,13 +1282,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No sign-in, no servers: nothing leaves your device"
+            "value" : "No sign-in, no servers: only D-Day links you share leave your device"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "로그인·서버 없이, 아무것도 밖으로 보내지 않아요"
+            "value" : "로그인·서버 없이, 직접 공유한 디데이 링크만 밖으로 나가요"
           }
         }
       }

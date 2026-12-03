@@ -90,6 +90,7 @@ final class ExampleState {
       store: setup.store,
       photoClient: setup.photoClient,
       today: CalendarDay(Date(), in: .autoupdatingCurrent),
+      sharedContent: setup.sharedContent,
       folders: setup.folders,
       defaultFolderID: setup.defaultFolderID,
       isNotificationDenied: setup.isNotificationDenied,

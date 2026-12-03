@@ -22,8 +22,8 @@ struct OnboardingTextTests {
       (OnboardingText.start, "시작하기", "Get Started"),
       (
         OnboardingText.promiseOnDevice,
-        "디데이와 사진은 이 기기 안에만 저장해요",
-        "Your D-Days and photos are saved only on this device"
+        "디데이와 사진은 이 기기 안에만 저장해요 (직접 공유한 디데이 링크만 밖으로 나가요)",
+        "Your D-Days and photos are saved only on this device (only D-Day links you share leave it)"
       ),
       (OnboardingText.promiseFree, "완전 무료, 광고 없음", "Completely free, no ads"),
     ]

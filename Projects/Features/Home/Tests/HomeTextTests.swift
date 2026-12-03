@@ -39,8 +39,8 @@ struct HomeTextTests {
       (HomeText.infoPromiseOnDevice, "디데이와 사진은 이 기기 안에만 저장해요", "Your D-Days and photos are saved only on this device"),
       (
         HomeText.infoPromiseNoServer,
-        "로그인·서버 없이, 아무것도 밖으로 보내지 않아요",
-        "No sign-in, no servers: nothing leaves your device"
+        "로그인·서버 없이, 직접 공유한 디데이 링크만 밖으로 나가요",
+        "No sign-in, no servers: only D-Day links you share leave your device"
       ),
       (HomeText.infoLicenses, "오픈소스 라이선스", "Open Source Licenses"),
       (
@@ -65,6 +65,12 @@ struct HomeTextTests {
   func infoTexts(resource: LocalizedStringResource, korean: String, english: String) {
     #expect(self.text(resource, Self.korean) == korean)
     #expect(self.text(resource, Self.english) == english)
+  }
+
+  @Test("상세 툴바 [공유] 접근성 라벨 (ko·en)")
+  func detailShare() {
+    #expect(self.text(HomeText.detailShare, Self.korean) == "공유")
+    #expect(self.text(HomeText.detailShare, Self.english) == "Share")
   }
 
   @Test(

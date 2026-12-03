@@ -166,6 +166,35 @@ struct DDayEditorTextTests {
     #expect(self.text(DDayEditorText.alertMessage(.saveFailed, isStoredPhotoLost: true), Self.korean)
       == self.text(DDayEditorText.alertMessage(.saveFailed), Self.korean))
   }
+
+  @Test("받은 공유 링크: 편집 안내 줄과 알림창 제목·본문·버튼 (ko·en)")
+  func shareLinkTexts() {
+    let items = [
+      ExpectedText(
+        DDayEditorText.shareLinkNotice,
+        "링크로 받은 디데이예요. 내용을 확인하고 저장해 주세요.",
+        "This D-Day came from a shared link. Check it and save it."
+      ),
+      ExpectedText(ShareLinkAlert.invalid.title, "디데이 링크를 열 수 없어요", "Couldn't Open This D-Day Link"),
+      ExpectedText(
+        ShareLinkAlert.invalid.message,
+        "링크가 잘렸거나 잘못된 것 같아요. 보낸 사람에게 다시 보내 달라고 해 주세요.",
+        "The link may be incomplete or broken. Ask the sender to share it again."
+      ),
+      ExpectedText(ShareLinkAlert.newerVersion.title, "앱 업데이트가 필요해요", "Update Required"),
+      ExpectedText(
+        ShareLinkAlert.newerVersion.message,
+        "새 버전의 디데이 앱에서 만든 링크예요. App Store 에서 앱을 업데이트한 뒤 링크를 다시 열어 주세요.",
+        "This link was made with a newer version of D-Day. Update the app from the App Store, then open the link again."
+      ),
+      ExpectedText(ShareLinkAlert.invalid.confirm, "확인", "OK"),
+      ExpectedText(ShareLinkAlert.newerVersion.confirm, "확인", "OK"),
+    ]
+    for item in items {
+      #expect(self.text(item.resource, Self.korean) == item.korean)
+      #expect(self.text(item.resource, Self.english) == item.english)
+    }
+  }
 }
 
 /// 문구 하나의 기대값 (ko·en).

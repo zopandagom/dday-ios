@@ -1,17 +1,45 @@
+import CalendarFeature
 import DDayEditorFeature
+import DDayStoreInterface
 import Foundation
 import HomeFeature
 import LocalNotificationInterface
 import OnboardingFeature
 import ReminderFeature
 
-// 알림 탭 판단·알림 다시 예약·권한 바뀜 전달. `AppFlow` 가 길어져(file_length) 상태·전이 코드와 나눠 둔다
-// (흐름 설명은 `AppFlow` 머리 주석 "알림 탭").
+// 알림 탭 판단·알림 다시 예약(편집 밖 삭제 결과 전달 포함)·권한 바뀜 전달. `AppFlow` 가 길어져(file_length) 상태·전이 코드와
+// 나눠 둔다 (흐름 설명은 `AppFlow` 머리 주석 "알림 탭"·"알림").
 extension AppFlow {
   /// 디데이가 바뀜: 알림을 다시 예약한다. 결과는 기다리지 않는다 (겹친 요청은 `reminderModel` 이 한 번 더로 모은다).
   func rescheduleReminders(requestAuthorizationIfNeeded: Bool) {
     let reminderModel = self.reminderModel
     Task { await reminderModel.dDaysChanged(requestAuthorizationIfNeeded: requestAuthorizationIfNeeded) }
+  }
+
+  /// 카드 탭·달력 항목 탭: 상세를 연다. 이미 떠 있으면(두 번 탭·push 중 탭) 무시한다 (알림 탭은 바꾼다, `applyOpen`).
+  /// `AppFlow.swift` 가 길어져(file_length) 여기 둔다.
+  func openDetail(_ dDay: DDay) {
+    guard self.detail == nil else { return }
+    self.presentDetail(dDay)
+  }
+
+  /// 홈 스와이프 삭제 성공 (`.notFound` 포함): 달력에도 넘기고 알림을 다시 예약한다.
+  func homeDDayDeleted(_ id: UUID) {
+    self.calendar?.model.dDayDeleted(id: id)
+    self.rescheduleReminders(requestAuthorizationIfNeeded: false)
+  }
+
+  /// 폴더와 함께 지운 디데이: 홈·상세·달력에 넘기고, 상세가 지금 보는 디데이면 상세를 닫은 뒤 알림을 다시 예약한다
+  /// (함께 지운 수만큼 불려도 `reminderModel` 이 겹친 요청을 모아 최대 두 회차).
+  func folderDDayDeleted(id: UUID) {
+    self.homeModel.dDayDeleted(id: id)
+    self.detail?.model.dDayDeleted(id: id)
+    self.calendar?.model.dDayDeleted(id: id)
+    if self.detail?.model.isRemoved == true {
+      // `detail` 은 AppFlow.swift 안에서만 바꾸므로 같은 동작(떠 있으면 nil)인 닫힘 처리를 부른다.
+      self.detailDismissed()
+    }
+    self.rescheduleReminders(requestAuthorizationIfNeeded: false)
   }
 
   /// 읽은 알림 권한이 바뀜 (`reminderModel` 의 `onAuthorizationChanged`): 떠 있는 편집 모델에 거부 여부를,
@@ -32,8 +60,9 @@ extension AppFlow {
     self.pendingOpenChanged(nil)
     let decision = ReminderOpenDecision.decide(
       // 첫 실행 안내(홈 위 덮개)도 시트와 같이 넘긴다: 안내 중 탭은 보류하지 않고 무시한다.
+      // 상세 공유 시트도 시트로 본다: 떠 있는 동안 상세를 바꾸면 버려진 View 의 공유 시트가 남는다.
       isSheetPresented: self.editor != nil || self.folderManager != nil || self.isInfoPresented
-        || self.onboarding != nil,
+        || self.onboarding != nil || self.detail?.model.isSharePresented == true,
       home: self.homeState,
       dDay: self.homeModel.dDay(id: id),
       presentedDetailDDayID: self.detail?.model.dDay.id
@@ -52,7 +81,9 @@ extension AppFlow {
   }
 
   /// 홈 불러오기가 끝남 (`homeModel` 의 `onLoadFinished`): 보류한 알림 탭이 있으면 성공일 때 다시 판단하고, 실패면 버린다.
+  /// 보류한 공유 링크도 그 뒤 처리한다 (성공·실패·알림 보류 없음 모두, `drainShareLink`).
   func homeLoadFinished(succeeded: Bool) {
+    defer { self.drainShareLink() }
     guard let id = self.pendingOpenedDDayID else { return }
     self.pendingOpenChanged(nil)
     if succeeded {

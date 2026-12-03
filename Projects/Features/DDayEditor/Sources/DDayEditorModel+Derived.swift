@@ -174,13 +174,18 @@ public extension DDayEditorModel {
   }
 
   /// - Parameter initialDate: 추가 모드의 시작 날짜 (nil 이면 `today`). 수정 모드는 무시한다.
+  /// - Parameter sharedContent: 받은 공유 링크의 내용. 추가 모드에서만 쓰고 `initialDate` 보다 우선한다.
   internal static func initialInput(
     mode: DDayEditorMode,
     today: CalendarDay,
-    initialDate: CalendarDay? = nil
+    initialDate: CalendarDay? = nil,
+    sharedContent: DDayShareContent? = nil
   ) -> InitialInput {
     switch mode {
     case .add:
+      if let sharedContent {
+        return self.sharedInput(sharedContent)
+      }
       // 처음 세는 방식(`DDaySchedule` 기본값 D-day)의 새 디데이 기본값.
       let reminder = ReminderSettings.defaults(for: .dDay)
       let date = DDayDate.solar(self.clampedSolar(initialDate ?? today))
@@ -215,6 +220,30 @@ public extension DDayEditorModel {
         )
       )
     }
+  }
+
+  /// 받은 공유 링크로 여는 추가 모드의 처음 입력: 받은 제목·날짜·반복·세는 방식, 알림은 그 세는 방식의 기본값, 나이·사진 없음.
+  /// `draft` 도 이 값이라 `hasChanges == false` 로 시작한다 (열자마자 닫아도 확인 없음, 링크를 다시 열면 된다).
+  /// 읽기(`DDayShareLink`)가 고를 수 있는 날짜만 통과시키므로 날짜는 보통 그대로이고, 맞췄으면 `isDateAdjusted` 로 알린다 (방어).
+  private static func sharedInput(_ content: DDayShareContent) -> InitialInput {
+    let (date, isAdjusted) = self.selectable(content.schedule.date)
+    let schedule = DDaySchedule(
+      date: date,
+      repeatRule: content.schedule.repeatRule,
+      countingStyle: content.schedule.countingStyle
+    )
+    let reminder = ReminderSettings.defaults(for: schedule.countingStyle)
+    return InitialInput(
+      title: content.title,
+      date: date,
+      schedule: schedule,
+      reminder: reminder,
+      isEditingExisting: false,
+      isDateAdjusted: isAdjusted,
+      photo: nil,
+      showsAge: false,
+      draft: DDayDraft(title: self.trimmed(content.title), schedule: schedule, reminder: reminder, showsAge: false)
+    )
   }
 
   // MARK: - 날짜·제목 정리

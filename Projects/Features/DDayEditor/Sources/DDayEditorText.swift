@@ -48,6 +48,13 @@ enum DDayEditorText {
   static var cropDone: LocalizedStringResource { self.resource("editor.crop.done") }
   static var cropHint: LocalizedStringResource { self.resource("editor.crop.hint") }
   static var cropRenderFailed: LocalizedStringResource { self.resource("editor.crop.renderFailed") }
+  /// 받은 공유 링크로 연 편집의 맨 위 안내 줄.
+  static var shareLinkNotice: LocalizedStringResource { self.resource("editor.shareLink.notice") }
+  /// 받은 공유 링크 알림창 (`ShareLinkAlert`). 버튼은 `confirm`.
+  static var shareLinkInvalidTitle: LocalizedStringResource { self.resource("editor.shareLink.invalid.title") }
+  static var shareLinkInvalidMessage: LocalizedStringResource { self.resource("editor.shareLink.invalid.message") }
+  static var shareLinkNewerTitle: LocalizedStringResource { self.resource("editor.shareLink.newer.title") }
+  static var shareLinkNewerMessage: LocalizedStringResource { self.resource("editor.shareLink.newer.message") }
 
   /// 사진 섹션 footer: 불러오기 안내가 있으면 그 문구, 아니면 "이 기기에만 저장".
   static func photoFooter(_ notice: DDayEditorModel.PhotoNotice?) -> LocalizedStringResource {

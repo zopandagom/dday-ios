@@ -32,6 +32,7 @@ import Observation
 ///   쓰기가 행을 읽은 순간 값이라 겹친 편집 저장보다 낡았을 수 있다). 지워진 뒤·새로 저장으로 id 가 바뀐 뒤 온 결과는 버린다.
 /// - 편집 결과: 같은 디데이의 저장은 내용을 바꾸고 사진 id 가 바뀌면 압축본을 다시 읽는다. 원래 id 를 대신한 새로 저장은
 ///   새 디데이로 바꾼다. 지금 보는 디데이가 지워지면 `isRemoved` 가 되고 App 이 상세를 닫는다.
+/// - 공유: 툴바 [공유] 가 모델 상태(`isSharePresented`)로 iOS 공유 시트를 띄운다 (`DDayDetailModel+Share.swift` 머리 주석).
 ///
 /// 불변식:
 /// - I1: `largePhoto == nil` ⇔ `dDay.photo == nil`. `largePhoto` 는 **지금** `dDay.photo` 의 상태다 (사진 id 가 바뀌는
@@ -60,6 +61,8 @@ import Observation
 ///   (겹친 편집 결과보다 낡은 제목일 수 있다. 같은 이유로 App 도 홈·달력에 체크만 넘기고,
 ///   홈·달력의 `dDaySaved` 는 반대로 가진 체크를 둔다).
 ///   그래서 `dDay.timelineFilter` 는 화면의 값과 다를 수 있다.
+/// - I9: `isSharePresented` 는 켤 때 지워지지 않았고 `shareURL != nil` 이었다. 끄기와 `onShareDismissed`(켠 회차마다 한 번)는
+///   지워진 뒤에도 받는다 (I4 예외: 화면이 이미 내린 사실이고, App 의 보류 처리가 막히지 않게).
 @MainActor
 @Observable
 public final class DDayDetailModel {
@@ -105,6 +108,8 @@ public final class DDayDetailModel {
   /// 눌렀으면 되돌림·다시 스크롤·알림창 없음), 알림창을 닫거나
   /// 목록 화면이 내려가거나(`timelineDismissed`) 다시 열 때(`timelineRowTapped`) 꺼진다.
   public private(set) var isTimelineFilterSaveFailedAlertPresented = false
+  /// 공유 시트가 떠 있음 (I9). App 은 true 인 동안 받은 공유 링크를 보류하고 알림 탭을 무시한다.
+  public private(set) var isSharePresented = false
 
   /// 목록 화면이 들어갈 때·`timelineScrollGeneration` 이 바뀔 때 스크롤할 행 id (오늘). 목록이 없으면 nil.
   public var timelineScrollTarget: CalendarDay? {
@@ -133,6 +138,9 @@ public final class DDayDetailModel {
   @ObservationIgnored private var savedTimelineFilter: DDayTimelineFilter
   /// 기념일 보기 쓰기 루프가 도는 중.
   @ObservationIgnored private var isSavingTimelineFilter = false
+  @ObservationIgnored private let onShareDismissed: @MainActor () -> Void
+  /// 띄운 회차의 `shareSheetDidDisappear()` 를 아직 받지 않음 (I9).
+  @ObservationIgnored private var isShareDisappearPending = false
 
   public init(
     dDay: DDay,
@@ -140,7 +148,8 @@ public final class DDayDetailModel {
     store: any DDayStoreClient,
     today: @escaping @MainActor () -> CalendarDay,
     onEditTapped: @escaping @MainActor (DDay) -> Void,
-    onTimelineFilterSaved: @escaping @MainActor (DDay) -> Void = { _ in }
+    onTimelineFilterSaved: @escaping @MainActor (DDay) -> Void = { _ in },
+    onShareDismissed: @escaping @MainActor () -> Void = {}
   ) {
     let day = today()
     self.dDay = dDay
@@ -155,6 +164,7 @@ public final class DDayDetailModel {
     self.today = today
     self.onEditTapped = onEditTapped
     self.onTimelineFilterSaved = onTimelineFilterSaved
+    self.onShareDismissed = onShareDismissed
   }
 
   private var currentKey: PhotoKey? {
@@ -239,6 +249,18 @@ public final class DDayDetailModel {
   public func editButtonTapped() {
     guard !self.isRemoved else { return }
     self.onEditTapped(self.dDay)
+  }
+
+  /// 공유 시트 상태 바꾸기 (이벤트는 `DDayDetailModel+Share.swift`). 켜면 띄운 회차로 두고, 끌 때 `disappeared` 이고
+  /// 띄운 회차면 한 번만 `onShareDismissed` 를 부른다 (I9).
+  func setSharePresented(_ presented: Bool, disappeared: Bool = false) {
+    self.isSharePresented = presented
+    if presented {
+      self.isShareDisappearPending = true
+    } else if disappeared, self.isShareDisappearPending {
+      self.isShareDisappearPending = false
+      self.onShareDismissed()
+    }
   }
 
   /// 편집 화면이 저장함. 지금 보는 디데이면 내용을 바꾸고, 사진 id 가 바뀌거나 새로 생기면 같은 차례에 `.loading` 으로 바꾸고

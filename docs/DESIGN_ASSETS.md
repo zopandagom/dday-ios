@@ -17,6 +17,7 @@
 | D. 폴더 확장 | 폴더 아이콘 12개 추가(친구·병원·시험 등, 24종), 폴더 색 15개 추가(20색)에 맞춘 카드 배경 15개 | 묶음 4 를 받아 새 키·에셋을 더한다 (A2·A3 와 같은 준비) | 완료 |
 | E. 달력 | 달력 보기의 홈 툴바 달력 아이콘, 이전 달 화살표, 기념일 표시 아이콘 2개(N주년·100일 단위), 빈 날 일러스트, 그리드 종이 질감 | 처음에는 기존 펠트 에셋으로 만든 같은 이름·같은 크기의 자리 표시본으로 개발하고, 묶음 5 를 받아 같은 이름 그대로 그림만 바꿨다 (아이콘·일러스트는 B 처럼 배경을 지우고, 종이는 C 처럼 흰 무채색으로 넣어 실행 중 카드색을 곱해 칠한다) | 완료 |
 | F. 달력 후속 | 연월 창 화살표, 음력 보기 토글, [오늘] 아이콘 | E 와 같이 자리 표시본으로 먼저 개발하고, 묶음 6 을 받아 같은 이름 그대로 그림만 바꿨다 | 완료 |
+| G. 공유 | 디데이 상세 툴바 [공유] 아이콘 | 묶음 7 을 받아 E 와 같은 준비로 새 이름에 넣었다 (자리 표시본 단계 없음) | 완료 |
 
 바꾸지 않는 것:
 - 시스템이 그리는 것: 내비게이션 뒤로 가기 화살표, 메뉴, 알림창·확인 대화상자, 날짜 선택기, 권한 프롬프트. 앱이 바꿀 수 없다.
@@ -29,7 +30,7 @@
 3. 중간에 멈추면 `continue` 라고 보낸다 (프롬프트가 멈춘 곳 다음 파일 이름을 알려 달라고 시킨다).
 4. 세 묶음의 파일을 한 폴더에 모아 경로를 알려 준다.
 
-묶음 4·5 는 나중에 더한 묶음이라 위 순서와 따로, 각 묶음 머리의 안내대로 새 대화에서 기존 원본을 첨부해 한 번에 만든다 (ZIP 이름 `dday-assets-4.zip`·`dday-assets-5.zip`).
+묶음 4~7 은 나중에 더한 묶음이라 위 순서와 따로, 각 묶음 머리의 안내대로 새 대화에서 기존 원본을 첨부해 한 번에 만든다 (ZIP 이름 `dday-assets-4.zip`~`dday-assets-7.zip`).
 
 **배경은 ChatGPT 에 투명으로 요청하지 않는다.** 첫 시안에서 투명 배경 그림의 가장자리에 흰 부스러기가 남았다. 앱 위에 올릴 그림(폴더 아이콘·화면 아이콘·일러스트·도형)은 밝은 회색(#EEEEEE) 단색 배경으로 받고, 구현 때 배경을 지운다 (맥의 Vision 피사체 분리 등, 품질은 실행해 보고 정한다). 앱에 넣을 크기로 줄이기도 구현 때 한다 (아이콘은 3x 한 장, 크기는 PRODUCT §2 "디자인 에셋").
 
@@ -243,6 +244,28 @@ HOW TO DELIVER:
 - When all items are done, use Python to save every generated image with its exact filename as an RGB PNG with no alpha channel, put them in one ZIP named dday-assets-6.zip, and give me the download link. If Python cannot access the generated images, say so and I will save them by the captions.
 ```
 
+### 묶음 7 — 공유 (1장)
+디데이 상세 툴바 [공유](§5 "G. 공유")용이다. 자리 표시본 없이 받은 1장을 새 이름으로 넣었다(§6 "묶음 7").
+새 대화에서, 레포의 `IconAdd.png`·`IconChevron.png`(`Projects/Shared/DesignSystem/Sources/Assets.xcassets/Icons/IconAdd.imageset/IconAdd.png`·`IconChevron.imageset/IconChevron.png`, 배경을 지운 216px 앱용 파일)를 함께 첨부한다.
+```
+You are making image assets for an iOS app called "D-day", a cute pastel D-day counter for Korean women in their teens and twenties ("dakku" diary-decorating mood). I attached two images from the existing set: IconAdd.png and IconChevron.png. Match their material, lighting, colors, framing and level of detail exactly, so the new image looks like the same set.
+Generate the 1 image listed below.
+
+STYLE (identical across the whole set):
+A real photograph of one handmade craft object made of soft wool felt and colored paper. Visible felt fibers, neat hand stitching along the edges, slightly imperfect handmade shapes, soft natural window light from the top left, gentle realistic shading. Sharp focus on everything (no blur, no shallow depth of field). Clean, calm product-photo look. Colors: soft pastel blush pink, lavender, peach, mint, butter yellow and cream. It must NOT look like flat vector clip art: no flat color fills, no uniform outlines. No text, letters, numbers or watermark anywhere.
+
+FRAMING:
+- 1024x1024, a plain seamless light gray (#EEEEEE) studio background, nothing else in the frame, the object fully inside the frame with an even margin, only a soft contact shadow directly under the object.
+- Small app icon: one single object, front view, simple bold silhouette with few details, centered and filling about 80% of the canvas, still readable when shrunk to 20 points.
+
+ITEMS (filename | content):
+1. IconShare.png | a small cream felt open-top box (tray) seen from the front with a chubby blush-pink felt arrow rising straight UP out of its middle, the arrow neatly stitched, meaning "share", no text
+
+HOW TO DELIVER:
+- Under the image, write its exact filename as the caption ("1. IconShare.png").
+- When done, use Python to save the generated image with its exact filename as an RGB PNG with no alpha channel, put it in a ZIP named dday-assets-7.zip, and give me the download link. If Python cannot access the generated image, say so and I will save it by the caption.
+```
+
 ## 5. 목록 (파일 이름 → 쓰는 곳)
 프롬프트(§4)에 있는 그림이 앱의 어디에 쓰이는지다. 구현 때 이 표로 에셋을 넣는다. "배경 지움"은 회색 배경으로 받아 구현 때 지우는 그림이다.
 
@@ -331,6 +354,12 @@ HOW TO DELIVER:
 | `IconMoon` | 달력 툴바 [음력 보기] 토글 (24pt 고정) | 216×216 PNG 알파, `3x` | `FolderIconStar.png` 복사 (달 모양 기존 에셋이 없어 가장 가까운 밤하늘 모양) |
 | `IconToday` | 달력 툴바 [오늘] (24pt 고정, 접근성 라벨 "오늘") | 216×216 PNG 알파, `3x` | `IconCalendar.png` 복사 |
 
+### G. 공유 (묶음 7, 1024×1024, 배경 지움)
+DesignSystem `Icons`(`AppImage.share`)에 둔다. 자리 표시본 단계 없이 받은 그림을 F 와 같은 준비로 넣었다.
+| 파일 이름 | 쓰는 곳 | 넣는 크기 |
+|---|---|---|
+| `IconShare` | 디데이 상세 툴바 [공유] (24pt `AppImage.toolbarSide`, 접근성 라벨 "공유") | 216×216 PNG 알파, `3x` |
+
 ## 6. 구현 때 확인할 것 (이미지를 받은 뒤)
 문서만 보고 정하지 않고 시뮬레이터·실제 처리로 실행해 본 값으로 정한다.
 - 받은 파일: 41장이 모두 있는지, 크기가 맞는지, 앱 아이콘에 알파가 없는지(있으면 없애고 넣는다, PRODUCT §2 "디자인 에셋"), 앱 아이콘에 둥근 모서리나 글자가 그려졌으면 다시 받는다.
@@ -352,3 +381,4 @@ HOW TO DELIVER:
 - 묶음 4 (폴더 확장): 27장 모두 이름·크기(아이콘 1024², 배경 1536×1024)·알파 없음이 맞았다. 아이콘은 PR① 과 같은 준비(Vision 마스크 ∪ 채도 키, 가장자리 회색 섞임 제거, 그림자 지움 → 알파 테두리 기준 여백 4% 정사각형 → 216×216), 배경은 1200×800 JPEG(품질 85) 이다. 커피 김·친구 볼터치 같은 작은 부분도 남았다. 폴더 폼은 20색을 고정 5열 격자(4줄), 24아이콘을 너비에 맞춘 6열 격자(4줄)로 그리며 라이트·다크에서 깨지지 않는다 (iOS 27 시뮬레이터 FolderManager Example).
 - 묶음 5 (달력): 6장 모두 이름·크기(1024²)·알파 없음이 맞았다. 아이콘·일러스트 5장은 묶음 4 와 같은 준비(Vision 마스크 ∪ 채도 키, 가장자리 회색 섞임 제거, 그림자 지움 → 알파 테두리 기준 여백 4% 정사각형 → 216×216, `CalendarEmptyDay` 만 336×336)이고 라이트·다크 배경 위에서 가장자리가 깔끔했다. 종이는 원본이 이미 무채색(채널 차 0)이라 밝기(luma)만 평균 0.97 로 맞춘 1024×1024 JPEG(품질 85)이다(원본 평균 0.914, ×1.061). `IconChevronLeft` 는 뒤집은 자리 표시본 대신 받은 그림을 쓴다(빛이 왼쪽 위에서 온다).
 - 묶음 6 (달력 후속): 3장 모두 이름·크기(1024²)·알파 없음이 맞았다. 묶음 5 와 같은 준비(Vision 마스크 ∪ 채도 키, 가장자리 회색 섞임 제거, 그림자 지움 → 알파 테두리 기준 여백 4% 정사각형 → 216×216)이고 라이트·다크 배경 위에서 가장자리가 깔끔했다. `IconChevronDown` 은 돌린 자리 표시본 대신 받은 그림을 쓴다(빛이 왼쪽 위에서 온다). 툴바의 달(음력)·달력(오늘) 그림이 뜻을 전하는지는 사용자가 실기기에서 보고 정한다.
+- 묶음 7 (공유): 1장 이름·크기(1024²)·알파 없음이 맞았다. 묶음 6 과 같은 준비(Vision 마스크 ∪ 채도 키, 가장자리 회색 섞임 제거, 그림자 지움 → 알파 테두리 기준 여백 4% 정사각형 → 216×216)이고 라이트·다크 배경에서 가장자리가 깔끔했다(60·28pt 확인).

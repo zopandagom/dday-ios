@@ -19,6 +19,8 @@ enum HomeText {
   static var confirm: LocalizedStringResource { self.resource("home.confirm") }
   static var dateUnavailable: LocalizedStringResource { self.resource("home.date.unavailable") }
   static var detailEdit: LocalizedStringResource { self.resource("home.detail.edit") }
+  /// 상세 툴바 [공유] 의 접근성 라벨 (아이콘만 보인다).
+  static var detailShare: LocalizedStringResource { self.resource("home.detail.share") }
   static var detailDate: LocalizedStringResource { self.resource("home.detail.date") }
   static var detailFirstDate: LocalizedStringResource { self.resource("home.detail.firstDate") }
   static var detailRepeat: LocalizedStringResource { self.resource("home.detail.repeat") }

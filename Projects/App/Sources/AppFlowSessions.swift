@@ -1,4 +1,5 @@
 import CalendarFeature
+import Core
 import DDayEditorFeature
 import FolderManagerFeature
 import Foundation
@@ -8,9 +9,11 @@ import OnboardingFeature
 // 화면 흐름의 세션 값 타입. `AppFlow` 가 길어져(file_length) 상태·전이 코드와 나눠 둔다.
 extension AppFlow {
   /// 떠 있는 편집 시트 하나. id 는 `DDayEditorPresentation` 이 돌려준 세션 id 다.
+  /// `sharedContent` 는 받은 공유 링크로 열었을 때 그 내용 (같은 링크가 또 오면 거른다, `ShareLinkInbox`).
   struct EditorSession: Identifiable {
     let id: UUID
     let model: DDayEditorModel
+    let sharedContent: DDayShareContent?
   }
 
   /// 떠 있는 상세 화면 하나. `==`·`hash` 는 세션 id 만 본다 (모델이 바뀌어도 같은 push 로 본다).

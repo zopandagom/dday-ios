@@ -5,6 +5,7 @@ import SwiftUI
 
 /// 디데이 상세. 상태를 읽어 그리기만 하고, 사용자 동작·앱 상태 변화는 Model 의 이벤트 메서드로 넘긴다.
 /// 제목·카운트는 주아, 정보 행은 기본 글꼴(고운돋움)이고 배경은 팔레트(`appScreenBackground`·`appRowBackground`)다.
+/// 툴바 [공유] 는 모델 상태로 iOS 공유 시트(`ShareSheet`)를 띄운다 (`DDayDetailModel+Share.swift`).
 /// 정보 행 맨 아래 [기념일] 행(다음 기념일 요약)을 누르면 `timelineRowTapped()` 로 기념일 목록 화면(`DDayTimelineView`)을
 /// 띄운다. 날짜를 구할 수 없으면 [기념일] 행을 숨긴다.
 /// 상세의 NavigationStack, 이 화면으로의 목적지, 목록 화면으로의 목적지는 모두 App·Example 이 붙인다. 목록 목적지는 상세 목적지
@@ -39,9 +40,18 @@ public struct DDayDetailView: View {
     .navigationTitle(Text(verbatim: self.model.dDay.title))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      // 지워진 뒤 닫히지 않았을 때를 대비해 숨긴다 (뒤로 가기로는 돌아갈 수 있다).
-      ToolbarItem(placement: .primaryAction) {
+      // [공유] → [편집] 순서. 지워진 뒤 닫히지 않았을 때를 대비해 숨긴다 (뒤로 가기로는 돌아갈 수 있다).
+      // [공유] 는 앱이 스스로 거절할 링크(제목이 비었거나 지원 범위 밖 날짜)면 숨긴다.
+      ToolbarItemGroup(placement: .primaryAction) {
         if !self.model.isRemoved {
+          if self.model.shareURL != nil {
+            Button {
+              self.model.shareButtonTapped()
+            } label: {
+              AppImage.share.renderedImage(side: AppImage.toolbarSide)
+            }
+            .accessibilityLabel(Text(HomeText.detailShare))
+          }
           Button {
             self.model.editButtonTapped()
           } label: {
@@ -51,6 +61,29 @@ public struct DDayDetailView: View {
         }
       }
     }
+    // 공유 시트는 모델 상태로 띄운다 (`DDayDetailModel+Share.swift`). 닫힘(끌어내림)은 상태만 끄고, 다 내려간 뒤
+    // `onDismiss` 가 App 에 알린다.
+    .sheet(
+      isPresented: Binding(
+        get: { self.model.isSharePresented },
+        set: { presented in
+          if !presented {
+            self.model.shareSheetDismissed()
+          }
+        }
+      ),
+      onDismiss: {
+        self.model.shareSheetDidDisappear()
+      },
+      content: {
+        if let url = self.model.shareURL, let title = self.model.shareTitle {
+          ShareSheet(url: url, title: title) {
+            self.model.shareSheetDismissed()
+          }
+          .presentationDetents([.medium, .large])
+        }
+      }
+    )
     .onAppear {
       self.model.onAppear()
     }

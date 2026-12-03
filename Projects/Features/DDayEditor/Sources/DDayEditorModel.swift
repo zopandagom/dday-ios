@@ -54,6 +54,8 @@ public final class DDayEditorModel: Identifiable {
   public private(set) var folderSelection: EditorFolderSelection
   /// 알림 권한이 거부됨 (App 이 넘긴다). 안내·[설정 열기] 가 보이는 조건은 `showsNotificationDeniedNotice`.
   public private(set) var isNotificationDenied: Bool
+  /// 받은 공유 링크로 연 추가 모드 (맨 위 안내 줄). 바뀌지 않는다.
+  public let isFromShareLink: Bool
 
   @ObservationIgnored let mode: DDayEditorMode
   /// 범주 적용(노출) 판단의 오늘. App 이 열 때 넘긴 값이고 열린 동안 다시 구하지 않는다.
@@ -73,6 +75,7 @@ public final class DDayEditorModel: Identifiable {
   /// - Parameter initialDate: 추가 모드의 시작 날짜 (달력 [이 날 추가] 의 고른 날). nil 이면 `today`.
   ///   양력 지원 범위로 맞춘다(`clampedSolar`). 수정 모드는 무시한다. `today` 와 따로 두는 것은 지난 날을 `today` 로
   ///   넘기면 알림 범주 노출 판단이 그 날 기준이 되어 잘못 보이기 때문이다.
+  /// - Parameter sharedContent: 받은 공유 링크의 내용 (추가 모드만, `initialDate` 보다 우선, `initialInput` 참고).
   /// - Parameter isNotificationDenied: 열 때의 알림 권한 거부 여부. `onNotificationSettingsTapped` 는 거부 안내의 [설정 열기].
   public init(
     mode: DDayEditorMode,
@@ -80,6 +83,7 @@ public final class DDayEditorModel: Identifiable {
     photoClient: any PhotoClient,
     today: CalendarDay,
     initialDate: CalendarDay? = nil,
+    sharedContent: DDayShareContent? = nil,
     folders: [DDayFolder] = [],
     defaultFolderID: UUID? = nil,
     isNotificationDenied: Bool = false,
@@ -95,7 +99,8 @@ public final class DDayEditorModel: Identifiable {
     self.onNotificationSettingsTapped = onNotificationSettingsTapped
     let folderSelection = EditorFolderSelection(mode: mode, folders: folders, defaultFolderID: defaultFolderID)
     self.folderSelection = folderSelection
-    let initial = Self.initialInput(mode: mode, today: today, initialDate: initialDate)
+    self.isFromShareLink = mode == .add && sharedContent != nil
+    let initial = Self.initialInput(mode: mode, today: today, initialDate: initialDate, sharedContent: sharedContent)
     self.title = initial.title
     self.date = initial.date
     self.repeatRule = initial.schedule.repeatRule

@@ -75,13 +75,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your D-Days and photos are saved only on this device"
+            "value" : "Your D-Days and photos are saved only on this device (only D-Day links you share leave it)"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "디데이와 사진은 이 기기 안에만 저장해요"
+            "value" : "디데이와 사진은 이 기기 안에만 저장해요 (직접 공유한 디데이 링크만 밖으로 나가요)"
           }
         }
       }
