@@ -102,7 +102,7 @@
     return MONTHS[dDay.month - 1] + " " + dDay.day + ", " + dDay.year + " (" + weekday + ")";
   }
 
-  // 처음 연 주소의 '#' 뒤만 쓴다. 언어 링크 등으로 '#' 가 바뀌어도 받은 디데이는 그대로 둔다.
+  // 처음 연 주소의 '#' 뒤만 쓴다. 나중에 '#' 가 바뀌어도(lang.js 는 hashchange 로 언어만 다시 고른다) 받은 디데이는 그대로 둔다.
   var sharedHash = location.hash;
   var result = parse(sharedHash);
 
