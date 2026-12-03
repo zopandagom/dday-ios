@@ -8,6 +8,7 @@
 #   check-release-tag.sh version <tag>
 #     태그가 vX.Y.Z(각 자리는 앞자리 0 없는 정수)면 v 를 뗀 X.Y.Z 를 stdout 에 쓰고 0.
 #     App Store 의 CFBundleShortVersionString 은 점으로 나눈 정수 셋까지라 접미사(-rc.1)·네 자리도 거절한다.
+#     같은 정규식이 release-notes.sh 의 tag_pattern 에 복제돼 있다. 형식을 바꾸면 함께 고친다.
 #   check-release-tag.sh on-main <sha> <main-ref>
 #     커밋(annotated 태그 객체면 그 커밋)이 main-ref 의 first-parent 사슬(main 에 직접 쌓인 커밋: 머지 커밋·초기 커밋)에 있으면 0.
 #     조상이기만 한 커밋(Merge commit 으로 머지된 기능 브랜치 커밋)은 거절한다. PR 머지 직후 기능 브랜치에 남은 채
