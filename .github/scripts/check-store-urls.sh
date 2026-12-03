@@ -6,7 +6,9 @@
 #
 # 사용: check-store-urls.sh [메타데이터 폴더]   (기본: 레포의 fastlane/metadata)
 #   언어 폴더의 *_url.txt 마다 그 주소를 받아(리다이렉트 따라감) 최종 응답이 200 이면 통과.
-#   URL 파일이 하나도 없거나, 비었거나, 받기 실패·200 이 아니면 그 파일과 상태(받기 실패면 curl 오류 첫 줄, 없으면 종료 코드)를 알리고 1.
+#   필수 URL(privacy_url.txt·support_url.txt)이 비었으면 실패, 선택 URL(marketing_url.txt 등)이 비었으면 건너뛴다
+#   (deliver 가 ASC 에 값이 없는 항목을 빈 파일로 받는다).
+#   URL 파일이 하나도 없거나, 필수 URL 이 비었거나, 받기 실패·200 이 아니면 그 파일과 상태(받기 실패면 curl 오류 첫 줄, 없으면 종료 코드)를 알리고 1.
 #   URL 하나는 시도마다 10초, 30초가 지나면 다시 시도하지 않아 최대 약 40초다(release.yml check 잡 한도 5분 안에 실패 기록을 남기려고).
 #   페이지가 없거나 깨진 채로 심사 제출되는 것을 막는다. 고칠 곳이 레포 밖(페이지 게시)이면
 #   고친 뒤 같은 실행을 Re-run 한다.
@@ -31,8 +33,13 @@ for file in "${files[@]}"; do
   label="${file#"$metadata"/}"
   url="$(tr -d '[:space:]' <"$file")"
   if [[ -z "$url" ]]; then
-    echo "FAIL 스토어 URL: $label 가 비어 있습니다" >&2
-    failures=$((failures + 1))
+    case "$(basename "$file")" in
+      privacy_url.txt | support_url.txt)
+        echo "FAIL 스토어 URL: $label 가 비어 있습니다" >&2
+        failures=$((failures + 1))
+        ;;
+      *) echo "skip $label (비어 있음, 선택 항목)" ;;
+    esac
     continue
   fi
   if code=$("$curl" -sS -L --max-time 10 --retry 2 --retry-max-time 30 -o /dev/null -w '%{http_code}' "$url" 2>"$err"); then

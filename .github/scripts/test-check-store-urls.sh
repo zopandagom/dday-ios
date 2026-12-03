@@ -2,7 +2,8 @@
 # check-store-urls.sh 가 열리지 않는 스토어 URL 을 실패로 보는지 가짜 curl 로 확인한다 (네트워크 없음).
 # make test-release-tag 가 실행하고, make test(로컬·CI)가 그것을 포함한다.
 # 사용: test-check-store-urls.sh [검사 스크립트]   (기본: 이 스크립트 옆의 check-store-urls.sh)
-#   1 모두 200 통과, 2 404 실패, 3 받기 실패는 curl 오류 첫 줄과 함께 실패, 4 빈 URL 파일 실패, 5 URL 파일 없음 실패, 6 폴더 없음 실패
+#   1 모두 200 통과, 2 404 실패, 3 받기 실패는 curl 오류 첫 줄과 함께 실패, 4 빈 필수 URL 파일 실패, 4b 빈 선택 URL 파일 건너뜀,
+#   5 URL 파일 없음 실패, 6 폴더 없음 실패
 # 출력 문구를 비교하므로 check-store-urls.sh 의 형식을 바꾸면 여기도 고친다.
 set -euo pipefail
 
@@ -85,7 +86,10 @@ metadata "$dir" ko/support_url.txt=https://example.invalid/support/ en-US/suppor
 run "3 받기 실패는 curl 오류와 함께 실패" fail "en-US/support_url.txt https://example.invalid/support/en/ → 받기 실패 (curl: (6) Could not resolve host)" "$dir"
 
 metadata "$dir" ko/privacy_url.txt=https://example.invalid/privacy/ ko/support_url.txt=
-run "4 빈 URL 파일은 실패" fail "ko/support_url.txt 가 비어 있습니다" "$dir"
+run "4 빈 필수 URL 파일은 실패" fail "ko/support_url.txt 가 비어 있습니다" "$dir"
+
+metadata "$dir" ko/privacy_url.txt=https://example.invalid/privacy/ ko/marketing_url.txt=
+run "4b 빈 선택 URL 파일은 건너뜀" pass "skip ko/marketing_url.txt (비어 있음, 선택 항목)" "$dir"
 
 metadata "$dir" ko/name.txt=이름
 run "5 URL 파일이 없으면 실패" fail "URL 파일(<언어>/*_url.txt)이 없습니다" "$dir"
