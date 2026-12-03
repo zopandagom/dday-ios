@@ -22,12 +22,14 @@
 
 ## 시작하기
 ```bash
-make bootstrap   # mise 로 tuist·swiftlint·swiftformat·xcbeautify 설치, git 훅(pre-commit: main 커밋 차단·lint, pre-merge-commit: main 머지 커밋 차단, pre-push: main push 차단) 연결
+make bootstrap   # mise 로 tuist·swiftlint·swiftformat·xcbeautify·Ruby 설치, fastlane(bundle install) 설치, git 훅(pre-commit: main 커밋 차단·lint, pre-merge-commit: main 머지 커밋 차단, pre-push: main push 차단) 연결
 make generate    # DDay.xcworkspace 생성 후 Xcode 로 열기
-make test        # 전체 모듈 빌드 + 테스트 + git 훅 테스트
+make test        # 전체 모듈 빌드 + 테스트 + git 훅 테스트 + 출시 스크립트 테스트
 make test-hooks  # git 훅 동작 테스트만 (임시 레포에서 main 커밋·머지 커밋·push 차단과 기능 브랜치 통과 확인)
 make lint        # 포맷·아키텍처 규칙 검사 (make format 으로 자동 수정)
 ```
+
+`vX.Y.Z` 태그를 main 의 머지 커밋에 push 하면 GitHub Actions(`release.yml`)가 fastlane 으로 서명·App Store Connect 업로드·심사 제출까지 하고, 통과하면 자동 공개한다. GitHub Release 노트도 함께 게시한다 ([PRODUCT §3 태그 출시](docs/PRODUCT.md#3-프로젝트-규칙)).
 
 ## 문서
 - [제품 결정: 약속·기술 결정·프로젝트 규칙](docs/PRODUCT.md)

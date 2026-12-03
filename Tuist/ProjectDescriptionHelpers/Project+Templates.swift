@@ -21,12 +21,26 @@ public enum Env {
   /// `make build`/`make test` 와 CI 는 서명 없이 빌드하므로 이 값을 쓰지 않는다.
   static let developmentTeam = "XHV4ZL5K8T"
 
+  /// 로컬 빌드의 버전·빌드 번호 기본값. 출시 빌드(fastlane `release`)는 태그 버전과 App Store Connect 최신 빌드 번호 + 1 로
+  /// 덮어쓴다 (docs/PRODUCT.md §2 "출시").
+  static let marketingVersion = "1.0.0"
+  static let currentProjectVersion = "1"
+  /// 앱 Info.plist 의 버전을 빌드 설정에서 읽게 한다 (Tuist 기본은 리터럴 1.0/1 이라 출시 빌드의 덮어쓰기가 닿지 않는다).
+  /// `ITSAppUsesNonExemptEncryption`: 수출 규정 답(암호화를 쓰지 않음). 업로드마다 묻지 않게 한다.
+  static let releaseInfoPlist: [String: Plist.Value] = [
+    "CFBundleShortVersionString": "$(MARKETING_VERSION)",
+    "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
+    "ITSAppUsesNonExemptEncryption": false,
+  ]
+
   static let baseSettings: SettingsDictionary = [
     "SWIFT_VERSION": "6.0",
     "SWIFT_STRICT_CONCURRENCY": "complete",
     "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
     "CODE_SIGN_STYLE": "Automatic",
     "DEVELOPMENT_TEAM": .string(Self.developmentTeam),
+    "MARKETING_VERSION": .string(Self.marketingVersion),
+    "CURRENT_PROJECT_VERSION": .string(Self.currentProjectVersion),
   ]
 
   static func bundleId(_ name: String) -> String {
@@ -48,7 +62,8 @@ public extension Project {
           product: .app,
           bundleId: Env.bundleIdPrefix,
           deploymentTargets: Env.deploymentTargets,
-          infoPlist: .extendingDefault(with: Env.appInfoPlist.merging(infoPlist) { $1 }),
+          infoPlist: .extendingDefault(with: Env.appInfoPlist.merging(Env.releaseInfoPlist) { $1 }
+            .merging(infoPlist) { $1 }),
           buildableFolders: ["Sources", "Resources"],
           dependencies: dependencies
         ),
