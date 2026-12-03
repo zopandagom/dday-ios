@@ -22,12 +22,8 @@ on:
         type: boolean
         default: false
 
-# 출시는 전역 직렬: 빌드 번호 조회 → 업로드 사이에 다른 실행이 끼면 번호가 겹친다.
-# GitHub 은 그룹당 대기 1개만 두므로 세 번째가 오면 대기 중이던 것이 취소된다(취소된 태그는 Re-run).
-concurrency:
-  group: release
-  cancel-in-progress: false
-
+# 출시 직렬화는 release 잡에만 건다(아래 release 잡의 concurrency). 워크플로 전체에 걸면 잡이 하나도 돌지 않는
+# 실행(태그 삭제 push·형식이 틀린 태그)도 대기 자리를 차지해 대기 중이던 출시를 취소시킨다.
 permissions: {}
 
 jobs:
@@ -116,6 +112,11 @@ jobs:
 
   release:
     needs: check
+    # 출시는 전역 직렬: 빌드 번호 조회 → 업로드 사이에 다른 실행이 끼면 번호가 겹친다.
+    # GitHub 은 그룹당 대기 1개만 두므로 세 번째 release 잡이 오면 대기 중이던 것이 취소된다(취소된 태그는 Re-run).
+    concurrency:
+      group: release
+      cancel-in-progress: false
     # Xcode 27 이미지(public preview)의 Xcode 27.1. 로컬은 Xcode 27.2 라, 이미지에 27.2 가 들어오면 맞춘다.
     runs-on: xcode-27
     # tuist generate + Release archive(클린) 15~25분, export·업로드 수 분, ASC 처리 대기 10~40분.
