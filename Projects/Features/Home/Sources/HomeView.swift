@@ -116,7 +116,8 @@ public struct HomeView: View {
   /// - iOS 26+: 목록 첫 섹션의 행으로 두어 목록과 함께 스크롤한다(`scrollingChipBarSection`). iOS 26+ 의 큰 제목은
   ///   스크롤 위치를 따라 움직여서(아래로 당기면 내려온다) 목록 위에 고정한 칩 줄(`safeAreaInset`)에 가려진다.
   ///   `safeAreaBar` 로 고정하면 큰 제목이 스크롤 가장자리 효과 안에 놓여 멈춰 있을 때도 흐리게 보인다.
-  /// - iOS 18~25: 큰 제목이 내비게이션 바 안에 있어 `safeAreaInset` 으로 목록 위에 고정한다.
+  /// - iOS 18~25: 큰 제목이 내비게이션 바 안에 있어 `safeAreaInset` 으로 목록 위에 고정한다. 칩 줄 배경(화면 배경색)은
+  ///   위 안전 영역(내비게이션 바 자리)까지 늘려, 스크롤한 카드가 칩 줄 위 바 자리로 비쳐 보이지 않게 한다.
   private var content: some View {
     let items = self.listItems
     return GeometryReader { proxy in
@@ -143,8 +144,10 @@ public struct HomeView: View {
       .safeAreaInset(edge: .top, spacing: 0) {
         if self.isChipBarVisible, !Self.chipBarScrollsWithList {
           self.chipBar(horizontalPadding: 16)
-            // 배경은 칩 줄 영역에만 둔다. 기본값(안전 영역까지 늘림)이면 bar 재질이 위의 큰 제목까지 덮어 흐리게 보인다.
-            .background(AppColor.background, ignoresSafeAreaEdges: [])
+            // 배경을 위 안전 영역까지 늘린다. 칩 줄 영역에만 두면 iOS 18 에서 목록을 스크롤해도 큰 제목이 접히지 않고 바가
+            // 투명하게 남아, 칩 줄 위로 지나간 카드가 바 자리(큰 제목·툴바 뒤)에 그대로 보였다(사용자 기기 iOS 18).
+            // 큰 제목·툴바는 이 배경 위의 내비게이션 바가 그려서 가려지지 않는다. 바 재질(`.bar`)은 쓰지 않는다.
+            .background(AppColor.background, ignoresSafeAreaEdges: .top)
         }
       }
       .appAnimation(.list, value: items.map(\.id))
