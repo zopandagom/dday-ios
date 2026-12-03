@@ -44,9 +44,9 @@
 |---|---|---|
 | Apple Developer Program 가입, 팀 ID 를 `Env.developmentTeam` 에 입력 | 실기기 테스트 전 | ☑ |
 | App ID `com.zopandagom.dday` 등록 | 실기기 테스트 전 | ☐ |
-| App Store Connect 앱 생성, 앱 이름 선점 ("디데이") | 가능한 빨리 | ☐ |
-| `PrivacyInfo.xcprivacy`(UserDefaults `CA92.1`), 개인정보 처리방침·지원 페이지(`site/`, PRODUCT §2 "처리방침·지원 페이지"·"개인정보 매니페스트"): 파일은 레포에 있다. 남은 것: 레포 설정 Settings → Pages → Source 를 GitHub Actions 로 두고, 머지 뒤 Pages 워크플로가 게시한 `https://zopandagom.github.io/dday-ios/privacy.html`·`support.html` 이 열리는지 확인 | 출시 전 | ☐ |
-| 스토어 스크린샷·설명·키워드 (ASO): 문구는 `fastlane/metadata/<언어>/`(ko·en-US: name·subtitle·keywords·promotional_text·description·support_url·privacy_url)와 루트 공통 값(`copyright.txt`·`primary_category.txt`), 스크린샷은 `fastlane/screenshots/<언어>/` 의 6.9인치 1320×2868 PNG(언어마다 같은 이름). 출시 lane 이 폴더가 있으면 올린다 (PRODUCT §2 "출시") | 출시 전 | ☐ |
+| App Store Connect 앱 생성, 앱 이름 선점 (ko "디데이"·en "D-Day", 현지화 이름은 `fastlane/metadata/<언어>/name.txt`) | 가능한 빨리 | ☐ |
+| `PrivacyInfo.xcprivacy`(UserDefaults `CA92.1`), 개인정보 처리방침·지원 페이지(`site/`, PRODUCT §2 "처리방침·지원 페이지"·"개인정보 매니페스트"): Pages Source 는 GitHub Actions, 게시된 `https://zopandagom.github.io/dday-ios/privacy.html`·`support.html` 이 열림(200) 확인 | 출시 전 | ☑ |
+| 스토어 스크린샷·설명·키워드 (ASO): 문구는 `fastlane/metadata/<언어>/`(ko·en-US: name·subtitle·keywords·promotional_text·description·support_url·privacy_url)와 루트 공통 값(`copyright.txt`·`primary_category.txt`), 스크린샷은 `fastlane/screenshots/<언어>/` 의 6.9인치 1320×2868 PNG 언어마다 5장(`Tools/Screenshots/capture.sh` 가 찍고 `compose.sh` 가 설명 문구를 얹어 합성). 출시 lane 이 폴더가 있으면 검사(`check-store-metadata.sh`·`check-store-screenshots.sh`) 뒤 올린다 (PRODUCT §2 "출시"·"스토어 문구·스크린샷") | 출시 전 | ☑ |
 | 출시 CD(태그 push → 업로드·심사 제출·자동 공개, PRODUCT §3 "태그 출시"): App Store Connect 의 Admin 역할 API 키를 만들어 레포 Secrets `ASC_KEY_ID`·`ASC_ISSUER_ID`·`ASC_KEY_P8`(`.p8` 의 base64) 등록 → 위 ASC 앱 생성 뒤 main 에서 리허설(`gh workflow run Release --ref main -f version=1.0.0 -f submit=false`: 업로드까지, 심사 제출 없음) 통과 → ASC 첫 1회 수동 항목(개인정보 라벨·연령 등급·가격·판매 국가·콘텐츠 권리 선언) 입력 → 처리방침 페이지·ASO 머지 뒤 첫 태그 | 출시 전 | ☐ |
 
 ## 위험과 대응
