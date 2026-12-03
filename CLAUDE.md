@@ -1,7 +1,7 @@
 # 디데이
 
 10~20대 여성을 위한 예쁜 디데이 앱. 디데이를 폴더로 묶어 보고, 사진을 붙이고, 로컬 알림(기본 7일 전·2일 전·당일 오전 9시)을 받는다. 양력·음력(한국천문연구원 기준)을 지원하고 한국어·영어로 제공한다.
-**핵심 약속: 완전 무료·광고 없음. 서버·로그인 없이 모든 데이터(디데이·사진)는 기기 안에만 저장하고 밖으로 보내지 않는다.**
+**핵심 약속: 완전 무료·광고 없음. 서버·로그인 없이 모든 데이터(디데이·사진)는 기기 안에만 저장하고 밖으로 보내지 않는다** (예외: 사용자가 직접 보내는 디데이 공유 링크, 사진 없음. `docs/PRODUCT.md` §1).
 
 ## 하네스
 아래 줄이 하네스 안내(`docs/harness/GUIDE.md`: 문서 목록·명령·작업 흐름·반드시 지킬 것)를 불러온다. `docs/harness/` 는 하네스 소유라 고치지 않는다.
@@ -21,4 +21,4 @@
 | `make release-ipa` | archive + export 만 (`RELEASE_VERSION=1.0.0 RELEASE_BUILD_NUMBER=1`). 서명 확인·문제 재현용 |
 
 - 레포가 공개라 Actions 로그·아티팩트도 공개다. 출시 워크플로에 `set -x`·키 출력·ipa/dSYM 아티팩트를 넣지 않는다.
-- `fastlane/Appfile` 의 번들 ID 는 `Env.bundleIdPrefix` 의 복제다. 바꾸면 함께 고친다.
+- `fastlane/Appfile` 의 번들 ID 는 `Env.bundleIdPrefix` 의 복제다. 바꾸면 함께 고친다. 공유 링크 연결 파일(AASA, 별도 레포 `zopandagom/zopandagom.github.io` 의 `.well-known/apple-app-site-association`)도 팀 ID·번들 ID 를 복제하므로 함께 고친다 (`docs/PRODUCT.md` §2 "디데이 공유 링크").
