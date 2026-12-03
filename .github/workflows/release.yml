@@ -33,6 +33,10 @@ permissions: {}
 jobs:
   # macOS 잡을 띄우기 전에 태그 형식·main 의 머지 커밋인지·Secrets·스토어 URL(처리방침·지원 페이지 200, 실제 출시만)을 싸게 검사한다.
   check:
+    # 원격 태그 삭제(git push origin :refs/tags/vX.Y.Z, PRODUCT §3 재시도 절차)도 push 이벤트를 만들고 그때 GITHUB_SHA 는
+    # main 끝이라 아래 검사를 모두 통과해 고치기 전의 main 이 심사에 제출된다. 삭제는 check 부터 건너뛴다
+    # (release·notes-summary 는 needs 로, notes 는 check 성공 조건으로 함께 건너뛴다).
+    if: ${{ github.event_name != 'push' || !github.event.deleted }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
