@@ -11,8 +11,9 @@ import Foundation
 ///   (`zopandagom-dday://share`) 둘을 같은 규칙으로 읽는다. 내용은 `URLComponents.percentEncodedFragment`(`#` 뒤 원문)로
 ///   읽는다(`URL.fragment` 는 OS 에 따라 인코딩된 채로 온다).
 /// - 링크의 값 문자열(`none`·`yearly`·`dday`·`dplus`·`dayone`·`solar`·`lunar`)은 저장 문자열(rawValue)과 따로 고정한다.
-/// - 제목은 편집 화면과 같이 `whitespacesAndNewlines` 로 앞뒤를 정리한다. iOS 에서는 U+0085·U+FEFF 를 모두 지우고
-///   (macOS 의 같은 호출은 U+FEFF 를 남긴다), JS `trim()` 은 U+0085 를 남겨 웹과 판정이 다를 수 있다(의도적 입력뿐이라 받아들인다).
+/// - 제목은 `trimmedCharacters`(`whitespacesAndNewlines` + U+FEFF)로 앞뒤를 정리해 OS 와 무관하게 같게 판정한다.
+///   편집 화면(`.whitespacesAndNewlines` 만)과는 U+FEFF 처리만 다르다(U+FEFF 만인 제목은 저장돼도 링크 제목이 비어 [공유] 가
+///   숨는다). JS `trim()` 과는 U+0085·U+200B 등이 달라 웹과 판정이 다를 수 있다(의도적 입력뿐이라 받아들인다).
 public enum DDayShareLink {
   /// 공유할 때 만드는 주소의 `#` 앞.
   public static let webPrefix = "https://zopandagom.github.io/dday-ios/share/"
@@ -125,8 +126,14 @@ public enum DDayShareLink {
     text.replacingOccurrences(of: "+", with: " ").removingPercentEncoding
   }
 
+  /// 제목 앞뒤에서 지우는 글자: `whitespacesAndNewlines` 에 U+FEFF(BOM·zero width no-break space)를 더한다.
+  /// U+FEFF 가 `whitespacesAndNewlines` 에 드는지는 Foundation 버전마다 달라서(macOS 27.2 에서는 빠짐) 직접 넣어
+  /// 어느 OS 에서든 같은 링크를 같게 판정한다. JS `trim()` 도 U+FEFF 를 지운다.
+  private static let trimmedCharacters = CharacterSet.whitespacesAndNewlines
+    .union(CharacterSet(charactersIn: "\u{FEFF}"))
+
   private static func trimmed(_ text: String) -> String {
-    text.trimmingCharacters(in: .whitespacesAndNewlines)
+    text.trimmingCharacters(in: self.trimmedCharacters)
   }
 
   /// `키=값` 을 `&` 로 나눠 디코딩한 사전. 빈 조각·`=` 없는 조각·디코딩 실패·같은 키 두 번이면 nil.

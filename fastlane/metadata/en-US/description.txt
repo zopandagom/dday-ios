@@ -19,6 +19,9 @@ D-Day collects the days you're waiting for and the days you've come through, lik
 - See the next anniversary on the detail screen and browse every 100-day and yearly anniversary in date order
 - View a month of D-days and anniversaries on a calendar, and add a D-day right from the day you pick
 
+■ Share with a link
+- Send a D-day as a link, and the person who gets it can check it and save it in their own app (photos aren't included)
+
 ■ Reminders so you never forget
 - By default, reminders arrive 7 days before, 2 days before and on the day at 9 AM
 - Turn D-day, yearly and every-100-days reminders on or off for each D-day, and change their time and dates
