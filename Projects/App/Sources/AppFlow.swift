@@ -74,6 +74,9 @@ import ReminderFeature
 ///   실패면 버린다. 카드 탭은 상세가 떠 있으면 무시하지만 알림 탭은 다른 디데이 상세로 바꾼다: 새 세션 id 로 바꾸므로
 ///   목적지 View 가 새로 만들어지고(App 의 `.id(session.id)`) 전환·set(nil) 없이 내용이 바뀐다 (`detailDismissed()` 는
 ///   불리지 않는다). 바뀐 앞 상세에서 연 편집의 늦은 결과는 새 상세 모델이 id 로 걸러 화면에 닿지 않는다.
+///   상세 공유 시트가 떠 있는 동안의 알림 탭도 시트와 같이 무시한다.
+/// - 공유 링크: App 루트 `onOpenURL` 로 받은 디데이 공유 링크는 Feature 의 순수 값 `ShareLinkInbox` 가 보류·처리를 판단하고
+///   (`shareLinkInbox`), 정상이면 받은 값으로 추가 편집을 열고 거절·새 버전이면 루트 알림창을 띄운다 (`AppFlow+ShareLink.swift`).
 @MainActor
 @Observable
 final class AppFlow {
@@ -90,6 +93,8 @@ final class AppFlow {
   private(set) var isInfoPresented = false
   /// 떠 있는(또는 첫 화면에 띄울) 첫 실행 안내. init 에서 표시를 읽어 정하고, 끝나면 nil. 다시 생기지 않는다.
   private(set) var onboarding: OnboardingSession?
+  /// 받은 공유 링크의 보류와 공유 링크 알림창 (`AppFlow+ShareLink.swift`). 바꾸는 곳은 아래 `shareLinkInbox…` 이벤트 셋뿐이다.
+  private(set) var shareLinkInbox = ShareLinkInbox()
 
   @ObservationIgnored private var presentation = DDayEditorPresentation()
   @ObservationIgnored private var folderPresentation = FolderManagerPresentation()
@@ -213,21 +218,22 @@ final class AppFlow {
     self.calendar = CalendarSession(id: sessionID, model: model)
   }
 
-  /// 홈 스와이프 삭제 성공 (`.notFound` 포함): 달력에도 넘기고 알림을 다시 예약한다.
-  private func homeDDayDeleted(_ id: UUID) {
-    self.calendar?.model.dDayDeleted(id: id)
-    self.rescheduleReminders(requestAuthorizationIfNeeded: false)
-  }
-
-  /// 카드 탭·달력 항목 탭: 상세를 연다. 이미 떠 있으면(두 번 탭·push 중 탭) 무시한다 (알림 탭은 바꾼다, `applyOpen`).
-  private func openDetail(_ dDay: DDay) {
-    guard self.detail == nil else { return }
-    self.presentDetail(dDay)
-  }
-
   /// 알림 탭 보류를 바꾼다. 알림 탭 판단(AppFlow+NotificationOpen.swift)만 부른다.
   func pendingOpenChanged(_ id: UUID?) {
     self.pendingOpenedDDayID = id
+  }
+
+  /// 공유 링크를 받음 / 공유 링크 알림창이 닫힘 / 처리할 다음 일. 공유 링크 처리(AppFlow+ShareLink.swift)만 부른다.
+  func shareLinkInboxReceived(_ result: DDayShareLinkResult, presentedContent: DDayShareContent?) {
+    self.shareLinkInbox.received(result, presentedContent: presentedContent)
+  }
+
+  func shareLinkInboxAlertDismissed() {
+    self.shareLinkInbox.alertDismissed()
+  }
+
+  func shareLinkInboxNext(_ context: ShareLinkInbox.Context) -> ShareLinkInbox.Action? {
+    self.shareLinkInbox.next(context)
   }
 
   /// 그 디데이의 새 상세 세션을 연다 (떠 있으면 새 세션으로 바꾼다). 카드 탭·달력 항목 탭(`openDetail`)·알림 탭이 부른다.
@@ -238,14 +244,19 @@ final class AppFlow {
       store: self.store,
       today: self.today,
       onEditTapped: { [weak self] in self?.openEditor(.edit($0)) },
-      onTimelineFilterSaved: { [weak self] in self?.timelineFilterSaved($0) }
+      onTimelineFilterSaved: { [weak self] in self?.timelineFilterSaved($0) },
+      onShareDismissed: { [weak self] in self?.drainShareLink() } // 공유 시트가 다 내려감: 보류한 공유 링크
     )
     self.detail = DetailSession(id: UUID(), model: model)
   }
 
   /// - Parameter defaultFolderID: 추가 모드의 처음 폴더 (홈·달력에서 고른 칩). 수정 모드는 쓰지 않는다.
   /// - Parameter initialDate: 추가 모드의 처음 날짜 (달력 [이 날 추가]). nil 이면 오늘. `today` 는 늘 오늘(알림 범주 판단).
-  func openEditor(_ mode: DDayEditorMode, defaultFolderID: UUID? = nil, initialDate: CalendarDay? = nil) {
+  /// - Parameter sharedContent: 받은 공유 링크의 내용 (추가 모드, `drainShareLink`). 세션에도 두어 같은 링크를 거른다.
+  func openEditor(
+    _ mode: DDayEditorMode, defaultFolderID: UUID? = nil, initialDate: CalendarDay? = nil,
+    sharedContent: DDayShareContent? = nil
+  ) {
     // 관리·앱 정보 시트나 첫 실행 안내가 떠 있으면 편집을 열지 않는다 (시트는 동시에 뜨지 않는다).
     guard self.onboarding == nil, !self.folderPresentation.isPresented, !self.isInfoPresented else { return }
     guard let sessionID = self.presentation.open(newID: UUID()) else { return }
@@ -255,6 +266,7 @@ final class AppFlow {
       photoClient: self.photoClient,
       today: self.today(),
       initialDate: initialDate,
+      sharedContent: sharedContent,
       folders: self.homeModel.folders,
       defaultFolderID: defaultFolderID,
       isNotificationDenied: self.reminderModel.authorization == .denied,
@@ -266,7 +278,7 @@ final class AppFlow {
         self?.editorFinished(outcome, sessionID: sessionID)
       }
     )
-    self.editor = EditorSession(id: sessionID, model: model)
+    self.editor = EditorSession(id: sessionID, model: model, sharedContent: sharedContent)
   }
 
   /// 떠 있는 세션의 결과면 시트를 내리고, 끌어내려 닫은 뒤 늦게 끝난 옛 세션이면 결과만 넘긴다.
@@ -319,6 +331,7 @@ final class AppFlow {
       let reminderModel = self.reminderModel
       Task { await reminderModel.notificationsRequested() }
     }
+    self.drainShareLink() // 안내 중 받은 공유 링크 (편집 시트가 권한 프롬프트와 함께 뜰 수 있다)
   }
 }
 
@@ -380,17 +393,5 @@ extension AppFlow {
       self.folderForm = nil
     }
     manager.formFinished(outcome)
-  }
-
-  /// 폴더와 함께 지운 디데이: 홈·상세·달력에 넘기고, 상세가 지금 보는 디데이면 상세를 닫은 뒤 알림을 다시 예약한다
-  /// (함께 지운 수만큼 불려도 `reminderModel` 이 겹친 요청을 모아 최대 두 회차).
-  private func folderDDayDeleted(id: UUID) {
-    self.homeModel.dDayDeleted(id: id)
-    self.detail?.model.dDayDeleted(id: id)
-    self.calendar?.model.dDayDeleted(id: id)
-    if self.detail?.model.isRemoved == true {
-      self.detail = nil
-    }
-    self.rescheduleReminders(requestAuthorizationIfNeeded: false)
   }
 }

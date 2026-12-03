@@ -16,6 +16,8 @@ import SwiftUI
 /// 첫 실행이면 홈 위에 안내 덮개를 띄운다 (`AppFlow.onboarding`, Onboarding `onboardingOverlay`).
 /// 화면 스택은 [홈]·[홈, 상세]·[홈, 상세, 목록]·[홈, 달력]·[홈, 달력, 상세]·[홈, 달력, 상세, 목록] 중 하나다
 /// (`navigationDestination(item:)` 중첩. 목록은 기념일 목록 화면).
+/// 디데이 공유 링크(유니버설 링크·앱 전용 주소)는 루트 `onOpenURL` 로 받아 흐름에 넘기고, 거절·새 버전 알림창은 루트에 띄운다.
+/// 세 시트(폴더 관리·앱 정보·편집)의 `onDismiss` 는 보류한 공유 링크를 처리하게 흐름에 알린다 (`AppFlow+ShareLink.swift`).
 /// DEBUG 빌드에는 App Store 스크린샷 촬영 모드가 있다(`Screenshots/`, `Tools/Screenshots/capture.sh`): 실행 인자
 /// `-DDayScreenshot <장면>` 이 있으면 메모리 저장소·촬영 전용 설정·고정 오늘로 흐름을 만들고 샘플을 채워 그 장면을 연다.
 /// 알림 회차(권한 읽기·예약)는 돌리지 않는다. Release 는 이 분기 없이 컴파일된다.
@@ -132,7 +134,7 @@ struct DDayApp: App {
               self.flow.folderManagerDismissed()
             }
           }
-        )) { session in
+        ), onDismiss: { self.flow.sheetDidDismiss() }, content: { session in
           NavigationStack {
             FolderManagerView(model: session.model)
               .navigationDestination(item: Binding(
@@ -147,7 +149,7 @@ struct DDayApp: App {
               }
           }
           .appTheme()
-        }
+        })
         // 앱 정보 시트 (앱 약속·개인정보 처리방침 링크·오픈소스 라이선스, AppInfoView). 닫힘([닫기]·끌어내림)은 바인딩 set(false) 로 흐름에 알린다.
         .sheet(isPresented: Binding(
           get: { self.flow.isInfoPresented },
@@ -156,10 +158,10 @@ struct DDayApp: App {
               self.flow.infoPresentationChanged(false)
             }
           }
-        )) {
+        ), onDismiss: { self.flow.sheetDidDismiss() }, content: {
           AppInfoView()
             .appTheme()
-        }
+        })
     }
     // 기본 글꼴(고운돋움)·글자색·강조색. 시트 내용에도 따로 붙인다.
     .appTheme()
@@ -170,13 +172,37 @@ struct DDayApp: App {
           self.flow.editorSheetDismissed()
         }
       }
-    )) { session in
+    ), onDismiss: { self.flow.sheetDidDismiss() }, content: { session in
       DDayEditorView(model: session.model, photoPickerButton: PhotoPickerButton.init)
         .appTheme()
+    })
+    // 받은 공유 링크를 열 수 없음 (거절·새 버전). 닫힘([확인])은 바인딩 set(false) 로만 받는다.
+    // 다른 표시 위에서 띄워도 SwiftUI 가 그것을 내리고 이 알림창을 띄운다 (iOS 27 시뮬레이터 실행 값).
+    .alert(
+      Text(self.flow.shareLinkAlert?.title ?? ShareLinkAlert.invalid.title),
+      isPresented: Binding(
+        get: { self.flow.shareLinkAlert != nil },
+        set: { isPresented in
+          if !isPresented {
+            self.flow.shareLinkAlertDismissed()
+          }
+        }
+      ),
+      presenting: self.flow.shareLinkAlert
+    ) { alert in
+      Button(role: .cancel) {} label: {
+        Text(alert.confirm)
+      }
+    } message: { alert in
+      Text(alert.message)
     }
     // 첫 실행 안내 (홈 위 덮개). init 에서 만든 세션이라 첫 프레임부터 그린다. 아래 홈 불러오기·알림 회차는 그대로 돈다.
     // 편집 시트는 흐름이 안내 중 열지 않는다 (시트는 덮개 위에 뜰 수 있어 덮개에 기대지 않는다).
     .onboardingOverlay(self.flow.onboarding?.model)
+    // 디데이 공유 링크 (유니버설 링크·`zopandagom-dday://share#…`). 공유 링크가 아닌 주소는 흐름이 무시한다.
+    .onOpenURL { url in
+      self.flow.shareLinkOpened(url)
+    }
     // 알림 다시 예약: 앱 시작·앱 복귀 (권한 요청 없음). 홈의 복귀 처리(HomeView)와 별개다.
     .task {
       #if DEBUG
