@@ -1,6 +1,6 @@
 name: Pages
 
-# site/ 폴더(개인정보 처리방침·지원 페이지)를 GitHub Pages 로 게시한다 (docs/PRODUCT.md §2 "처리방침·지원 페이지").
+# site/ 폴더(개인정보 처리방침·지원 페이지, 디데이 공유 링크 페이지 share/)를 GitHub Pages 로 게시한다 (docs/PRODUCT.md §2 "처리방침·지원 페이지").
 # 주소: https://zopandagom.github.io/dday-ios/ — 앱 정보 시트의 처리방침 링크와 fastlane/metadata 의 *_url.txt 가
 # 이 주소를 가리키므로 레포·계정 이름을 바꾸면 이미 깔린 앱의 링크가 깨진다.
 # 레포 설정 Settings → Pages → Source 가 "GitHub Actions" 여야 한다.

@@ -31,7 +31,7 @@ make lint        # 포맷·아키텍처 규칙 검사 (make format 으로 자동
 
 `vX.Y.Z` 태그를 main 의 머지 커밋에 push 하면 GitHub Actions(`release.yml`)가 fastlane 으로 서명·App Store Connect 업로드·심사 제출까지 하고, 통과하면 자동 공개한다. GitHub Release 노트도 함께 게시한다 ([PRODUCT §3 태그 출시](docs/PRODUCT.md#3-프로젝트-규칙)). 스토어 문구는 `fastlane/metadata/`(ko·en-US), 스크린샷은 `Tools/Screenshots/capture.sh` 가 시뮬레이터에서 샘플 데이터로 찍어 설명 문구를 얹은 `fastlane/screenshots/` 다.
 
-개인정보 처리방침·지원 페이지는 `site/` 에 있고, main 에 머지되면 GitHub Actions(`pages.yml`)가 [GitHub Pages](https://zopandagom.github.io/dday-ios/) 로 게시한다. 앱 정보 화면의 처리방침 링크와 스토어 URL 이 이 주소를 가리킨다 ([PRODUCT §2](docs/PRODUCT.md#2-확정된-기술-결정)). 문의는 [GitHub Issues](https://github.com/zopandagom/dday-ios/issues).
+개인정보 처리방침·지원 페이지(와 앱이 없는 사람이 공유 링크를 열 때 보는 `share/`)는 `site/` 에 있고, main 에 머지되면 GitHub Actions(`pages.yml`)가 [GitHub Pages](https://zopandagom.github.io/dday-ios/) 로 게시한다. 앱 정보 화면의 처리방침 링크와 스토어 URL 이 이 주소를 가리킨다 ([PRODUCT §2](docs/PRODUCT.md#2-확정된-기술-결정)). 문의는 [GitHub Issues](https://github.com/zopandagom/dday-ios/issues).
 
 ## 문서
 - [제품 결정: 약속·기술 결정·프로젝트 규칙](docs/PRODUCT.md)
