@@ -1,15 +1,13 @@
 // 공유 링크의 '#' 뒤(형식 v1, docs/PRODUCT.md §2 "디데이 공유 링크")를 읽어 받은 디데이를 보인다.
 // '#' 뒤는 브라우저가 서버로 보내지 않는다. 이 스크립트도 아무것도 보내거나 저장하지 않는다.
 // 앱(Core 의 링크 규칙)이 기준이다. 여기서는 보여 주기 위한 형식 검사만 한다
-// (음력 날짜가 음력 표에 있는지·제목 길이는 앱이 본다).
+// (음력 날짜가 음력 표에 있는지·제목 1~200자는 앱이 본다. 웹은 빈 제목만 막는다).
 (function () {
   var KNOWN_VERSION = "1";
   var REPEAT = { none: true, yearly: true };
   var COUNTING = { dday: true, dplus: true, dayone: true };
   // [디데이 앱에서 열기]가 쓰는 앱 전용 주소. 인앱 브라우저(카카오톡 등)에서는 유니버설 링크가 앱을 열지 않는다.
   var APP_URL_PREFIX = "zopandagom-dday://share";
-  // 제목은 앱이 1~200자로 제한한다. 여기서는 터무니없이 긴 값만 막는다.
-  var MAX_TITLE_CODE_POINTS = 1000;
 
   function has(object, key) {
     return Object.prototype.hasOwnProperty.call(object, key);
@@ -44,7 +42,9 @@
     if (fields.v !== KNOWN_VERSION) return { state: "newer" };
 
     var title = (fields.t || "").trim();
-    if (title === "" || Array.from(title).length > MAX_TITLE_CODE_POINTS) return { state: "invalid" };
+    // 길이는 보지 않는다. 앱은 제목을 글자(Character) 200자까지 받는데 글자 하나의 코드포인트 수에는 상한이 없어서
+    // (이모지 조합·결합 문자) 웹이 어떤 길이로 세어 막아도 앱이 만든 링크를 거절할 수 있다. 긴 제목은 CSS 가 줄바꿈한다.
+    if (title === "") return { state: "invalid" };
 
     var match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(fields.d || "");
     if (!match) return { state: "invalid" };
@@ -75,9 +75,11 @@
     // 객체 프로토타입의 이름(constructor·toString 등)이 통과하지 않게 자기 키만 본다.
     if (!has(REPEAT, fields.r) || !has(COUNTING, fields.c)) return { state: "invalid" };
 
+    // 매년 반복은 앱 상세·달력처럼 세는 방식이 D-day 일 때만 보인다 (D+·1일째는 처음 날짜부터 세어 반복이 쓰이지 않는다, Core DDayStatus).
+    var yearly = fields.r === "yearly" && fields.c === "dday";
     return {
       state: "ok",
-      dDay: { title: title, year: year, month: month, day: day, lunar: lunar, leap: leap, yearly: fields.r === "yearly" }
+      dDay: { title: title, year: year, month: month, day: day, lunar: lunar, leap: leap, yearly: yearly }
     };
   }
 
