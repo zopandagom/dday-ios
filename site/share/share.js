@@ -119,10 +119,11 @@
         article.querySelector('[data-field="date"]').textContent = dateText(result.dDay, language);
         article.querySelector('[data-field="repeat"]').hidden = !result.dDay.yearly;
       }
-      // 읽은 링크일 때만 앱 전용 주소로 같은 '#' 뒤를 그대로 넘긴다.
+      // 읽은 링크와 웹보다 새 버전 링크(버전 판단은 앱이 한다)일 때만 앱 전용 주소로 같은 '#' 뒤를 그대로 넘긴다.
       var openApp = article.querySelector("[data-open-app]");
-      openApp.hidden = result.state !== "ok";
-      if (result.state === "ok") openApp.href = APP_URL_PREFIX + sharedHash;
+      var canOpen = result.state === "ok" || result.state === "newer";
+      openApp.hidden = !canOpen;
+      if (canOpen) openApp.href = APP_URL_PREFIX + sharedHash;
       else openApp.removeAttribute("href");
       article.querySelector('[data-state="empty"]').hidden = result.state !== "empty";
       article.querySelector('[data-state="invalid"]').hidden = result.state !== "invalid";
