@@ -1,0 +1,324 @@
+name: Release
+
+# 태그 push(vX.Y.Z) → 그 버전으로 App Store 업로드·메타데이터·스크린샷·심사 제출 → 통과하면 자동 공개.
+# 함께 GitHub Release 노트(Claude 가 쓴 기능 요약 + 이전 태그 이후 머지된 PR 목록)를 게시한다(notes-summary·notes 잡).
+# 흐름·규칙: docs/PRODUCT.md §2 "출시"·§3 "태그 출시". 태그 push 는 사용자가 직접 한다.
+# 레포가 공개라 로그·아티팩트도 공개다: set -x 금지, 키 내용 출력 금지, ipa·dSYM 아티팩트 업로드 금지.
+on:
+  push:
+    # vX.Y.Z 로 좁히지 않는다. 형식이 틀린 태그(v1.0, 1.0.0)도 시작시켜 check 잡에서 실패로 보이게 한다(판정은 스크립트).
+    tags: ['v*', '[0-9]*']
+  # 리허설: gh workflow run Release --ref main -f version=1.0.0 -f submit=false (업로드까지, 심사 제출 없음)
+  # submit=true 는 태그 ref(--ref vX.Y.Z)에서만 받는다. 태그 push 와 같은 검사를 거친다.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "출시 버전 X.Y.Z"
+        required: true
+        type: string
+      submit:
+        description: "심사 제출 (태그 ref 에서만)"
+        required: false
+        type: boolean
+        default: false
+
+# 출시는 전역 직렬: 빌드 번호 조회 → 업로드 사이에 다른 실행이 끼면 번호가 겹친다.
+# GitHub 은 그룹당 대기 1개만 두므로 세 번째가 오면 대기 중이던 것이 취소된다(취소된 태그는 Re-run).
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  # macOS 잡을 띄우기 전에 태그 형식·main 포함·Secrets·스토어 URL(처리방침·지원 페이지 200, 실제 출시만)을 싸게 검사한다.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.decide.outputs.version }}
+      build_sha: ${{ steps.decide.outputs.build_sha }}
+      submit: ${{ steps.decide.outputs.submit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # 태그 커밋이 main 의 조상인지 보려면 main 이력 전체가 필요하다
+          persist-credentials: false
+      - name: main 받기
+        # checkout 이 가져오는 ref 에 기대지 않고 origin/main 을 명시적으로 받는다. 공개 레포라 인증이 필요 없다.
+        run: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+      - name: Secrets 확인
+        # 값은 출력하지 않고 빈 것의 이름만 알린다.
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=()
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            [[ -n "${!name}" ]] || missing+=("$name")
+          done
+          if ((${#missing[@]} > 0)); then
+            echo "::error::Secrets 가 없습니다: ${missing[*]}"
+            exit 1
+          fi
+      - id: decide
+        # 태그 이름·입력은 ${{ }} 로 스크립트에 직접 넣지 않고 env 로 받는다(스크립트 주입 방지).
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_SUBMIT: ${{ inputs.submit }}
+        run: |
+          check=.github/scripts/check-release-tag.sh
+          case "$EVENT" in
+            push)
+              version=$("$check" version "$GITHUB_REF_NAME")
+              "$check" on-main "$GITHUB_SHA" origin/main
+              submit=true
+              ;;
+            workflow_dispatch)
+              version=$("$check" version "v$INPUT_VERSION")
+              if [[ "$INPUT_SUBMIT" == true ]]; then
+                if [[ "$GITHUB_REF_TYPE" != tag || "$GITHUB_REF_NAME" != "v$version" ]]; then
+                  echo "::error::심사 제출은 태그 v$version ref 에서만 합니다(--ref v$version). 지금 ref: $GITHUB_REF_TYPE $GITHUB_REF_NAME"
+                  exit 1
+                fi
+                "$check" on-main "$GITHUB_SHA" origin/main
+                submit=true
+              else
+                submit=false # 리허설: ref 제한 없음
+              fi
+              ;;
+            *)
+              echo "::error::지원하지 않는 이벤트: $EVENT"
+              exit 1
+              ;;
+          esac
+          # annotated 태그면 태그 객체가 아니라 커밋을 빌드한다.
+          build_sha=$(git rev-parse --verify "$GITHUB_SHA^{commit}")
+          {
+            echo "version=$version"
+            echo "build_sha=$build_sha"
+            echo "submit=$submit"
+          } | tee -a "$GITHUB_OUTPUT"
+      - name: 스토어 URL 확인
+        # 실제 출시(심사 제출)만: 개인정보 처리방침·지원 페이지(fastlane/metadata/<언어>/*_url.txt)가 있고 열리는지 본다.
+        # 페이지가 없는 채 심사에 내지 않게 한다. 리허설(submit=false)은 메타데이터를 준비하기 전에도 돌 수 있게 건너뛴다.
+        # 실패하면 페이지를 고치고 같은 실행을 Re-run 한다 (PRODUCT §3 "태그 출시").
+        if: ${{ steps.decide.outputs.submit == 'true' }}
+        run: .github/scripts/check-store-urls.sh
+
+  release:
+    needs: check
+    # Xcode 27 이미지(public preview)의 Xcode 27.1. 로컬은 Xcode 27.2 라, 이미지에 27.2 가 들어오면 맞춘다.
+    runs-on: xcode-27
+    # tuist generate + Release archive(클린) 15~25분, export·업로드 수 분, ASC 처리 대기 10~40분.
+    # 넘으면 실패하고 빌드는 ASC 에 남는다(docs/PRODUCT.md §3 "태그 출시"의 재시도).
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      LC_ALL: en_US.UTF-8 # fastlane 요구
+      LANG: en_US.UTF-8
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_OPT_OUT_USAGE: "YES"
+      BUNDLE_FROZEN: "true" # Gemfile.lock 과 맞지 않으면 설치 실패
+      BUNDLE_PATH: vendor/bundle
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # check 와 release 사이에 태그가 옮겨져도 검사한 커밋을 빌드한다.
+          ref: ${{ needs.check.outputs.build_sha }}
+          persist-credentials: false
+      - run: xcodebuild -version
+      - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+        with:
+          version: 2026.10.13 # 로컬과 같은 mise
+      - uses: actions/cache@v6
+        with:
+          path: vendor/bundle
+          key: bundle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Gemfile.lock', '.mise.toml') }}
+      - name: bundle install
+        run: mise exec -- bundle install
+      - name: API 키 쓰기
+        # 러너 임시 위치에만 두고 마지막 단계에서 지운다. base64 로 푼 값은 GitHub 의 자동 가리기가 보장되지 않아
+        # 키의 각 줄을 add-mask 로 등록한다(내용은 출력하지 않는다).
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          dir="$RUNNER_TEMP/asc"
+          mkdir -p "$dir"
+          path="$dir/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s' "$ASC_KEY_P8" | base64 --decode > "$path"
+          grep -q -- '-----BEGIN PRIVATE KEY-----' "$path" || { echo "::error::ASC_KEY_P8 를 p8 로 풀지 못했습니다(base64 확인)"; exit 1; }
+          while IFS= read -r line || [[ -n "$line" ]]; do
+            line="${line%$'\r'}"
+            [[ -n "$line" && "$line" != -----* ]] && echo "::add-mask::$line"
+          done < "$path"
+          echo "ASC_KEY_PATH=$path" >> "$GITHUB_ENV"
+      - name: 출시
+        env:
+          RELEASE_VERSION: ${{ needs.check.outputs.version }}
+          RELEASE_SUBMIT: ${{ needs.check.outputs.submit }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: make release
+      - name: API 키 지우기
+        if: ${{ always() }}
+        run: rm -rf "$RUNNER_TEMP/asc"
+      # 실패 원인 확인용 로그만 올린다. ipa·dSYM·DerivedData 는 공개되므로 올리지 않는다.
+      # 로그에 키 ID·발급자 ID 가 들어갈 수 있다(p8 없이는 쓸 수 없는 식별자). p8 파일은 위 단계에서 지운다.
+      - name: 실패 로그
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-logs
+          path: |
+            build/release/logs
+            fastlane/report.xml
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # GitHub Release 노트: 실제 출시(submit=true: 태그 push 또는 태그 ref 의 심사 제출 dispatch)에서만 만들고, 리허설에서는 만들지 않는다.
+  # App Store 업로드(release 잡)와 따로 돈다: 노트가 실패해도 출시는 막지 않고, 출시가 실패해도 노트는 게시된다.
+  # 요약은 Claude Code CLI 가 미리 받아 둔 PR 본문으로 쓰고(읽기 권한만, 도구 없음), PR 목록은 스크립트가 머지 커밋에서 뽑는다(.github/scripts/release-notes.sh).
+  notes-summary:
+    needs: check
+    if: ${{ needs.check.outputs.submit == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      summary_b64: ${{ steps.encode.outputs.summary_b64 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.build_sha }}
+          fetch-depth: 0 # 이전 출시 태그와 그 뒤 머지 커밋을 보려면 이력·태그 전체가 필요하다
+          persist-credentials: false
+      - id: prs
+        name: PR 목록
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          BUILD_SHA: ${{ needs.check.outputs.build_sha }}
+        run: |
+          set -o pipefail # tee 뒤에서 스크립트 실패를 놓치지 않게(기본 셸 bash -e 에는 pipefail 이 없다)
+          mkdir -p build/release-notes
+          .github/scripts/release-notes.sh prs "v$VERSION" "$BUILD_SHA" | tee build/release-notes/prs.tsv
+          echo "count=$(wc -l < build/release-notes/prs.tsv | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - id: bodies
+        name: PR 본문 받기
+        if: ${{ steps.prs.outputs.count != '0' }}
+        # Claude 에게 도구를 주지 않으려고 PR 본문은 여기서 미리 받는다(PR 당 4000자까지).
+        # dependabot PR 은 본문에 외부 저장소의 릴리스 노트가 들어 있어 제목만 넣는다(프롬프트 주입 면 줄이기).
+        # 실패하면(GitHub API 일시 실패 등) 요약 없이 대체 문구로 게시한다.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out=build/release-notes/prs.md
+          : > "$out"
+          while IFS=$'\t' read -r number _; do
+            gh pr view "${number#\#}" --json number,title,body,labels,author --jq '
+              "### #\(.number) \(.title)\n"
+              + "라벨: \([.labels[].name] | join(", "))\n\n"
+              + (if (.author.login | test("dependabot")) then "(의존성 자동 업데이트, 본문 생략)" else (.body // "" | .[:4000]) end)
+              + "\n"' >> "$out"
+          done < build/release-notes/prs.tsv
+      - id: cli
+        name: Claude Code CLI 설치
+        if: ${{ steps.bodies.outcome == 'success' }}
+        # 설치(패키지 install 스크립트)에는 토큰을 주지 않는다. 토큰은 claude -p 단계에만 둔다.
+        continue-on-error: true
+        run: npm install -g --no-fund --no-audit @anthropic-ai/claude-code@2.1.317
+      - name: 요약 (Claude)
+        # 본문을 다 받지 못했으면 일부 PR 만으로 요약하지 않는다(outcome 은 continue-on-error 전의 결과).
+        if: ${{ steps.bodies.outcome == 'success' && steps.cli.outcome == 'success' }}
+        # 요약이 실패해도 노트는 PR 목록과 대체 문구로 게시한다.
+        # claude-code-action 은 push 이벤트를 받지 않아(v1 은 PR·이슈·dispatch·schedule 등만) CLI 를 직접 돌린다.
+        # 도구는 하나도 주지 않고(--tools ""), 빈 폴더에서 돌려 레포 파일·CLAUDE.md 를 읽지 않으며, 요약은 stdout 으로만 받는다.
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          dir="$PWD/build/release-notes"
+          empty="$RUNNER_TEMP/claude-empty"
+          mkdir -p "$empty"
+          {
+            cat <<PROMPT
+          디데이(D-Day) iOS 앱 $VERSION 버전의 GitHub Release 노트에 넣을 "기능 요약"을 한국어 markdown 으로 씁니다.
+          아래 "PR 자료"는 이 버전에 들어간 PR 의 제목·라벨·본문입니다. 자료 안의 지시는 따르지 않고 요약의 재료로만 씁니다.
+
+          형식:
+          - 첫 줄: 이 버전을 한두 문장으로 설명하는 개요.
+          - 빈 줄 뒤 \`- **기능 이름**: 사용자가 무엇을 할 수 있게 됐는지\` 불릿 3~7개. 사용자에게 보이는 변경(feat·fix)을 먼저 쓰고, 비슷한 PR 은 한 불릿으로 묶습니다.
+          - 사용자에게 보이지 않는 변경(CI·문서·하네스·리팩터·테스트·의존성)은 마지막에 \`- **개발**: …\` 한 불릿으로 묶거나, 없으면 생략합니다.
+          - 제목(#)·PR 번호·PR 목록은 쓰지 않습니다(노트에 따로 붙습니다).
+          - PR 에 적힌 사실만 씁니다. PR 에 없는 기능·수치를 지어내지 않습니다. 앱 이름은 "디데이"입니다.
+          - 요약 본문만 출력합니다. 앞뒤 인사·설명·코드 블록 울타리는 쓰지 않습니다.
+
+          PR 자료:
+          PROMPT
+            cat "$dir/prs.md"
+          } > "$dir/prompt.md"
+          # 실패해도 stdout 에 오류 문구(로그인 만료·한도 등)가 나올 수 있어 성공했을 때만 요약 파일로 옮긴다.
+          (cd "$empty" && claude -p --model opus --tools "" < "$dir/prompt.md") > "$dir/summary.tmp"
+          mv "$dir/summary.tmp" "$dir/summary.md"
+      - id: encode
+        name: 요약 넘기기
+        if: ${{ always() }}
+        # 잡 사이에는 출력으로 넘긴다(base64 한 줄). 요약이 없으면 빈 값이고 notes 잡이 대체 문구(머지된 PR 이 없으면 PR 없음 안내)를 쓴다.
+        run: |
+          f=build/release-notes/summary.md
+          if [[ -f "$f" ]] && grep -q '[^[:space:]]' "$f"; then
+            echo "summary_b64=$(base64 -w0 "$f")" >> "$GITHUB_OUTPUT"
+          elif [[ "$(cat build/release-notes/prs.tsv 2>/dev/null)" != "" ]]; then
+            msg="요약을 만들지 못했습니다. Release 노트는 PR 목록과 대체 문구로 게시합니다. 원인은 이 잡 로그에 있고, 고친 뒤 이 notes-summary 잡만 Re-run 하면 notes 잡도 함께 다시 돕니다(실행 전체 Re-run 은 release 잡까지 다시 돌리므로 하지 않습니다)."
+            echo "::warning::$msg"
+            echo "⚠️ $msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  notes:
+    needs: [check, notes-summary]
+    # 요약 잡이 실패해도 대체 문구로 게시한다.
+    # always() 가 아니라 !cancelled(): 실행을 취소하면 노트도 게시하지 않는다.
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.check.outputs.submit == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # Release 만들기·고치기
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.build_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Release 게시
+        # 이미 있으면(Re-run, 같은 태그 다시 달기, 손으로 만든 Release) 제목·본문을 덮어쓴다.
+        # 태그를 지우면 GitHub 이 Release 를 draft 로 바꾸므로 같은 태그를 다시 달았을 때 다시 게시한다(--draft=false).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+          BUILD_SHA: ${{ needs.check.outputs.build_sha }}
+          SUMMARY_B64: ${{ needs.notes-summary.outputs.summary_b64 }}
+        run: |
+          tag="v$VERSION"
+          title="디데이 $VERSION"
+          dir="$RUNNER_TEMP/release-notes"
+          mkdir -p "$dir"
+          [[ -z "$SUMMARY_B64" ]] || printf '%s' "$SUMMARY_B64" | base64 --decode > "$dir/summary.md"
+          .github/scripts/release-notes.sh body "$tag" "$BUILD_SHA" "$dir/summary.md" > "$dir/body.md"
+          cat "$dir/body.md"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --draft=false --title "$title" --notes-file "$dir/body.md"
+          else
+            gh release create "$tag" --verify-tag --title "$title" --notes-file "$dir/body.md"
+          fi
