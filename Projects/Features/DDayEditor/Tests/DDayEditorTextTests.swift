@@ -14,10 +14,10 @@ struct DDayEditorTextTests {
   @Test(
     "알림 날짜 이름",
     arguments: [
-      (0, "당일", "On the day"),
-      (2, "2일 전", "2 days before"),
-      (7, "7일 전", "7 days before"),
-      (30, "30일 전", "30 days before"),
+      (0, "당일", "On the Day"),
+      (2, "2일 전", "2 Days Before"),
+      (7, "7일 전", "7 Days Before"),
+      (30, "30일 전", "30 Days Before"),
     ]
   )
   func reminderDayLabels(daysBefore: Int, korean: String, english: String) {
@@ -57,10 +57,10 @@ struct DDayEditorTextTests {
   @Test("세는 방식·반복·달력 이름 (ko·en)")
   func countingRepeatCalendarLabels() {
     #expect(self.text(DDayEditorText.counting(.dDay), Self.korean) == "남은 날 (D-day)")
-    #expect(self.text(DDayEditorText.counting(.dPlus), Self.english) == "Days since (D+)")
+    #expect(self.text(DDayEditorText.counting(.dPlus), Self.english) == "Days Since (D+)")
     #expect(self.text(DDayEditorText.counting(.dayOne), Self.korean) == "시작일을 1일로")
     #expect(self.text(DDayEditorText.repeatRule(.none), Self.korean) == "반복 없음")
-    #expect(self.text(DDayEditorText.repeatRule(.yearly), Self.english) == "Every year")
+    #expect(self.text(DDayEditorText.repeatRule(.yearly), Self.english) == "Every Year")
     #expect(self.text(DDayEditorText.calendarKind(.solar), Self.korean) == "양력")
     #expect(self.text(DDayEditorText.calendarKind(.lunar), Self.english) == "Lunar")
   }
@@ -70,7 +70,7 @@ struct DDayEditorTextTests {
     #expect(self.text(DDayEditorText.notificationDenied, Self.korean)
       == "알림이 꺼져 있어요. 설정에서 알림을 허용하면 이 디데이 알림을 받을 수 있어요.")
     #expect(self.text(DDayEditorText.notificationDenied, Self.english)
-      == "Notifications are turned off. Allow them in Settings to get reminders for this D-day.")
+      == "Notifications are turned off. Allow them in Settings to get reminders for this D-Day.")
     #expect(self.text(DDayEditorText.openNotificationSettings, Self.korean) == "설정 열기")
     #expect(self.text(DDayEditorText.openNotificationSettings, Self.english) == "Open Settings")
   }
@@ -81,11 +81,11 @@ struct DDayEditorTextTests {
     #expect(self.text(DDayEditorText.reminderTime, Self.korean) == "알림 시간")
     #expect(self.text(DDayEditorText.reminderTime, Self.english) == "Time")
     #expect(self.text(DDayEditorText.reminderCategory(.dDay), Self.korean) == "디데이 알림")
-    #expect(self.text(DDayEditorText.reminderCategory(.dDay), Self.english) == "D-day reminders")
+    #expect(self.text(DDayEditorText.reminderCategory(.dDay), Self.english) == "D-Day Reminders")
     #expect(self.text(DDayEditorText.reminderCategory(.anniversary), Self.korean) == "연 단위 알림")
-    #expect(self.text(DDayEditorText.reminderCategory(.anniversary), Self.english) == "Yearly reminders")
+    #expect(self.text(DDayEditorText.reminderCategory(.anniversary), Self.english) == "Yearly Reminders")
     #expect(self.text(DDayEditorText.reminderCategory(.hundredDays), Self.korean) == "100일 단위 알림")
-    #expect(self.text(DDayEditorText.reminderCategory(.hundredDays), Self.english) == "100-day reminders")
+    #expect(self.text(DDayEditorText.reminderCategory(.hundredDays), Self.english) == "100-Day Reminders")
 
     #expect(DDayEditorText.reminderCategoryFooter(.dDay) == nil)
     let anniversaryFooter = try #require(DDayEditorText.reminderCategoryFooter(.anniversary))
@@ -162,7 +162,7 @@ struct DDayEditorTextTests {
     #expect(self.text(DDayEditorText.alertMessage(.notFoundOnSave, isStoredPhotoLost: true), Self.korean)
       == "이 디데이는 사진과 함께 이미 지워졌어요. 새로 저장하면 사진 없이 저장돼요.")
     #expect(self.text(DDayEditorText.alertMessage(.notFoundOnSave, isStoredPhotoLost: true), Self.english)
-      == "This D-day and its photo were already deleted. Saving as new will save it without the photo.")
+      == "This D-Day and its photo were already deleted. Saving as new will save it without the photo.")
     #expect(self.text(DDayEditorText.alertMessage(.saveFailed, isStoredPhotoLost: true), Self.korean)
       == self.text(DDayEditorText.alertMessage(.saveFailed), Self.korean))
   }

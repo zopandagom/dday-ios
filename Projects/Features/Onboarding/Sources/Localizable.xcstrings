@@ -1,5 +1,5 @@
 {
-  "sourceLanguage" : "ko",
+  "sourceLanguage" : "en",
   "strings" : {
     "onboarding.dDays.message" : {
       "extractionState" : "manual",
@@ -7,7 +7,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create D-days, add your favorite photos, and keep them as pretty cards."
+            "value" : "Create D-Days, add your favorite photos, and keep them as pretty cards."
           }
         },
         "ko" : {
@@ -41,7 +41,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Group your days into folders like Birthdays, Family, and Couple."
+            "value" : "Group your days into folders like Birthday, Family, and Couple."
           }
         },
         "ko" : {
@@ -75,7 +75,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your D-days and photos stay on this device"
+            "value" : "Your D-Days and photos are saved only on this device"
           }
         },
         "ko" : {
@@ -160,7 +160,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "By default, you'll get reminders 7 days before, 2 days before, and on the day at 9 AM. You can change them for each D-day."
+            "value" : "By default, you'll get reminders 7 days before, 2 days before, and on the day at 9 AM. You can change them for each D-Day."
           }
         },
         "ko" : {

@@ -1,5 +1,5 @@
 {
-  "sourceLanguage" : "ko",
+  "sourceLanguage" : "en",
   "strings" : {
     "editor.age.footer" : {
       "extractionState" : "manual",
@@ -109,7 +109,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Days left (D-day)"
+            "value" : "Days Left (D-Day)"
           }
         },
         "ko" : {
@@ -126,7 +126,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Days since (D+)"
+            "value" : "Days Since (D+)"
           }
         },
         "ko" : {
@@ -330,7 +330,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please try again."
+            "value" : "Please try again in a moment."
           }
         },
         "ko" : {
@@ -466,7 +466,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leap month"
+            "value" : "Leap Month"
           }
         },
         "ko" : {
@@ -568,7 +568,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This D-day and its photo were already deleted. Saving as new will save it without the photo."
+            "value" : "This D-Day and its photo were already deleted. Saving as new will save it without the photo."
           }
         },
         "ko" : {
@@ -755,7 +755,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yearly reminders"
+            "value" : "Yearly Reminders"
           }
         },
         "ko" : {
@@ -789,7 +789,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "D-day reminders"
+            "value" : "D-Day Reminders"
           }
         },
         "ko" : {
@@ -806,7 +806,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "100-day reminders"
+            "value" : "100-Day Reminders"
           }
         },
         "ko" : {
@@ -840,7 +840,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ days before"
+            "value" : "%@ Days Before"
           }
         },
         "ko" : {
@@ -857,7 +857,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notifications are turned off. Allow them in Settings to get reminders for this D-day."
+            "value" : "Notifications are turned off. Allow them in Settings to get reminders for this D-Day."
           }
         },
         "ko" : {
@@ -874,7 +874,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get reminders"
+            "value" : "Get Reminders"
           }
         },
         "ko" : {
@@ -891,7 +891,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On the day"
+            "value" : "On the Day"
           }
         },
         "ko" : {
@@ -959,7 +959,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every year"
+            "value" : "Every Year"
           }
         },
         "ko" : {
@@ -993,7 +993,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please try again."
+            "value" : "Please try again in a moment."
           }
         },
         "ko" : {

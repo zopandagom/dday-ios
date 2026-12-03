@@ -1,5 +1,5 @@
 {
-  "sourceLanguage" : "ko",
+  "sourceLanguage" : "en",
   "strings" : {
     "folderForm.addTitle" : {
       "extractionState" : "manual",
@@ -925,7 +925,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please try again later."
+            "value" : "Please try again in a moment."
           }
         },
         "ko" : {
@@ -1061,7 +1061,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete D-days Too"
+            "value" : "Delete D-Days Too"
           }
         },
         "ko" : {
@@ -1095,7 +1095,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This folder has D-days (%@)."
+            "value" : "This folder has D-Days (%@)."
           }
         },
         "ko" : {
@@ -1112,7 +1112,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move D-days to Unfiled"
+            "value" : "Move D-Days to Unfiled"
           }
         },
         "ko" : {
@@ -1163,7 +1163,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No folders yet"
+            "value" : "No Folders Yet"
           }
         },
         "ko" : {
@@ -1180,7 +1180,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please try again later."
+            "value" : "Please try again in a moment."
           }
         },
         "ko" : {
