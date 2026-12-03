@@ -18,7 +18,7 @@
 | 알림 | 기본 7일 전·2일 전·당일, 오전 9시. 디데이마다 전체 끄기·시간 변경, 범주 3개(디데이 알림·연 단위(N주년) 알림·100일 단위 알림) 켜기·끄기와 범주마다 알림 날짜(30일 전·7일 전·2일 전·당일) 켜기·끄기(30일 전은 기본 꺼짐). 연·100일 단위는 세 세는 방식 모두 디데이 날짜부터 세고, 새 디데이의 연·100일 단위는 D-day 방식이면 꺼짐·D+·1일째면 켜짐. 한 디데이는 하루에 알림 하나. 알림에 썸네일 첨부, 누르면 상세 화면 | iOS 예약 한도 64개 → 가까운 순 최대 60개만 예약하고 앱 실행·앱 복귀·디데이 변경 때 다시 계산 (Client `LocalNotification` + Feature `Reminder` 의 `ReminderModel`, 흐름은 PRODUCT §2). 권한은 첫 실행 안내 [알림 받기] 또는 예약할 알림이 있는 디데이(적용되는 범주 중 켜져 있고 날짜가 하나 이상 켜진 것이 있음)를 저장한 직후 요청하고, 거부면 편집 화면에 안내와 [설정 열기]. 알림 날짜는 고정 4개(30일 전·7일 전·2일 전·당일)이고, 디데이 알림의 켜진 날짜·꺼진 날짜는 V1 두 필드에, 디데이 알림 켜짐과 연·100일 단위의 켜진 날짜는 V1 에 더한 범주 필드에 저장 (선택지 밖 값은 읽을 때 버림, 범주 필드가 없던 옛 행은 이어받음). 범주 적용 규칙·기념일 날짜·후보는 Core `ReminderCategory`·`NotificationPlanner`(PRODUCT §2) |
 | 달력 | 월 달력에 디데이 날짜와 알림을 켜 둔 기념일(N주년·100일 단위) 당일을 점으로 보이고, 날짜를 누르면 그 날 목록, 항목을 누르면 상세. 홈과 같은 폴더 칩 필터(열 때 홈의 칩으로 시작), 고른 날 [이 날 추가], 달 제목을 눌러 연월 고르기, 툴바 [음력 보기](켠 값 저장) | Feature `Calendar`, 날짜 규칙은 Core `DDayCalculator.calendarDays`(알림과 같은 기념일 날짜). 저장소를 읽지 않고 홈이 불러온 목록을 받는다. 음력 보기 저장은 Client `AppPreferences` (PRODUCT §2 "달력 보기") |
 | 기념일 목록 | 디데이 상세의 [기념일] 행(다음 기념일 요약 "다음 300일 · D-25", 오늘이면 "오늘 1주년")에서 여는 목록 화면에 디데이 날짜·100일 단위·N주년을 날짜 순으로(종류·날짜 요일·D-n/D+n, 오늘 배지), 열 때마다 오늘 행으로 스크롤(날짜를 바꿔 저장하거나 체크를 바꾸면 다시), 아래로 내리면 10년씩 이어 붙임. 알림 범주와 무관하고, 화면 위 [100일 단위]·[연 단위] 체크로 거른다(디데이마다 저장, 기본 둘 다 켬). 매년 반복은 해마다 N주년 | Core `DDayTimeline`·`DDayTimelineFilter`(N주년·100일 단위 날짜는 달력·알림과 같은 Core 함수), 저장은 `updateTimelineFilter`. 로딩 없는 동기 계산 (PRODUCT §2 "디데이 상세") |
-| 설정 | 기본 알림, 언어, 알림 권한 상태, 개인정보처리방침 | 앱 약속·글꼴 라이선스는 6단계의 앱 정보 시트(PRODUCT §2 "앱 정보")에 있다 |
+| 설정 | 기본 알림, 언어, 알림 권한 상태, 개인정보처리방침 | 앱 약속·글꼴 라이선스는 6단계의 앱 정보 시트(PRODUCT §2 "앱 정보")에 있고, 개인정보 처리방침 링크도 7단계에서 그 시트에 넣었다 |
 | 첫 실행 안내 | 3장(디데이·사진 / 폴더·약속 / 알림). 마지막 장 [알림 받기]에서 알림 권한 요청(미결정일 때만), [나중에]면 첫 알림 켠 디데이 저장 때 요청. 한 번 끝내면 다시 보이지 않음 | Feature `Onboarding`, 끝냈다는 표시는 Client `AppPreferences`(UserDefaults, 달력 음력 보기도 같은 Client). 흐름은 PRODUCT §2 "첫 실행 안내" |
 | 다국어 | 한국어·영어 (알림 문구·앱 이름 포함). 그 밖의 기기 언어는 영어 | String Catalog (개발 언어 en, PRODUCT §2 "다국어") |
 | 디자인 | 파스텔·다이어리 꾸미기(다꾸)·스티커 감성, 다크 모드 | 팔레트·폰트는 PRODUCT §2. 아이콘·일러스트·기본 배경은 사용자가 ChatGPT 로 만들어 넣는다 |
@@ -45,7 +45,7 @@
 | Apple Developer Program 가입, 팀 ID 를 `Env.developmentTeam` 에 입력 | 실기기 테스트 전 | ☑ |
 | App ID `com.zopandagom.dday` 등록 | 실기기 테스트 전 | ☐ |
 | App Store Connect 앱 생성, 앱 이름 선점 ("디데이") | 가능한 빨리 | ☐ |
-| `PrivacyInfo.xcprivacy`(UserDefaults 사용: 첫 실행 안내 표시·달력 음력 보기 → required reason API 신고 필요), 개인정보 처리방침 페이지 | 출시 전 | ☐ |
+| `PrivacyInfo.xcprivacy`(UserDefaults `CA92.1`), 개인정보 처리방침·지원 페이지(`site/`, PRODUCT §2 "처리방침·지원 페이지"·"개인정보 매니페스트"): 파일은 레포에 있다. 남은 것: 레포 설정 Settings → Pages → Source 를 GitHub Actions 로 두고, 머지 뒤 Pages 워크플로가 게시한 `https://zopandagom.github.io/dday-ios/privacy.html`·`support.html` 이 열리는지 확인 | 출시 전 | ☐ |
 | 스토어 스크린샷·설명·키워드 (ASO): 문구는 `fastlane/metadata/<언어>/`(ko·en-US: name·subtitle·keywords·promotional_text·description·support_url·privacy_url)와 루트 공통 값(`copyright.txt`·`primary_category.txt`), 스크린샷은 `fastlane/screenshots/<언어>/` 의 6.9인치 1320×2868 PNG(언어마다 같은 이름). 출시 lane 이 폴더가 있으면 올린다 (PRODUCT §2 "출시") | 출시 전 | ☐ |
 | 출시 CD(태그 push → 업로드·심사 제출·자동 공개, PRODUCT §3 "태그 출시"): App Store Connect 의 Admin 역할 API 키를 만들어 레포 Secrets `ASC_KEY_ID`·`ASC_ISSUER_ID`·`ASC_KEY_P8`(`.p8` 의 base64) 등록 → 위 ASC 앱 생성 뒤 main 에서 리허설(`gh workflow run Release --ref main -f version=1.0.0 -f submit=false`: 업로드까지, 심사 제출 없음) 통과 → ASC 첫 1회 수동 항목(개인정보 라벨·연령 등급·가격·판매 국가·콘텐츠 권리 선언) 입력 → 처리방침 페이지·ASO 머지 뒤 첫 태그 | 출시 전 | ☐ |
 
