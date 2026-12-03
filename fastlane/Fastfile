@@ -21,7 +21,8 @@ RELEASE_DIR = File.join(ROOT, "build/release")
 WORKSPACE = File.join(ROOT, "DDay.xcworkspace")
 # 스킴·제품 이름. 출처는 Tuist/ProjectDescriptionHelpers/Project+Templates.swift 의 Env.appName.
 APP_NAME = "DDay"
-# 태그 형식 정규식의 단일 출처. release.yml check 잡도 같은 스크립트를 쓴다.
+# 태그 형식 검사. release.yml check 잡도 같은 스크립트를 쓴다. 정규식은 .github/scripts/release-notes.sh 의
+# tag_pattern 에 복제가 있어(이전 출시 태그 찾기) 형식을 바꾸면 함께 고친다.
 TAG_CHECK = File.join(ROOT, ".github/scripts/check-release-tag.sh")
 UI.user_error!("태그 검사 스크립트가 없습니다: #{TAG_CHECK}") unless File.executable?(TAG_CHECK)
 # 업로드 전 스크린샷 세트 검사(폴더가 있을 때만).
