@@ -15,9 +15,10 @@
 | 명령 | 용도 |
 |---|---|
 | `make bootstrap` | 하네스 명령 표의 내용에 더해 Ruby(`.mise.toml`)와 fastlane(`bundle install`)을 설치한다. `.mise.toml`·`Gemfile` 이 바뀐 뒤에도 다시 돌린다 |
-| `make test-release-tag` | 출시 스크립트 테스트(`.github/scripts/test-*.sh`: 태그 검사·Release 노트 PR 목록·스토어 URL·스크린샷 세트). `make test` 가 포함 |
+| `make test-release-tag` | 출시 스크립트 테스트(`.github/scripts/test-*.sh`: 태그 검사·Release 노트 PR 목록·스토어 URL·스크린샷 세트·메타데이터 글자 수(레포의 실제 메타데이터 포함)·스크린샷 문구 파일 형식). `make test` 가 포함 |
 | `make lanes` | fastlane lane 목록 (`Gemfile`·`Fastfile`·`Appfile` 이 읽히는지 확인). `fastlane/`·`Gemfile*` 을 고쳤으면 PR 전에 돌린다 (`/pr` 의 검사가 보지 않는다) |
 | 출시 | **사용자가 지시할 때만.** main 을 받은 뒤 main 의 머지 커밋에 `vX.Y.Z` 태그 push → `release.yml` 이 `make release` 로 업로드·심사 제출하고 GitHub Release 노트(AI 요약 + PR 목록)를 게시. 리허설은 `gh workflow run Release --ref main -f version=X.Y.Z -f submit=false` |
+| `Tools/Screenshots/capture.sh [언어…]` | 스토어 스크린샷 ko·en-US 5장씩을 다시 찍고 설명 문구(`Tools/Screenshots/captions/<언어>.tsv`)를 얹어 `fastlane/screenshots/` 를 바꾼다(DEBUG 촬영 모드, 약 4분). 문구만 고쳤으면 `Tools/Screenshots/compose.sh` (몇 초). **전용 시뮬레이터 "DDay Screenshots iPhone 17 Pro Max" 를 매번 지운다.** 화면이 바뀐 태그 전 PR 에서 돌리고 10장을 눈으로 확인한다 (PRODUCT §2 "스토어 문구·스크린샷") |
 | `make release-ipa` | archive + export 만 (`RELEASE_VERSION=1.0.0 RELEASE_BUILD_NUMBER=1`). 서명 확인·문제 재현용 |
 
 - 레포가 공개라 Actions 로그·아티팩트도 공개다. 출시 워크플로에 `set -x`·키 출력·ipa/dSYM 아티팩트를 넣지 않는다.

@@ -56,6 +56,7 @@ public final class DDayStoreClientImpl: DDayStoreClient {
   }
 
   /// 테스트용: 열기를 주입한다 (실패·재시도·캐시 검사, 같은 컨테이너에 행 직접 넣기).
+  /// DEBUG 스크린샷 촬영 모드의 메모리 저장소(`inMemoryForScreenshots()`, `DDayStoreClientImpl+Screenshots`)도 이것으로 만든다.
   init(
     openContainer: @escaping @Sendable () throws -> ModelContainer,
     now: @escaping @Sendable () -> Date = Date.init,
@@ -66,7 +67,8 @@ public final class DDayStoreClientImpl: DDayStoreClient {
     self.makeID = makeID
   }
 
-  /// `isStoredInMemoryOnly` 가 true 면 테스트용 메모리 저장소(컨테이너마다 따로), 아니면 기기의 기본 저장소.
+  /// `isStoredInMemoryOnly` 가 true 면 메모리 저장소(컨테이너마다 따로. 테스트와 DEBUG 스크린샷 촬영 모드가 쓴다),
+  /// 아니면 기기의 기본 저장소.
   static func makeContainer(isStoredInMemoryOnly: Bool) throws -> ModelContainer {
     if isStoredInMemoryOnly {
       return try self.makeContainer(

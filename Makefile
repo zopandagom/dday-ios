@@ -52,12 +52,14 @@ test: project
 test-hooks:
 	./.githooks/test-hooks.sh
 
-## 출시 스크립트 테스트: 태그 검사·Release 노트 PR 목록·스토어 URL 검사(가짜 curl)·스크린샷 세트 검사(가짜 sips) (make test 가 포함)
+## 출시 스크립트 테스트: 태그 검사·Release 노트 PR 목록·스토어 URL 검사(가짜 curl)·스크린샷 세트 검사(가짜 sips)·메타데이터 검사(레포의 실제 메타데이터 포함)·스크린샷 문구 파일 형식 (make test 가 포함)
 test-release-tag:
 	./.github/scripts/test-check-release-tag.sh
 	./.github/scripts/test-release-notes.sh
 	./.github/scripts/test-check-store-urls.sh
 	./.github/scripts/test-check-store-screenshots.sh
+	./.github/scripts/test-check-store-metadata.sh
+	./.github/scripts/test-store-captions.sh
 
 ## fastlane lane 목록 (Gemfile·Fastfile 이 읽히는지 확인. make bootstrap 의 bundle install 이 먼저 필요)
 lanes:
