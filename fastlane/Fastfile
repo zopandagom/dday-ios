@@ -6,6 +6,7 @@
 # deliver 는 fastlane/metadata/<언어>/ 폴더로 언어를 찾는다. 폴더가 없으면 그 업로드를 건너뛰고 ASC 의 값을 그대로 둔다.
 # 스크린샷은 덮어쓰기(ASC 의 언어별 스크린샷을 레포 세트로 바꿈)라, release 는 ASC 조회·빌드 전에
 # .github/scripts/check-store-screenshots.sh 로 레포 세트(언어마다 같은 이름 1~10장·1320×2868·알파 없음)를 검사한다.
+# 메타데이터도 같은 때 .github/scripts/check-store-metadata.sh 로 필요한 파일·글자 수 한도·처리방침 주소를 검사한다.
 # 공개 레포라 로그가 공개된다: 키 내용·경로 밖의 비밀값을 출력하지 않는다.
 require "open3"
 require "shellwords"
@@ -30,6 +31,9 @@ SCREENSHOTS_DIR = File.join(ROOT, "fastlane/screenshots")
 SCREENSHOT_CHECK = File.join(ROOT, ".github/scripts/check-store-screenshots.sh")
 METADATA_DIR = File.join(ROOT, "fastlane/metadata")
 UI.user_error!("스크린샷 검사 스크립트가 없습니다: #{SCREENSHOT_CHECK}") unless File.executable?(SCREENSHOT_CHECK)
+# 업로드 전 메타데이터 검사(폴더가 있을 때만).
+METADATA_CHECK = File.join(ROOT, ".github/scripts/check-store-metadata.sh")
+UI.user_error!("메타데이터 검사 스크립트가 없습니다: #{METADATA_CHECK}") unless File.executable?(METADATA_CHECK)
 
 # RELEASE_VERSION(X.Y.Z)을 태그 검사 스크립트로 검사해 돌려준다.
 def release_version
@@ -163,7 +167,14 @@ platform :ios do
       UI.important("fastlane/screenshots 가 없어 스크린샷은 올리지 않습니다 (ASC 의 스크린샷을 그대로 둡니다)")
     end
     upload_metadata = File.directory?(METADATA_DIR)
-    UI.important("fastlane/metadata 가 없어 메타데이터는 올리지 않습니다 (ASC 의 값을 그대로 둡니다)") unless upload_metadata
+    if upload_metadata
+      # 글자 수 한도를 넘긴 값은 ASC 가 업로드 중에 거절하므로 같은 때 싸게 실패한다.
+      out, status = Open3.capture2e(METADATA_CHECK, METADATA_DIR)
+      UI.user_error!("스토어 메타데이터 검사 실패: #{out.strip}") unless status.success?
+      UI.message(out.strip)
+    else
+      UI.important("fastlane/metadata 가 없어 메타데이터는 올리지 않습니다 (ASC 의 값을 그대로 둡니다)")
+    end
 
     key = asc_api_key(required: true)
     app_identifier = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)

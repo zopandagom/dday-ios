@@ -1,6 +1,7 @@
 #!/bin/bash
 # 스토어 스크린샷 세트 검사 (docs/PRODUCT.md §3 "태그 출시").
-# 부르는 곳: fastlane/Fastfile 의 release lane(fastlane/screenshots 가 있을 때, ASC 조회·빌드 전).
+# 부르는 곳: fastlane/Fastfile 의 release lane(fastlane/screenshots 가 있을 때, ASC 조회·빌드 전),
+#   Tools/Screenshots/compose.sh(capture.sh 가 부른다. 합성한 세트를 바꾼 뒤 마지막 단계).
 # 테스트: make test-release-tag (.github/scripts/test-check-store-screenshots.sh, make test·CI 포함).
 # 문구는 테스트가 확인하므로 바꾸면 테스트도 고친다.
 #
