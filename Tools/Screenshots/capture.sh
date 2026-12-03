@@ -30,7 +30,6 @@ cd "$(dirname "$0")/../.."
 device_name="DDay Screenshots iPhone 17 Pro Max"
 device_type_name="iPhone 17 Pro Max"
 device_type_id="com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max"
-bundle_id="com.zopandagom.dday"
 scheme="${SCREENSHOT_SCHEME:-DDay}"
 scenes_override="${SCREENSHOT_SCENES_OVERRIDE:-}"
 work_dir="build/screenshots"
@@ -161,6 +160,9 @@ if ! mise exec -- xcodebuild build -workspace DDay.xcworkspace -scheme "$scheme"
   die "빌드 실패 (로그: $build_log)"
 fi
 xcrun simctl install "$udid" "$app_path"
+# 번들 ID 는 빌드한 앱에서 읽는다 (Env.bundleIdPrefix 를 복제하지 않으려고).
+bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app_path/Info.plist") ||
+  die "빌드한 앱에서 번들 ID 를 읽지 못했습니다: $app_path/Info.plist"
 
 # 5. 언어·장면마다 촬영 (먼저 build/screenshots/<언어> 에 모은다)
 for language in "${languages[@]}"; do
