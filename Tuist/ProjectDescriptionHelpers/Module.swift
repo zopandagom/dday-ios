@@ -29,7 +29,7 @@ public extension Client {
   /// 로컬 알림 (UserNotifications): 권한 상태·요청, 대기 요청 교체(썸네일 첨부), 알림 탭 전달(delegate)·떠 있을 때 배너,
   /// 이 앱의 알림 설정 화면 열기(UIKit).
   static let localNotification = Client("LocalNotification")
-  /// 앱 설정 값 (UserDefaults): 첫 실행 안내를 끝냈다는 표시. 동기 읽기·쓰기, 실패 없음.
+  /// 앱 설정 값 (UserDefaults): 첫 실행 안내를 끝냈다는 표시·달력 음력 보기. 동기 읽기·쓰기, 실패 없음.
   static let appPreferences = Client("AppPreferences")
 }
 
