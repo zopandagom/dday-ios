@@ -17,6 +17,8 @@ public enum AppImage: CaseIterable, Sendable {
   case moon
   /// 달력 툴바 [오늘].
   case today
+  /// 디데이 상세 툴바 [공유].
+  case share
   case folderUnfiled
 
   /// 에셋 이름 (`Icon<Name>`, 미분류는 `FolderIconUnfiled`).
@@ -40,6 +42,7 @@ public enum AppImage: CaseIterable, Sendable {
     case .chevronDown: "IconChevronDown"
     case .moon: "IconMoon"
     case .today: "IconToday"
+    case .share: "IconShare"
     case .folderUnfiled: "FolderIconUnfiled"
     }
   }
