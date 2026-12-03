@@ -4,7 +4,7 @@
 # 사용: test-check-store-metadata.sh [검사 스크립트]   (기본: 이 스크립트 옆의 check-store-metadata.sh)
 #   0 레포의 실제 메타데이터 통과, 1 정상 세트 통과, 2 한글 30자 이름 통과(바이트가 아니라 글자), 3 31자 이름 실패,
 #   4 171자 홍보 문구 실패, 5 4001자 설명 실패, 6 4001자 릴리스 노트 실패, 7 키워드 한글 33자(99바이트) 통과,
-#   8 키워드 101바이트 실패, 9 빈 키워드 항목 실패, 10 필수 파일 없음 실패, 11 처리방침 주소가 앱과 다르면 실패,
+#   7b 키워드 100바이트 통과, 8 키워드 101바이트 실패, 9 빈 키워드 항목 실패, 10 필수 파일 없음 실패, 11 처리방침 주소가 앱과 다르면 실패,
 #   12 http:// 주소 실패, 13 언어 폴더가 빠지면 실패, 14 모르는 언어 폴더 실패, 15 review_information 폴더는 언어가 아님,
 #   16 copyright 없음 실패, 17 카테고리 id 형식이 아니면 실패, 18 앱 처리방침 주소를 못 찾으면 실패, 19 폴더 없음 실패
 # 출력 문구를 비교하므로 check-store-metadata.sh 의 형식을 바꾸면 여기도 고친다.
@@ -116,8 +116,12 @@ set_file "$dir" ko/keywords.txt "$(repeat 가 33)"
 run "7 키워드 한글 33자(99바이트)는 통과" pass "OK 스토어 메타데이터" "$dir" "$links"
 
 metadata "$dir"
-set_file "$dir" ko/keywords.txt "$(repeat 가 33)a,b"
-run "8 키워드 101바이트는 실패" fail "ko/keywords.txt 가 102바이트로 한도 100바이트(UTF-8)를 넘습니다" "$dir" "$links"
+set_file "$dir" ko/keywords.txt "$(repeat 가 33)a"
+run "7b 키워드 100바이트는 통과 (경계)" pass "OK 스토어 메타데이터" "$dir" "$links"
+
+metadata "$dir"
+set_file "$dir" ko/keywords.txt "$(repeat 가 33)ab"
+run "8 키워드 101바이트는 실패" fail "ko/keywords.txt 가 101바이트로 한도 100바이트(UTF-8)를 넘습니다" "$dir" "$links"
 
 metadata "$dir"
 set_file "$dir" en-US/keywords.txt "countdown,,birthday"
