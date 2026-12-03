@@ -1299,13 +1299,81 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fonts included in the app and their licenses."
+            "value" : "Fonts and lunar calendar data included in the app, and their licenses."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앱에 들어 있는 글꼴과 그 라이선스예요."
+            "value" : "앱에 들어 있는 글꼴·음력 데이터와 그 라이선스예요."
+          }
+        }
+      }
+    },
+    "home.info.license.lunar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korean Lunar Calendar Data"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음력 데이터"
+          }
+        }
+      }
+    },
+    "home.info.license.lunar.kind" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "korean-lunar-calendar · MIT License"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "korean-lunar-calendar · MIT 라이선스"
+          }
+        }
+      }
+    },
+    "home.info.privacyPolicy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 처리방침"
+          }
+        }
+      }
+    },
+    "home.info.privacyPolicy.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens in your browser. It explains what the app saves on this device."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브라우저에서 열려요. 앱이 이 기기에 무엇을 저장하는지 적혀 있어요."
           }
         }
       }

@@ -113,7 +113,7 @@ struct DDayApp: App {
             }
             .appTheme()
           }
-          // 앱 정보 시트 (앱 약속·글꼴 라이선스). 닫힘([닫기]·끌어내림)은 바인딩 set(false) 로 흐름에 알린다.
+          // 앱 정보 시트 (앱 약속·개인정보 처리방침 링크·오픈소스 라이선스, AppInfoView). 닫힘([닫기]·끌어내림)은 바인딩 set(false) 로 흐름에 알린다.
           .sheet(isPresented: Binding(
             get: { self.flow.isInfoPresented },
             set: { isPresented in

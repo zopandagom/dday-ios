@@ -43,7 +43,23 @@ struct HomeTextTests {
         "No sign-in, no servers: nothing leaves your device"
       ),
       (HomeText.infoLicenses, "오픈소스 라이선스", "Open Source Licenses"),
-      (HomeText.infoLicensesFooter, "앱에 들어 있는 글꼴과 그 라이선스예요.", "Fonts included in the app and their licenses."),
+      (
+        HomeText.infoLicensesFooter,
+        "앱에 들어 있는 글꼴·음력 데이터와 그 라이선스예요.",
+        "Fonts and lunar calendar data included in the app, and their licenses."
+      ),
+      (HomeText.infoLicenseLunar, "음력 데이터", "Korean Lunar Calendar Data"),
+      (
+        HomeText.infoLicenseLunarKind,
+        "korean-lunar-calendar · MIT 라이선스",
+        "korean-lunar-calendar · MIT License"
+      ),
+      (HomeText.infoPrivacyPolicy, "개인정보 처리방침", "Privacy Policy"),
+      (
+        HomeText.infoPrivacyPolicyFooter,
+        "브라우저에서 열려요. 앱이 이 기기에 무엇을 저장하는지 적혀 있어요.",
+        "Opens in your browser. It explains what the app saves on this device."
+      ),
     ]
   )
   func infoTexts(resource: LocalizedStringResource, korean: String, english: String) {
