@@ -74,7 +74,7 @@ extension DDayStoreClientImpl: DDayStoreReader {
   static var propertiesWithoutThumbnail: [PartialKeyPath<DDayRecord>] { [
     \.id, \.title,
     \.dateKind, \.dateYear, \.dateMonth, \.dateDay, \.dateIsLeapMonth,
-    \.repeatRule, \.countingStyle,
+    \.repeatRule, \.countingStyle, \.countingIncludesStartDay,
     \.reminderIsEnabled, \.reminderDaysBefore, \.reminderDisabledDaysBefore, \.reminderDDayIsEnabled,
     \.reminderEveryHundredDays, \.reminderHundredDayDaysBefore,
     \.reminderAnniversaries, \.reminderAnniversaryDaysBefore,

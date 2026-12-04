@@ -117,6 +117,7 @@ struct DDayStoreSharedReadTests {
     _ = try await writer.add(Sample.draft("사진", photo: .replace(Sample.cardPhoto(seed: 1))))
     _ = try await writer.add(Sample.draft("사진 없음"))
     _ = try await writer.add(Sample.draft("사진2", photo: .replace(Sample.cardPhoto(seed: 2))))
+    _ = try await writer.add(Sample.draft("당일 포함", includesStartDay: true))
     let all = try await writer.fetchAll()
     let reader = DDayStoreClientImpl.sharedReader(location: temp.location)
 
@@ -130,6 +131,7 @@ struct DDayStoreSharedReadTests {
       #expect(try await reader.fetchPhoto(id: dDay.id) == writer.fetchPhoto(id: dDay.id))
     }
     #expect(all.contains { $0.photo == nil })
+    #expect(withoutPhotos.contains { $0.schedule.includesStartDay })
     await #expect(throws: DDayStoreError.notFound) {
       _ = try await reader.fetchThumbnail(id: Sample.id(99))
     }
