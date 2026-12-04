@@ -118,6 +118,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
   private func makeCountingSetup() -> ExampleSetup? {
     switch self {
     case .dPlusReminder:
+      // [지난 날]·Toggle 꺼짐. 켜면 1일째(.dayOne)로 저장된다.
       Self.editing(ExampleSamples.dDay(
         "우리 만난 날",
         .solar(CalendarDay(year: 2025, month: 5, day: 1) ?? ExampleSamples.fallbackDay),
@@ -131,7 +132,8 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
         .solar(CalendarDay(year: 2025, month: 5, day: 1) ?? ExampleSamples.fallbackDay)
       ))
     case .editDDayIncludesStartDay:
-      // 당일 포함을 켜 저장한 D-day·매년: Toggle 켜짐. D+ 로 바꾸면 숨고 D-day 로 돌아오면 다시 켜져 있다.
+      // 당일 포함을 켜 저장한 D-day·매년: Toggle 켜짐. [지난 날]로 바꾸면 Toggle 이 [시작일을 1일로 세기]로 켜진 채
+      // 이어지고(저장은 1일째), 끄면 D+ 다.
       // 반복을 "반복 없음"으로 바꾸면 footer 에 "지난 뒤 다음 날이 D+2" 문장이 붙는다.
       Self.editing(ExampleSamples.dDay(
         "사귄 날",
