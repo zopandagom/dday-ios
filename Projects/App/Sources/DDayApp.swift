@@ -11,12 +11,15 @@ import LocalNotificationImpl
 import OnboardingFeature
 import PhotoImpl
 import SwiftUI
+import WidgetKit
 
 /// 조립 지점. Client Impl 을 만들어 Feature Model 에 주입하는 곳은 여기뿐이다.
 /// 첫 실행이면 홈 위에 안내 덮개를 띄운다 (`AppFlow.onboarding`, Onboarding `onboardingOverlay`).
 /// 화면 스택은 [홈]·[홈, 상세]·[홈, 상세, 목록]·[홈, 달력]·[홈, 달력, 상세]·[홈, 달력, 상세, 목록] 중 하나다
 /// (`navigationDestination(item:)` 중첩. 목록은 기념일 목록 화면).
-/// 디데이 공유 링크(유니버설 링크·앱 전용 주소)는 루트 `onOpenURL` 로 받아 흐름에 넘기고, 거절·새 버전 알림창은 루트에 띄운다.
+/// 디데이 공유 링크(유니버설 링크·앱 전용 주소)와 위젯 탭 주소(`zopandagom-dday://widget/…`)는 루트 `onOpenURL` 로 받아 흐름에
+/// 넘기고, 거절·새 버전 알림창은 루트에 띄운다.
+/// 저장소 쓰기가 성공할 때마다(저장소 Impl 의 `didChange`) 위젯 타임라인을 다시 만들게 한다(`WidgetCenter`).
 /// 세 시트(폴더 관리·앱 정보·편집)의 `onDismiss` 는 보류한 공유 링크를 처리하게 흐름에 알린다 (`AppFlow+ShareLink.swift`).
 /// DEBUG 빌드에는 App Store 스크린샷 촬영 모드가 있다(`Screenshots/`, `Tools/Screenshots/capture.sh`): 실행 인자
 /// `-DDayScreenshot <장면>` 이 있으면 메모리 저장소·촬영 전용 설정·고정 오늘로 흐름을 만들고 샘플을 채워 그 장면을 연다.
@@ -55,8 +58,13 @@ struct DDayApp: App {
       }
     #endif
     // 저장소는 앱에 하나. 여기서는 열지 않고 첫 호출에서 연다 (열기 실패는 목록의 불러오기 오류로 보인다).
+    // 처음 열 때 옛 위치의 저장소를 App Group 컨테이너로 옮긴다 (위젯 확장이 같은 파일을 읽기 전용으로 연다).
     // 홈과 상세·편집 화면이 이 store 를 같이 쓴다.
-    let store = DDayStoreClientImpl()
+    // 쓰기 save 가 성공할 때마다(이전·기본 폴더 생성 포함) 위젯 타임라인을 다시 만들게 한다. Impl 은 부르는 스레드를 정하지 않고
+    // `WidgetCenter` 의 스레드 안전성을 확인하지 못해 메인 액터에서 부른다. 촬영 모드(위)는 메모리 저장소라 부르지 않는다.
+    let store = DDayStoreClientImpl(didChange: {
+      Task { @MainActor in WidgetCenter.shared.reloadAllTimelines() }
+    })
     // 첫 실행 안내를 끝냈다는 표시(UserDefaults). 앱에 하나, 흐름이 init 에서 동기로 읽어 첫 화면을 정한다.
     let preferences = AppPreferencesClientImpl()
     self._flow = State(initialValue: AppFlow(
@@ -202,9 +210,14 @@ struct DDayApp: App {
     // 첫 실행 안내 (홈 위 덮개). init 에서 만든 세션이라 첫 프레임부터 그린다. 아래 홈 불러오기·알림 회차는 그대로 돈다.
     // 편집 시트는 흐름이 안내 중 열지 않는다 (시트는 덮개 위에 뜰 수 있어 덮개에 기대지 않는다).
     .onboardingOverlay(self.flow.onboarding?.model)
-    // 디데이 공유 링크 (유니버설 링크·`zopandagom-dday://share#…`). 공유 링크가 아닌 주소는 흐름이 무시한다.
+    // 위젯 탭 (`zopandagom-dday://widget/dday/<id>`·`…/widget/calendar/<yyyy-MM-dd>`, Core `DDayWidgetLink`)이면 위젯 흐름으로,
+    // 아니면 디데이 공유 링크 (유니버설 링크·`zopandagom-dday://share#…`)로 넘긴다. 둘 다 아닌 주소는 공유 링크 흐름이 무시한다.
     .onOpenURL { url in
-      self.flow.shareLinkOpened(url)
+      if let destination = DDayWidgetLink.read(url) {
+        self.flow.widgetLinkOpened(destination)
+      } else {
+        self.flow.shareLinkOpened(url)
+      }
     }
     // 알림 다시 예약: 앱 시작·앱 복귀 (권한 요청 없음). 홈의 복귀 처리(HomeView)와 별개다.
     .task {
