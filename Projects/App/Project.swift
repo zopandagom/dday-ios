@@ -11,6 +11,7 @@ let project = Project.app(
     ],
   ],
   // 디데이 공유 링크의 유니버설 링크 (AASA 는 zopandagom.github.io 레포의 `.well-known/apple-app-site-association`).
+  // App Group entitlement·Info.plist 키는 템플릿(`Project.app`)이 `Env.appGroupID` 에서 늘 더한다.
   entitlements: ["com.apple.developer.associated-domains": ["applinks:zopandagom.github.io"]],
   dependencies: [
     .feature(.home),
@@ -28,5 +29,16 @@ let project = Project.app(
     .client(interface: .appPreferences),
     .client(impl: .appPreferences),
     .shared(.core),
+  ],
+  // 홈 화면·잠금 화면 위젯 확장 (두 번째 조립 지점, docs/PRODUCT.md §2 "위젯"). 저장소는 읽기 전용 입구로만 연다.
+  widgetDependencies: [
+    .feature(.widget),
+    .client(interface: .dDayStore),
+    .client(impl: .dDayStore),
+    // 달력 위젯이 넘겨 둔 달은 확장 자기 UserDefaults (`WidgetStore.calendarMonthStore`, App Group suite 아님).
+    .client(interface: .appPreferences),
+    .client(impl: .appPreferences),
+    .shared(.core),
+    .shared(.designSystem),
   ]
 )

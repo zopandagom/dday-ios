@@ -43,9 +43,9 @@ custom_rules:
 
   testing_import_not_in_production:
     name: "Testing 모듈은 테스트/Example 에서만"
-    included: "Projects/(App/Sources|Features/[^/]+/Sources|Clients/[^/]+/(Interface|Impl))/"
+    included: "Projects/(App/(Sources|Widget)|Features/[^/]+/Sources|Clients/[^/]+/(Interface|Impl))/"
     regex: "^\\s*(@\\w+(\\([^)]*\\))?\\s+)*((public|package|internal|fileprivate|private)\\s+)?import\\s+((typealias|struct|class|enum|protocol|let|var|func)\\s+)?\\w+Testing(\\.\\w+)*\\s*(//[^\\n]*|/\\*[^\\n]*)?$"
-    message: "Fake 가 든 Testing 모듈은 Tests 와 Example 타깃에서만 import 합니다."
+    message: "Fake 가 든 Testing 모듈은 Tests 와 Example 타깃에서만 import 합니다 (앱·위젯 확장(App/Widget)·Feature·Client 제품 코드 금지)."
     severity: error
 
   # 권한·저장·결제·알림처럼 부수효과가 있는 Apple 프레임워크. 앱에 맞게 목록을 늘리거나 줄인다 (docs/harness/ARCHITECTURE.md §2).
@@ -79,17 +79,17 @@ custom_rules:
 
   no_sf_symbol:
     name: "SF Symbol 금지"
-    included: "Projects/(App/Sources|Features/[^/]+/Sources|Shared/DesignSystem/Sources|Clients/Photo/(Impl|Testing))/"
+    included: "Projects/(App/(Sources|Widget)|Features/[^/]+/Sources|Shared/DesignSystem/Sources|Clients/Photo/(Impl|Testing))/"
     regex: "(Image\\s*\\(\\s*systemName\\s*:|\\bsystemImage\\s*:)"
-    message: "화면 아이콘은 DesignSystem AppImage 에셋(펠트 그림)을 씁니다 (docs/PRODUCT.md §3 색·글꼴 행)."
+    message: "화면 아이콘(위젯 확장(App/Widget) 포함)은 DesignSystem AppImage 에셋(펠트 그림)을 씁니다 (docs/PRODUCT.md §3 색·글꼴 행)."
     severity: error
 
   no_code_shape:
     name: "코드 도형 금지"
-    included: "Projects/(App/Sources|Features/[^/]+/Sources|Shared/DesignSystem/Sources)/"
+    included: "Projects/(App/(Sources|Widget)|Features/[^/]+/Sources|Shared/DesignSystem/Sources)/"
     regex: "(\\b(Circle|Capsule|Ellipse)\\s*\\(\\s*(\\)|style\\s*:)|[(,:]\\s*\\.(circle|capsule|ellipse)\\b|\\.buttonStyle\\s*\\(\\s*\\.(bordered|borderedProminent|glass|glassProminent)\\b|\\b(Bordered|BorderedProminent|Glass|GlassProminent)ButtonStyle\\b)"
     excluded_match_kinds: [comment, doccomment, doccomment.field, string, comment.mark, comment.url]
-    message: "원·캡슐은 DesignSystem 펠트 도형(FeltCircle·FeltCapsule·FeltBadge), 채운 강조 버튼은 appProminentButton() 을 씁니다 (docs/PRODUCT.md §3 색·글꼴 행)."
+    message: "원·캡슐(위젯 확장(App/Widget) 포함)은 DesignSystem 펠트 도형(FeltCircle·FeltCapsule·FeltBadge), 채운 강조 버튼은 appProminentButton() 을 씁니다 (docs/PRODUCT.md §3 색·글꼴 행)."
     severity: error
 
   no_network:

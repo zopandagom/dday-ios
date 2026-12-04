@@ -24,7 +24,7 @@ public extension DDayStoreClientImpl {
     record.timelineShowsHundredDays = filter.showsHundredDays
     record.timelineShowsAnniversaries = filter.showsAnniversaries
     // 실패하면 `save` 가 rollback 해 변경이 남지 않는다.
-    try Self.save(context, operation: "updateTimelineFilter")
+    try self.saveAndNotify(context, operation: "updateTimelineFilter")
     return dDay
   }
 }

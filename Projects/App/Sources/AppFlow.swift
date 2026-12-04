@@ -68,13 +68,18 @@ import ReminderFeature
 /// - 알림 탭: App 루트가 `reminderModel.notificationOpensObserved()` 로 구독하고, 탭한 디데이 id 가
 ///   `onNotificationOpened` 로 온다. 열기·보류·무시 판단은 Feature 의 순수 값 `ReminderOpenDecision` 이 하고(시트·안내 → 무시,
 ///   홈 불러오는 중 → 보류, 불러오기 실패 → 무시, 디데이 없음 → 떠 있는 상세 닫기, 같은 디데이 → 그대로, 다른 상세 → 바꾸기,
-///   상세 없음 → 열기), 여기서는 반환값대로 `detail`·`pendingOpenedDDayID` 를 바꾸기만 한다. 디데이는 홈이 불러온 목록에서
+///   상세 없음 → 열기), 여기서는 반환값대로 `detail`·`pendingExternalOpen` 을 바꾸기만 한다. 디데이는 홈이 불러온 목록에서
 ///   찾는다(`homeModel.dDay(id:)`, 필터 무관·삭제 중 제외).
 ///   보류는 하나뿐이라 새 탭이 덮고(무시된 탭도 앞 보류를 지운다), 홈 불러오기가 끝나면(`onLoadFinished`) 성공이면 다시 판단,
 ///   실패면 버린다. 카드 탭은 상세가 떠 있으면 무시하지만 알림 탭은 다른 디데이 상세로 바꾼다: 새 세션 id 로 바꾸므로
 ///   목적지 View 가 새로 만들어지고(App 의 `.id(session.id)`) 전환·set(nil) 없이 내용이 바뀐다 (`detailDismissed()` 는
 ///   불리지 않는다). 바뀐 앞 상세에서 연 편집의 늦은 결과는 새 상세 모델이 id 로 걸러 화면에 닿지 않는다.
 ///   상세 공유 시트가 떠 있는 동안의 알림 탭도 시트와 같이 무시한다.
+/// - 위젯 탭: App 루트 `onOpenURL` 이 Core `DDayWidgetLink.read` 로 읽은 목적지를 `widgetLinkOpened` 로 넘긴다
+///   (`AppFlow+WidgetLink.swift`). 디데이 위젯은 알림 탭과 같은 `openDDayFromOutside` 로, 달력 위젯 날짜 칸은 Feature 의 순수 값
+///   `CalendarOpenDecision` 대로 달력의 그 날을 고르거나(떠 있으면 `dayRequested`, 위 상세는 닫는다) 그 날로 달력을 연다
+///   (`openCalendar(initialDay:)`, 홈 위 상세는 닫는다). 홈 불러오는 중이면 알림 탭과 같은 보류 슬롯 `pendingExternalOpen` 에
+///   종류와 함께 둔다 (새 외부 열기가 종류와 무관하게 앞 보류를 덮는다).
 /// - 공유 링크: App 루트 `onOpenURL` 로 받은 디데이 공유 링크는 Feature 의 순수 값 `ShareLinkInbox` 가 보류·처리를 판단하고
 ///   (`shareLinks.inbox`), 정상이면 받은 값으로 추가 편집을 열고 거절·새 버전이면 루트 알림창을 띄운다 (`AppFlow+ShareLink.swift`).
 @MainActor
@@ -106,9 +111,9 @@ final class AppFlow {
   /// 첫 실행 안내를 끝냈다는 표시 (동기 읽기·쓰기).
   @ObservationIgnored private let preferences: any AppPreferencesClient
   @ObservationIgnored private let today: @MainActor () -> CalendarDay
-  /// 홈이 불러오는 중에 온 알림 탭의 디데이 id (마지막 하나). 홈 불러오기가 끝나면 다시 판단하고 지운다.
+  /// 홈이 불러오는 중에 온 외부 열기(알림 탭·위젯 탭, 마지막 하나). 홈 불러오기가 끝나면 성공이면 종류대로 다시 판단하고 지운다.
   /// 화면에 보이지 않는 값이라 관찰하지 않는다. 바꾸는 곳은 `pendingOpenChanged(_:)` 뿐이다.
-  @ObservationIgnored private(set) var pendingOpenedDDayID: UUID?
+  @ObservationIgnored private(set) var pendingExternalOpen: ExternalOpen?
 
   init(
     store: any DDayStoreClient,
@@ -198,10 +203,10 @@ final class AppFlow {
     self.detail = nil
   }
 
-  // MARK: - Private
-
-  /// 홈의 [달력으로 보기]: 달력을 연다. 달력·상세·시트·첫 실행 안내가 떠 있으면(두 번 탭·push 중 탭·늦은 콜백) 무시한다.
-  private func openCalendar() {
+  /// 홈의 [달력으로 보기]·달력 위젯 날짜 칸 탭(`AppFlow+WidgetLink.swift`): 달력을 연다.
+  /// 달력·상세·시트·첫 실행 안내가 떠 있으면(두 번 탭·push 중 탭·늦은 콜백) 무시한다.
+  /// - Parameter initialDay: 처음 고를 날 (달력 위젯 날짜 칸). nil 이면 오늘. 칩은 둘 다 홈 칩으로 시작한다.
+  func openCalendar(initialDay: CalendarDay? = nil) {
     guard self.calendar == nil, self.detail == nil, self.editor == nil, !self.folderPresentation.isPresented,
           !self.isInfoPresented, self.onboarding == nil else { return }
     let sessionID = UUID()
@@ -214,14 +219,15 @@ final class AppFlow {
       preferences: self.preferences,
       onAddTapped: { [weak self] day, folderID in
         self?.calendarAddTapped(day: day, folderID: folderID, sessionID: sessionID)
-      }
+      },
+      initialDay: initialDay
     )
     self.calendar = CalendarSession(id: sessionID, model: model)
   }
 
-  /// 알림 탭 보류를 바꾼다. 알림 탭 판단(AppFlow+NotificationOpen.swift)만 부른다.
-  func pendingOpenChanged(_ id: UUID?) {
-    self.pendingOpenedDDayID = id
+  /// 외부 열기(알림·위젯 탭) 보류를 바꾼다. 알림 탭 판단(AppFlow+NotificationOpen.swift)·위젯 탭 판단(AppFlow+WidgetLink.swift)만 부른다.
+  func pendingOpenChanged(_ open: ExternalOpen?) {
+    self.pendingExternalOpen = open
   }
 
   /// 그 디데이의 새 상세 세션을 연다 (떠 있으면 새 세션으로 바꾼다). 카드 탭·달력 항목 탭(`openDetail`)·알림 탭이 부른다.

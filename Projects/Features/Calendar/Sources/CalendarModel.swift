@@ -18,6 +18,8 @@ import Observation
 ///   연월 창 상태는 열 때 연도를 보이는 달의 연도로 덮고, 다른 이벤트는 건드리지 않는다.
 /// - [음력 보기](`showsLunar`)는 만들 때 `AppPreferencesClient` 에서 동기로 한 번 읽고, 바꾸면 같은 차례에 남긴다.
 ///   켜져 있으면 보이는 달 칸의 음력(`lunarDays`)을 달이 바뀔 때마다 다시 구한다 (변환 범위 밖 날짜는 키 없음).
+/// - 위젯 날짜 칸 탭은 App 이 `CalendarOpenDecision` 으로 정해, 달력을 새로 열면 `initialDay`, 떠 있으면 `dayRequested` 로
+///   그 날의 달·그 날을 고른다 (필터·연월 창은 그대로).
 /// - [이 날 추가](`addOnDayTapped`)는 고른 날이 편집기 날짜 범위(`KoreanLunarCalendar.supportedSolarRange`) 안일 때만
 ///   `onAddTapped` 로 고른 날과 기본 폴더(필터가 폴더면 그 id)를 넘긴다 (편집기를 열지는 App 이 정한다).
 ///
@@ -78,11 +80,12 @@ public final class CalendarModel {
   @ObservationIgnored private let preferences: any AppPreferencesClient
   @ObservationIgnored private let onAddTapped: @MainActor (_ day: CalendarDay, _ folderID: UUID?) -> Void
 
-  /// 오늘을 한 번 구해 보이는 달 = 오늘의 달, 고른 날 = 오늘로 시작한다.
+  /// 오늘을 한 번 구해 보이는 달 = 오늘의 달, 고른 날 = 오늘로 시작한다. `initialDay` 를 주면 그 날의 달·그 날로 시작한다.
   /// - Parameters:
   ///   - filter: 처음 칩 필터 (App 이 홈의 필터를 넘긴다). `.folder(id)` 인데 `folders` 에 없으면 전체.
   ///   - preferences: [음력 보기] 값을 읽고 남긴다 (init 에서 동기로 한 번 읽는다).
   ///   - onAddTapped: [이 날 추가] — 고른 날과 기본 폴더 id (필터가 폴더가 아니면 nil).
+  ///   - initialDay: 처음 고를 날 (위젯 날짜 칸 탭). nil 이면 오늘.
   public init(
     dDays: [DDay],
     folders: [DDayFolder],
@@ -90,14 +93,16 @@ public final class CalendarModel {
     onDDaySelected: @escaping @MainActor (DDay) -> Void,
     filter: CalendarFilter = .all,
     preferences: any AppPreferencesClient,
-    onAddTapped: @escaping @MainActor (_ day: CalendarDay, _ folderID: UUID?) -> Void = { _, _ in }
+    onAddTapped: @escaping @MainActor (_ day: CalendarDay, _ folderID: UUID?) -> Void = { _, _ in },
+    initialDay: CalendarDay? = nil
   ) {
     let day = today()
-    let month = CalendarMonth(containing: day)
+    let selected = initialDay ?? day
+    let month = CalendarMonth(containing: selected)
     let filter = Self.validFilter(filter, folders: folders)
     let showsLunar = preferences.showsLunarInCalendar()
     self.month = month
-    self.selectedDay = day
+    self.selectedDay = selected
     self.today = day
     self.dDays = dDays
     self.folders = folders
@@ -146,6 +151,20 @@ public final class CalendarModel {
   public func daySelected(_ day: CalendarDay) {
     guard self.month.contains(day), day != self.selectedDay else { return }
     self.selectedDay = day
+  }
+
+  /// 그 날을 보여 달라는 요청 (위젯 날짜 칸 탭, 달력이 이미 떠 있을 때). 그 날의 달로 바꾸고(다른 달이면 점·음력을 다시
+  /// 구한다) 그 날을 고른다. 칩 필터·연월 창 상태는 건드리지 않는다.
+  public func dayRequested(_ day: CalendarDay) {
+    let month = CalendarMonth(containing: day)
+    if month != self.month {
+      self.month = month
+      self.selectedDay = day
+      self.rebuild()
+      self.rebuildLunar()
+    } else if day != self.selectedDay {
+      self.selectedDay = day
+    }
   }
 
   /// 항목을 눌렀다. 받은 디데이에 그 id 가 있으면 `onDDaySelected` 로 넘긴다.
