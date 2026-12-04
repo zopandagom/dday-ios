@@ -79,22 +79,29 @@ enum DDayEditorText {
     }
   }
 
+  /// 세는 방식 Picker 선택지 문구. `.dayOne` 은 선택지가 아니라 [지난 날] 이다 (아래 Toggle 로 고른다).
   static func counting(_ style: CountingStyle) -> LocalizedStringResource {
     switch style {
     case .dDay: self.resource("editor.counting.dDay")
-    case .dPlus: self.resource("editor.counting.dPlus")
-    case .dayOne: self.resource("editor.counting.dayOne")
+    case .dPlus, .dayOne: self.resource("editor.counting.dPlus")
     }
   }
 
-  /// 세는 방식 섹션의 [디데이 당일을 1일로 세기] Toggle (D-day 방식일 때만 보인다).
-  static var includesStartDayToggle: LocalizedStringResource { self.resource("editor.counting.includesStartDay") }
+  /// 세는 방식 아래 당일 포함 Toggle. D-day 방식은 [디데이 당일을 1일로 세기], 지난 날 방식은 [시작일을 1일로 세기].
+  static func includesStartDayToggle(_ choice: CountingStyle) -> LocalizedStringResource {
+    switch choice {
+    case .dDay: self.resource("editor.counting.includesStartDay")
+    case .dPlus, .dayOne: self.resource("editor.counting.dayOne.toggle")
+    }
+  }
 
-  /// 당일 포함 Toggle 의 footer. 반복 없음이면 "지난 뒤 다음 날이 D+2" 를 덧붙인다 (매년 반복은 지난 카드가 없다).
-  static func includesStartDayFooter(_ rule: RepeatRule) -> LocalizedStringResource {
-    switch rule {
-    case .none: self.resource("editor.counting.includesStartDay.footer.none")
-    case .yearly: self.resource("editor.counting.includesStartDay.footer.yearly")
+  /// 당일 포함 Toggle 의 footer. D-day 방식에서 반복 없음이면 "지난 뒤 다음 날이 D+2" 를 덧붙인다 (매년 반복은 지난 카드가
+  /// 없다). 지난 날 방식은 반복과 상관없이 하나다.
+  static func includesStartDayFooter(_ choice: CountingStyle, _ rule: RepeatRule) -> LocalizedStringResource {
+    switch (choice, rule) {
+    case (.dDay, .none): self.resource("editor.counting.includesStartDay.footer.none")
+    case (.dDay, .yearly): self.resource("editor.counting.includesStartDay.footer.yearly")
+    case (.dPlus, _), (.dayOne, _): self.resource("editor.counting.dayOne.footer")
     }
   }
 

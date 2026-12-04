@@ -126,6 +126,8 @@ struct DDayEditorModelReminderCategoryTests {
       #expect(model.dDayReminder == ReminderCategorySettings(isEnabled: true, enabledDaysBefore: [0, 2, 7]))
     }
 
+    // .dayOne 이 당일 포함을 켰으니 끄고 돌아가야 처음 값과 같다.
+    model.includesStartDayChanged(false)
     model.countingStyleChanged(.dDay)
     #expect(!model.anniversaryReminder.isEnabled)
     #expect(!model.hundredDayReminder.isEnabled)

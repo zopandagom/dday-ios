@@ -137,19 +137,36 @@
         }
       }
     },
-    "editor.counting.dayOne" : {
+    "editor.counting.dayOne.footer" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start as Day 1"
+            "value" : "Counts the start date itself as Day 1, so cards show “Day N” and 100-day milestones come a day earlier."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시작일을 1일로"
+            "value" : "시작일을 1일째로 세어 카드에 ‘N일째’로 보이고 100일 기념일이 하루 앞당겨져요."
+          }
+        }
+      }
+    },
+    "editor.counting.dayOne.toggle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count the Start Date as Day 1"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작일을 1일로 세기"
           }
         }
       }

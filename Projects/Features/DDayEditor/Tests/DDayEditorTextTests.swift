@@ -58,7 +58,8 @@ struct DDayEditorTextTests {
   func countingRepeatCalendarLabels() {
     #expect(self.text(DDayEditorText.counting(.dDay), Self.korean) == "남은 날 (D-day)")
     #expect(self.text(DDayEditorText.counting(.dPlus), Self.english) == "Days Since (D+)")
-    #expect(self.text(DDayEditorText.counting(.dayOne), Self.korean) == "시작일을 1일로")
+    // 1일째는 선택지가 아니라 [지난 날] 아래 Toggle 이다.
+    #expect(self.text(DDayEditorText.counting(.dayOne), Self.korean) == "지난 날 (D+)")
     #expect(self.text(DDayEditorText.repeatRule(.none), Self.korean) == "반복 없음")
     #expect(self.text(DDayEditorText.repeatRule(.yearly), Self.english) == "Every Year")
     #expect(self.text(DDayEditorText.calendarKind(.solar), Self.korean) == "양력")
