@@ -20,12 +20,28 @@ struct DDayWidgetPickerTests {
     #expect(suggested.map(\.id) == [sooner.id, later.id, passed.id])
   }
 
-  @Test("id 로 찾기: 요청 순서대로, 없는 id 는 빼고, 중복은 처음 하나만")
-  func dDaysWithIDs() {
+  @Test("id 로 찾기: 요청 순서대로, 없는 id 는 같은 id 의 missing, 중복은 처음 하나만")
+  func pickedDDaysWithIDs() {
     let first = WidgetSample.dDay(1, self.today)
     let second = WidgetSample.dDay(2, self.today)
-    let ids = [second.id, WidgetSample.id(999), first.id, second.id]
-    #expect(DDayWidgetPicker.dDays(withIDs: ids, in: [first, second]).map(\.id) == [second.id, first.id])
+    let deleted = WidgetSample.id(999)
+    let ids = [second.id, deleted, first.id, second.id, deleted]
+    #expect(
+      DDayWidgetPicker.pickedDDays(withIDs: ids, in: [first, second])
+        == [.found(second), .missing(deleted), .found(first)]
+    )
+  }
+
+  @Test("지워진 디데이를 고른 설정은 위젯에서 찾을 수 없음 (고르기 안 함이 아님)")
+  func missingPickKeepsSelection() {
+    let kept = WidgetSample.dDay(1, self.today)
+    let deleted = WidgetSample.id(999)
+    let picked = DDayWidgetPicker.pickedDDays(withIDs: [deleted], in: [kept])
+    let selection = DDayWidgetSelection(isSpecific: true, folderID: nil, dDayID: picked.first?.id)
+    let content = DDayWidgetContentBuilder.content(dDays: [kept], folders: [], selection: selection, today: self.today)
+    #expect(content == .missing)
+    #expect(self.text(DDayWidgetPicker.missingDDayTitle, WidgetSample.korean) == "디데이를 찾을 수 없어요")
+    #expect(self.text(DDayWidgetPicker.missingDDayTitle, WidgetSample.english) == "D-Day Not Found")
   }
 
   @Test("폴더 id 로 찾기: 같은 규칙")

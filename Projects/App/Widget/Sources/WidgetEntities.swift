@@ -4,7 +4,7 @@ import DDayStoreInterface
 import Foundation
 import WidgetFeature
 
-// 위젯 설정 화면의 고를 거리 (디데이·폴더). 순서·이름·없는 id 처리는 WidgetFeature `DDayWidgetPicker` 가 정하고,
+// 위젯 설정 화면의 고를 거리 (디데이·폴더). 순서·이름·없는 id 처리(지워진 디데이는 같은 id 의 자리 표시)는 WidgetFeature `DDayWidgetPicker` 가 정하고,
 // 여기 Query 는 그 결과를 Entity 로 바꾸기만 한다. 사진·썸네일은 읽지 않는다 (위젯 메모리 한도).
 // AppIntents 메타데이터 추출이 정적 프레임워크의 타입을 찾는지 확인하지 못해 Intent·Entity·Query 는 이 타깃에 둔다.
 
@@ -15,30 +15,37 @@ struct WidgetDDayEntity: AppEntity {
 
   let id: UUID
   let title: LocalizedStringResource
-  let subtitle: LocalizedStringResource
+  let subtitle: LocalizedStringResource?
 
   var displayRepresentation: DisplayRepresentation {
     DisplayRepresentation(title: self.title, subtitle: self.subtitle)
   }
 
-  init(_ dDay: DDay, today: CalendarDay) {
-    self.id = dDay.id
-    self.title = DDayWidgetPicker.dDayTitle(dDay)
-    self.subtitle = DDayWidgetPicker.dDaySubtitle(dDay, today: today)
+  init(_ picked: DDayWidgetPicker.PickedDDay, today: CalendarDay) {
+    self.id = picked.id
+    switch picked {
+    case let .found(dDay):
+      self.title = DDayWidgetPicker.dDayTitle(dDay)
+      self.subtitle = DDayWidgetPicker.dDaySubtitle(dDay, today: today)
+    case .missing:
+      // 같은 id 를 지켜 타임라인이 그 id 로 찾다 없으면 `.missing`("찾을 수 없어요")이 되게 한다.
+      self.title = DDayWidgetPicker.missingDDayTitle
+      self.subtitle = nil
+    }
   }
 }
 
 struct WidgetDDayQuery: EntityQuery {
   func entities(for identifiers: [UUID]) async throws -> [WidgetDDayEntity] {
     let today = Self.today()
-    return await DDayWidgetPicker.dDays(withIDs: identifiers, in: Self.dDays())
+    return await DDayWidgetPicker.pickedDDays(withIDs: identifiers, in: Self.dDays())
       .map { WidgetDDayEntity($0, today: today) }
   }
 
   func suggestedEntities() async throws -> [WidgetDDayEntity] {
     let today = Self.today()
     return await DDayWidgetPicker.suggestedDDays(Self.dDays(), today: today)
-      .map { WidgetDDayEntity($0, today: today) }
+      .map { WidgetDDayEntity(.found($0), today: today) }
   }
 
   /// 읽기 실패(앱을 아직 열지 않음 등)면 빈 목록.
