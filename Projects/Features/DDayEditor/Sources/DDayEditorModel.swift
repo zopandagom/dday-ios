@@ -11,13 +11,12 @@ import PhotoInterface
 ///   수정 모드에서 저장된 날짜를 고를 수 없으면 가까운 값으로 맞추고 `isDateAdjusted` 로 알린다.
 /// - 저장·새로 저장·삭제는 동기 이벤트가 같은 차례에 `phase` 를 바꾸고 저장소 Task 를 돌려준다.
 ///   `phase != .editing` 이면 입력·저장·삭제·닫기 이벤트는 무시되므로 두 번 눌러도 저장소 호출은 한 번이다.
-/// - 알림창·확인창 버튼의 동작 이벤트는 창의 표시 상태를 조건으로 보지 않는다. 닫힘 이벤트(바인딩 set(false))가
-///   버튼 동작보다 먼저 오든 나중에 오든 결과가 같다.
+/// - 알림창·확인창 버튼의 동작 이벤트는 창의 표시 상태를 조건으로 보지 않는다. 닫힘 이벤트(바인딩 set(false))가 버튼 동작보다 먼저 오든 나중에 오든 결과가 같다.
 /// - `onFinished` 는 모델당 정확히 한 번 부른다. 그 뒤 모든 이벤트는 무시한다.
 /// - 사진: 고르기(`photoPicked`) → 불러오기(`.loading`) → 자르기(`.cropping`) → 만들기(`.rendering`) → `.new`.
-///   늦게 끝난 사진 처리 결과는 요청 id 가 같고 `phase == .editing` 일 때만 반영한다. 사진 처리 중
-///   (`photoStep != .idle`)에는 저장·새로 저장·삭제를 시작하지 않고, [취소]·버리기·시트 닫기는 받는다
-///   (닫히면 사진 Task 를 취소하고 늦은 결과는 버린다). 처리 실패·취소면 기존 사진·입력을 그대로 둔다.
+///   늦게 끝난 사진 처리 결과는 요청 id 가 같고 `phase == .editing` 일 때만 반영한다. 사진 처리 중(`photoStep != .idle`)에는
+///   저장·새로 저장·삭제를 시작하지 않고, [취소]·버리기·시트 닫기는 받는다 (닫히면 사진 Task 를 취소하고 늦은 결과는 버린다).
+///   처리 실패·취소면 기존 사진·입력을 그대로 둔다.
 /// - 알림 권한 거부(`isNotificationDenied`)는 App 이 넘기고 바뀌면 `notificationAuthorizationChanged(isDenied:)` 로 다시 넘긴다.
 ///   입력이 아니라 `draft`·`hasChanges` 밖이다. [설정 열기] 는 콜백으로 App 에 알리고 설정 화면은 App 이 Client 로 연다.
 @MainActor
@@ -29,6 +28,8 @@ public final class DDayEditorModel: Identifiable {
   public private(set) var date: DDayDate
   public private(set) var repeatRule: RepeatRule
   public private(set) var countingStyle: CountingStyle
+  /// 디데이 당일을 1일로 세기의 사용자 값. D-day 방식이 아니어도 편집 중에는 남기고(되돌리면 복원) 저장은 `schedule` 이 정규화한다.
+  public private(set) var includesStartDay: Bool
   /// 알림 입력 (전체 스위치·공통 시각·범주 3개). 바꾸는 길은 `EditorReminderState` 의 전이뿐이다.
   /// 읽기 이름(`reminderIsEnabled`·`dDayReminder` 등)은 `DDayEditorModel+Derived.swift`. 날짜 화면 순서는 `reminderDayChoices`.
   public private(set) var reminder: EditorReminderState
@@ -72,9 +73,8 @@ public final class DDayEditorModel: Identifiable {
 
   /// - Parameter today: 두 모드 모두의 알림 범주 노출 판단 기준이자, `initialDate` 가 nil 일 때 추가 모드의 시작 날짜.
   ///   폴더 인자는 `EditorFolderSelection`.
-  /// - Parameter initialDate: 추가 모드의 시작 날짜 (달력 [이 날 추가] 의 고른 날). nil 이면 `today`.
-  ///   양력 지원 범위로 맞춘다(`clampedSolar`). 수정 모드는 무시한다. `today` 와 따로 두는 것은 지난 날을 `today` 로
-  ///   넘기면 알림 범주 노출 판단이 그 날 기준이 되어 잘못 보이기 때문이다.
+  /// - Parameter initialDate: 추가 모드의 시작 날짜 (달력 [이 날 추가] 의 고른 날). nil 이면 `today`. 양력 지원 범위로 맞춘다(`clampedSolar`).
+  ///   수정 모드는 무시한다. `today` 와 따로 두는 것은 지난 날을 `today` 로 넘기면 알림 범주 노출 판단이 그 날 기준이 되어 잘못 보이기 때문이다.
   /// - Parameter sharedContent: 받은 공유 링크의 내용 (추가 모드만, `initialDate` 보다 우선, `initialInput` 참고).
   /// - Parameter isNotificationDenied: 열 때의 알림 권한 거부 여부. `onNotificationSettingsTapped` 는 거부 안내의 [설정 열기].
   public init(
@@ -105,6 +105,7 @@ public final class DDayEditorModel: Identifiable {
     self.date = initial.date
     self.repeatRule = initial.schedule.repeatRule
     self.countingStyle = initial.schedule.countingStyle
+    self.includesStartDay = initial.schedule.includesStartDay
     self.reminder = EditorReminderState(settings: initial.reminder, followsCountingStyleDefaults: mode == .add)
     self.showsAge = initial.showsAge
     self.isEditingExisting = initial.isEditingExisting
@@ -117,10 +118,8 @@ public final class DDayEditorModel: Identifiable {
   }
 }
 
-// 상태를 바꾸는 이벤트는 `private(set)` 세터를 쓰므로 이 파일의 extension 에 둔다 (바꾸지 않는 [설정 열기]는 `+Notification.swift`).
-// 음력 선택 이벤트는 `changeLunar` 만 부르므로 `DDayEditorModel+Lunar.swift` 에, 사진 이벤트는 아래 "사진 상태 전이
-// 통로"(전이만 받고 편집 중일 때만 적용)만 부르므로 그 얇은 래퍼 `applyPhotoEvent` 와 함께 `DDayEditorModel+Photo.swift` 에 둔다.
-// 중첩 타입은 `DDayEditorModel+Types.swift`, init 의 처음 값 계산(`initialInput`)은 `DDayEditorModel+Derived.swift`.
+// 상태를 바꾸는 이벤트는 `private(set)` 세터를 쓰므로 이 파일에 둔다. 예외: [설정 열기] `+Notification`, 음력(`changeLunar` 만 부름)
+// `+Lunar`, 사진(아래 "사진 상태 전이 통로"의 래퍼 `applyPhotoEvent`) `+Photo`. 중첩 타입 `+Types`, 처음 값(`initialInput`) `+Derived`.
 
 public extension DDayEditorModel {
   // MARK: - 입력 이벤트
@@ -166,6 +165,12 @@ public extension DDayEditorModel {
     guard self.phase == .editing else { return }
     self.countingStyle = style
     self.reminder.countingStyleChanged(to: style)
+  }
+
+  /// D-day 방식일 때만 (Toggle 이 숨은 동안 오는 이벤트는 무시한다, 숨은 알림 범주와 같은 규칙).
+  func includesStartDayChanged(_ isOn: Bool) {
+    guard self.phase == .editing, self.countingStyle == .dDay else { return }
+    self.includesStartDay = isOn
   }
 
   /// 전체 켜짐만 바꾼다. 범주·날짜·시각은 그대로 둔다.
@@ -214,8 +219,7 @@ public extension DDayEditorModel {
 public extension DDayEditorModel {
   // MARK: - 저장
 
-  /// 툴바 [저장]. 같은 차례에 `.saving` 으로 바꾸고 저장 Task 를 돌려준다. 저장할 수 없으면 nil.
-  /// 원래가 없다고 알아도([취소]를 고른 뒤) 수정 모드면 다시 update 한다.
+  /// 툴바 [저장]. 같은 차례에 `.saving` 으로 바꾸고 저장 Task 를 돌려준다. 저장할 수 없으면 nil. 원래가 없다고 알아도([취소]를 고른 뒤) 수정 모드면 다시 update 한다.
   @discardableResult
   func saveButtonTapped() -> Task<Void, Never>? {
     guard self.canSave else { return nil }
@@ -242,8 +246,7 @@ public extension DDayEditorModel {
 
   // MARK: - 삭제
 
-  /// 수정 중일 때만 삭제 확인창을 띄운다.
-  /// 사진 처리 중에는 무시한다 (불러오는 중 삭제가 실패해 돌아오면 `.loading` 에 갇히지 않게).
+  /// 수정 중일 때만 삭제 확인창을 띄운다. 사진 처리 중에는 무시한다 (불러오는 중 삭제가 실패해 돌아오면 `.loading` 에 갇히지 않게).
   func deleteButtonTapped() {
     guard self.phase == .editing, self.photoStep == .idle, self.isEditingExisting else { return }
     self.isDeleteConfirmationPresented = true

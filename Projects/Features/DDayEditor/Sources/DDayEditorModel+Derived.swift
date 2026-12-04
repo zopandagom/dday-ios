@@ -135,10 +135,18 @@ public extension DDayEditorModel {
     )
   }
 
-  /// 지금 입력의 날짜·반복·세는 방식.
+  /// 지금 입력의 날짜·반복·세는 방식·당일 포함 (D-day 방식이 아니면 `DDaySchedule` 가 당일 포함을 false 로 정규화).
   internal var schedule: DDaySchedule {
-    DDaySchedule(date: self.date, repeatRule: self.repeatRule, countingStyle: self.countingStyle)
+    DDaySchedule(
+      date: self.date,
+      repeatRule: self.repeatRule,
+      countingStyle: self.countingStyle,
+      includesStartDay: self.includesStartDay
+    )
   }
+
+  /// [디데이 당일을 1일로 세기] Toggle·footer 노출: 세는 방식이 D-day 일 때만.
+  var showsIncludesStartDayToggle: Bool { self.countingStyle == .dDay }
 
   /// 저장할 알림 값. 숨은 범주 값도 그대로 넣는다.
   internal var reminderSettings: ReminderSettings { self.reminder.settings }
@@ -222,7 +230,7 @@ public extension DDayEditorModel {
     }
   }
 
-  /// 받은 공유 링크로 여는 추가 모드의 처음 입력: 받은 제목·날짜·반복·세는 방식, 알림은 그 세는 방식의 기본값, 나이·사진 없음.
+  /// 받은 공유 링크로 여는 추가 모드의 처음 입력: 받은 제목·날짜·반복·세는 방식(당일 포함 옵션 포함), 알림은 그 세는 방식의 기본값, 나이·사진 없음.
   /// `draft` 도 이 값이라 `hasChanges == false` 로 시작한다 (열자마자 닫아도 확인 없음, 링크를 다시 열면 된다).
   /// 읽기(`DDayShareLink`)가 고를 수 있는 날짜만 통과시키므로 날짜는 보통 그대로이고, 맞췄으면 `isDateAdjusted` 로 알린다 (방어).
   private static func sharedInput(_ content: DDayShareContent) -> InitialInput {
@@ -230,7 +238,8 @@ public extension DDayEditorModel {
     let schedule = DDaySchedule(
       date: date,
       repeatRule: content.schedule.repeatRule,
-      countingStyle: content.schedule.countingStyle
+      countingStyle: content.schedule.countingStyle,
+      includesStartDay: content.schedule.includesStartDay
     )
     let reminder = ReminderSettings.defaults(for: schedule.countingStyle)
     return InitialInput(

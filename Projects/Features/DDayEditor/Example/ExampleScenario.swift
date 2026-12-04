@@ -34,6 +34,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
   case lunarBoundary
   case dPlusReminder
   case pastDDay
+  case editDDayIncludesStartDay
   case saveFailed
   case alreadyDeleted
   case deleteFailed
@@ -62,6 +63,7 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
     case .lunarBoundary: "음력 경계 (2050-11-10)"
     case .dPlusReminder: "D+ 연·100일 단위 알림"
     case .pastDDay: "지난 디데이 (디데이 알림 숨김)"
+    case .editDDayIncludesStartDay: "수정 (D-day·당일을 1일로)"
     case .saveFailed: "저장 실패 (한 번)"
     case .alreadyDeleted: "이미 지워진 디데이"
     case .deleteFailed: "삭제 실패"
@@ -93,19 +95,8 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
       ))
     case .lunarBoundary:
       return Self.editing(ExampleSamples.dDay("먼 미래", .lunar(LunarDate(year: 2050, month: 11, day: 10))))
-    case .dPlusReminder:
-      return Self.editing(ExampleSamples.dDay(
-        "우리 만난 날",
-        .solar(CalendarDay(year: 2025, month: 5, day: 1) ?? ExampleSamples.fallbackDay),
-        countingStyle: .dPlus,
-        reminder: ReminderSettings.defaults(for: .dPlus)
-      ))
-    case .pastDDay:
-      // 반복 없는 지난 D-day: 디데이 알림이 숨고 연·100일 단위만 보인다 (값은 남는다).
-      return Self.editing(ExampleSamples.dDay(
-        "지난 시험",
-        .solar(CalendarDay(year: 2025, month: 5, day: 1) ?? ExampleSamples.fallbackDay)
-      ))
+    case .dPlusReminder, .pastDDay, .editDDayIncludesStartDay:
+      return self.makeCountingSetup() ?? Self.editing(ExampleSamples.birthday)
     case .saveFailed, .alreadyDeleted, .deleteFailed, .slowStore:
       return self.makeStoreFailureSetup() ?? Self.editing(ExampleSamples.birthday)
     case .unsupportedDate:
@@ -120,6 +111,36 @@ enum ExampleScenario: String, CaseIterable, Identifiable {
       var setup = Self.editing(ExampleSamples.birthday)
       setup.isNotificationDenied = true
       return setup
+    }
+  }
+
+  /// 세는 방식·지난 날 시나리오의 편집 모드·저장소. 이 시나리오가 아니면 nil.
+  private func makeCountingSetup() -> ExampleSetup? {
+    switch self {
+    case .dPlusReminder:
+      Self.editing(ExampleSamples.dDay(
+        "우리 만난 날",
+        .solar(CalendarDay(year: 2025, month: 5, day: 1) ?? ExampleSamples.fallbackDay),
+        countingStyle: .dPlus,
+        reminder: ReminderSettings.defaults(for: .dPlus)
+      ))
+    case .pastDDay:
+      // 반복 없는 지난 D-day: 디데이 알림이 숨고 연·100일 단위만 보인다 (값은 남는다).
+      Self.editing(ExampleSamples.dDay(
+        "지난 시험",
+        .solar(CalendarDay(year: 2025, month: 5, day: 1) ?? ExampleSamples.fallbackDay)
+      ))
+    case .editDDayIncludesStartDay:
+      // 당일 포함을 켜 저장한 D-day·매년: Toggle 켜짐. D+ 로 바꾸면 숨고 D-day 로 돌아오면 다시 켜져 있다.
+      // 반복을 "반복 없음"으로 바꾸면 footer 에 "지난 뒤 다음 날이 D+2" 문장이 붙는다.
+      Self.editing(ExampleSamples.dDay(
+        "사귄 날",
+        .solar(CalendarDay(year: 2025, month: 5, day: 1) ?? ExampleSamples.fallbackDay),
+        repeatRule: .yearly,
+        includesStartDay: true
+      ))
+    default:
+      nil
     }
   }
 
@@ -296,13 +317,19 @@ enum ExampleSamples {
     reminder: ReminderSettings = .default,
     photo: DDayPhoto? = nil,
     folderID: UUID? = nil,
-    showsAge: Bool = false
+    showsAge: Bool = false,
+    includesStartDay: Bool = false
   ) -> DDay {
     let createdAt = Date(timeIntervalSince1970: 0)
     return DDay(
       id: UUID(),
       title: title,
-      schedule: DDaySchedule(date: date, repeatRule: repeatRule, countingStyle: countingStyle),
+      schedule: DDaySchedule(
+        date: date,
+        repeatRule: repeatRule,
+        countingStyle: countingStyle,
+        includesStartDay: includesStartDay
+      ),
       reminder: reminder,
       createdAt: createdAt,
       updatedAt: createdAt,

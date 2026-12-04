@@ -87,6 +87,17 @@ enum DDayEditorText {
     }
   }
 
+  /// 세는 방식 섹션의 [디데이 당일을 1일로 세기] Toggle (D-day 방식일 때만 보인다).
+  static var includesStartDayToggle: LocalizedStringResource { self.resource("editor.counting.includesStartDay") }
+
+  /// 당일 포함 Toggle 의 footer. 반복 없음이면 "지난 뒤 다음 날이 D+2" 를 덧붙인다 (매년 반복은 지난 카드가 없다).
+  static func includesStartDayFooter(_ rule: RepeatRule) -> LocalizedStringResource {
+    switch rule {
+    case .none: self.resource("editor.counting.includesStartDay.footer.none")
+    case .yearly: self.resource("editor.counting.includesStartDay.footer.yearly")
+    }
+  }
+
   /// 알림 날짜 이름 (0 = 당일, 그 밖 = N일 전).
   static func reminderDay(_ daysBefore: Int) -> LocalizedStringResource {
     switch daysBefore {

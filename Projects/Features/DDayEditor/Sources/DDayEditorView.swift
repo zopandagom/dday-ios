@@ -215,6 +215,19 @@ public struct DDayEditorView<PickerButton: View>: View {
       } label: {
         Text(DDayEditorText.countingSection)
       }
+      // D-day 방식일 때만 (다른 방식으로 바꾸면 숨고 값은 모델이 남긴다).
+      if self.model.showsIncludesStartDayToggle {
+        Toggle(isOn: Binding(
+          get: { self.model.includesStartDay },
+          set: { self.model.includesStartDayChanged($0) }
+        )) {
+          Text(DDayEditorText.includesStartDayToggle)
+        }
+      }
+    } footer: {
+      if self.model.showsIncludesStartDayToggle {
+        Text(DDayEditorText.includesStartDayFooter(self.model.repeatRule))
+      }
     }
   }
 
