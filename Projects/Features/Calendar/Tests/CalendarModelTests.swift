@@ -44,7 +44,8 @@ final class CalendarModelHarness {
     dDays: [DDay] = [],
     folders: [DDayFolder] = CalendarSample.folders,
     filter: CalendarFilter = .all,
-    showsLunar: Bool = false
+    showsLunar: Bool = false,
+    initialDay: CalendarDay? = nil
   ) {
     let box = Box(today: today)
     let preferences = AppPreferencesClientFake(showsLunarInCalendar: showsLunar)
@@ -57,7 +58,8 @@ final class CalendarModelHarness {
       onDDaySelected: { box.selected.append($0) },
       filter: filter,
       preferences: preferences,
-      onAddTapped: { day, folderID in box.added.append(AddCall(day: day, folderID: folderID)) }
+      onAddTapped: { day, folderID in box.added.append(AddCall(day: day, folderID: folderID)) },
+      initialDay: initialDay
     )
   }
 
