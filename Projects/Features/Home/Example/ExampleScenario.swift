@@ -201,6 +201,8 @@ enum ExampleSamples {
       ("윤달 기념일", DDaySchedule(date: .lunar(LunarDate(year: 2026, month: 6, day: 1, isLeapMonth: true)))),
       ("증조할머니 생신", DDaySchedule(date: farPastBirthday, repeatRule: .yearly)),
       ("먼 미래 약속", DDaySchedule(date: farFuture)),
+      // D-day 당일을 1일로 세기: 카드 D+100, 상세 [기념일] "오늘 100일".
+      ("사귄 날 (당일 포함)", DDaySchedule(date: solar(-99), includesStartDay: true)),
     ]
     return schedules.enumerated().map { index, entry in
       let createdAt = Date(timeIntervalSince1970: TimeInterval(index))

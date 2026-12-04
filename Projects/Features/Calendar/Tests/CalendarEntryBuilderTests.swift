@@ -89,6 +89,20 @@ struct CalendarEntryBuilderTests {
     #expect(result[CalendarSample.day(2026, 12, 20)] == [.daysSince(1000)])
   }
 
+  @Test("D-day 당일 포함이면 100일 단위는 날짜 + 99 에 .daysSince (2026-08-25 → 12/2 D+100)")
+  func hundredDaysOfDDayIncludingStartDay() {
+    let base = CalendarSample.dDay(1, CalendarSample.day(2026, 8, 25), reminder: CalendarSample.reminder())
+    let dDay = DDay(
+      id: base.id,
+      title: base.title,
+      schedule: DDaySchedule(date: base.schedule.date, includesStartDay: true),
+      reminder: base.reminder,
+      createdAt: base.createdAt,
+      updatedAt: base.updatedAt
+    )
+    #expect(self.kinds(self.entries([dDay], 2026, 12)) == [CalendarSample.day(2026, 12, 2): [.daysSince(100)]])
+  }
+
   @Test("D-day 목표일은 .target, 매년 반복 D-day 는 그해 날짜")
   func targetKind() {
     let once = CalendarSample.dDay(1, CalendarSample.day(2026, 12, 25))

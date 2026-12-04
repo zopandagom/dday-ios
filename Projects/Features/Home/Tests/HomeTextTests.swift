@@ -142,6 +142,15 @@ struct HomeTextTests {
     #expect(self.text(HomeText.countingText(style), Self.english) == english)
   }
 
+  @Test("상세의 세는 방식 문구: D-day 당일을 1일로 세기")
+  func countingTextIncludesStartDay() {
+    let resource = HomeText.countingText(.dDay, includesStartDay: true)
+    #expect(self.text(resource, Self.korean) == "남은 날 (D-day) · 당일을 1일로")
+    #expect(self.text(resource, Self.english) == "Days Left (D-Day) · D-Day as Day 1")
+    // 끄면 지금 문구 그대로. 정규화된 schedule 에서는 D-day 가 아니면 늘 false 다.
+    #expect(self.text(HomeText.countingText(.dDay, includesStartDay: false), Self.korean) == "남은 날 (D-day)")
+  }
+
   @Test(
     "폴더 칩·필터 빈 화면·상세 폴더 문구",
     arguments: [

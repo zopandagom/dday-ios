@@ -138,9 +138,11 @@ enum HomeText {
     }
   }
 
-  /// 상세의 세는 방식 문구 (편집 화면의 `editor.counting.*` 와 같은 값).
-  static func countingText(_ style: CountingStyle) -> LocalizedStringResource {
+  /// 상세의 세는 방식 문구 (편집 화면의 `editor.counting.*` 와 같은 값). D-day 당일을 1일로 세면
+  /// (`DDaySchedule.includesStartDay`, D-day 방식에서만 true) 뒤에 "· 당일을 1일로" 를 붙인 문구.
+  static func countingText(_ style: CountingStyle, includesStartDay: Bool = false) -> LocalizedStringResource {
     switch style {
+    case .dDay where includesStartDay: self.resource("home.detail.counting.dDay.includesStartDay")
     case .dDay: self.resource("home.detail.counting.dDay")
     case .dPlus: self.resource("home.detail.counting.dPlus")
     case .dayOne: self.resource("home.detail.counting.dayOne")

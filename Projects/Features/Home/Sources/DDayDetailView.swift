@@ -189,7 +189,7 @@ public struct DDayDetailView: View {
       }
     }
     LabeledContent {
-      Text(HomeText.countingText(schedule.countingStyle))
+      Text(HomeText.countingText(schedule.countingStyle, includesStartDay: schedule.includesStartDay))
     } label: {
       Text(HomeText.detailCounting)
     }

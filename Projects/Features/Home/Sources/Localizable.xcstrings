@@ -1038,6 +1038,23 @@
         }
       }
     },
+    "home.detail.counting.dDay.includesStartDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days Left (D-Day) · D-Day as Day 1"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "남은 날 (D-day) · 당일을 1일로"
+          }
+        }
+      }
+    },
     "home.detail.counting.dPlus" : {
       "extractionState" : "manual",
       "localizations" : {
