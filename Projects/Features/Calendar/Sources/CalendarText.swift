@@ -4,7 +4,7 @@ import Foundation
 /// 달력 화면 문구. 모두 이 모듈의 `Localizable.xcstrings`(ko·en)에서 온다.
 /// 키는 `calendar.` 으로 시작하는 문자열 리터럴로 쓰고, 값은 `\(String(…))` 로만 넣는다 (카탈로그 키의 `%@`).
 /// 숫자를 문자열로 넘기는 것은 Int 보간(`%lld`)이 로캘 자릿수 구분("2,026")을 붙이기 때문이다.
-/// 달 제목·날짜 머리·접근성 라벨은 Foundation 날짜 형식 대신 연·월·일 숫자와 JDN 요일(`CalendarMonthGrid.weekdayIndex`),
+/// 달 제목·날짜 머리·접근성 라벨은 Foundation 날짜 형식 대신 연·월·일 숫자와 JDN 요일(Core `CalendarMonthGrid.weekdayIndex`),
 /// 카탈로그의 달 이름·요일 이름으로 만든다: Foundation 그레고리력은 1582년 10월 이전을 율리우스력으로 바꿔
 /// `CalendarDay`(앞으로 늘린 그레고리력)와 날짜·요일이 어긋나기 때문이다.
 enum CalendarText {
