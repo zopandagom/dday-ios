@@ -134,7 +134,7 @@ struct HomeTextTests {
     arguments: [
       (CountingStyle.dDay, "남은 날 (D-day)", "Days Left (D-Day)"),
       (.dPlus, "지난 날 (D+)", "Days Since (D+)"),
-      (.dayOne, "시작일을 1일로", "Start as Day 1"),
+      (.dayOne, "지난 날 (D+) · 시작일을 1일로", "Days Since (D+) · Start Date as Day 1"),
     ]
   )
   func countingText(style: CountingStyle, korean: String, english: String) {

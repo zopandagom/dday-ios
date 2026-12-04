@@ -145,8 +145,16 @@ public extension DDayEditorModel {
     )
   }
 
-  /// [디데이 당일을 1일로 세기] Toggle·footer 노출: 세는 방식이 D-day 일 때만.
-  var showsIncludesStartDayToggle: Bool { self.countingStyle == .dDay }
+  /// 세는 방식 Picker 의 선택지: [남은 날]·[지난 날]. 시작일을 1일로 세기(`.dayOne`)는 [지난 날] 아래 Toggle 이다.
+  var countingChoices: [CountingStyle] { [.dDay, .dPlus] }
+
+  /// Picker 에 보일 선택지 (`.dayOne` 은 [지난 날]).
+  var countingChoice: CountingStyle {
+    switch self.countingStyle {
+    case .dDay: .dDay
+    case .dPlus, .dayOne: .dPlus
+    }
+  }
 
   /// 저장할 알림 값. 숨은 범주 값도 그대로 넣는다.
   internal var reminderSettings: ReminderSettings { self.reminder.settings }

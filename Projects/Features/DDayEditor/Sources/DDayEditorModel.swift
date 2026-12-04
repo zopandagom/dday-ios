@@ -27,8 +27,11 @@ public final class DDayEditorModel: Identifiable {
   /// 늘 고를 수 있는 값.
   public private(set) var date: DDayDate
   public private(set) var repeatRule: RepeatRule
+  /// 저장할 세는 방식. 화면은 [남은 날]·[지난 날] 두 선택지(`countingChoice`)와 당일 포함 Toggle 로 고르고,
+  /// [지난 날] + 당일 포함이면 `.dayOne`, 아니면 `.dPlus` 다.
   public private(set) var countingStyle: CountingStyle
-  /// 디데이 당일을 1일로 세기의 사용자 값. D-day 방식이 아니어도 편집 중에는 남기고(되돌리면 복원) 저장은 `schedule` 이 정규화한다.
+  /// 당일(D-day 방식은 디데이 당일, 지난 날 방식은 시작일)을 1일로 세기의 사용자 값. 두 방식이 함께 쓰므로 방식을 바꿔도
+  /// 남는다. D-day 방식이면 `schedule` 의 `includesStartDay`, 지난 날 방식이면 `.dPlus`/`.dayOne` 으로 저장된다.
   public private(set) var includesStartDay: Bool
   /// 알림 입력 (전체 스위치·공통 시각·범주 3개). 바꾸는 길은 `EditorReminderState` 의 전이뿐이다.
   /// 읽기 이름(`reminderIsEnabled`·`dDayReminder` 등)은 `DDayEditorModel+Derived.swift`. 날짜 화면 순서는 `reminderDayChoices`.
@@ -105,7 +108,7 @@ public final class DDayEditorModel: Identifiable {
     self.date = initial.date
     self.repeatRule = initial.schedule.repeatRule
     self.countingStyle = initial.schedule.countingStyle
-    self.includesStartDay = initial.schedule.includesStartDay
+    self.includesStartDay = initial.schedule.includesStartDay || initial.schedule.countingStyle == .dayOne
     self.reminder = EditorReminderState(settings: initial.reminder, followsCountingStyleDefaults: mode == .add)
     self.showsAge = initial.showsAge
     self.isEditingExisting = initial.isEditingExisting
@@ -119,7 +122,8 @@ public final class DDayEditorModel: Identifiable {
 }
 
 // 상태를 바꾸는 이벤트는 `private(set)` 세터를 쓰므로 이 파일에 둔다. 예외: [설정 열기] `+Notification`, 음력(`changeLunar` 만 부름)
-// `+Lunar`, 사진(아래 "사진 상태 전이 통로"의 래퍼 `applyPhotoEvent`) `+Photo`. 중첩 타입 `+Types`, 처음 값(`initialInput`) `+Derived`.
+// `+Lunar`, 세는 방식(`changeCounting` 만 부름) `+Counting`, 사진(아래 "사진 상태 전이 통로"의 래퍼 `applyPhotoEvent`) `+Photo`. 중첩 타입
+// `+Types`, 처음 값(`initialInput`) `+Derived`.
 
 public extension DDayEditorModel {
   // MARK: - 입력 이벤트
@@ -157,20 +161,6 @@ public extension DDayEditorModel {
   func repeatRuleChanged(_ rule: RepeatRule) {
     guard self.phase == .editing else { return }
     self.repeatRule = rule
-  }
-
-  /// 스위치를 건드리기 전이면 연·100일 단위 켜짐을 새 방식의 기본값으로 바꾼다 (날짜는 그대로,
-  /// `EditorReminderState.countingStyleChanged(to:)`). 그 밖에는 알림 값을 건드리지 않고 범주 노출만 다시 계산된다.
-  func countingStyleChanged(_ style: CountingStyle) {
-    guard self.phase == .editing else { return }
-    self.countingStyle = style
-    self.reminder.countingStyleChanged(to: style)
-  }
-
-  /// D-day 방식일 때만 (Toggle 이 숨은 동안 오는 이벤트는 무시한다, 숨은 알림 범주와 같은 규칙).
-  func includesStartDayChanged(_ isOn: Bool) {
-    guard self.phase == .editing, self.countingStyle == .dDay else { return }
-    self.includesStartDay = isOn
   }
 
   /// 전체 켜짐만 바꾼다. 범주·날짜·시각은 그대로 둔다.
@@ -343,6 +333,15 @@ extension DDayEditorModel {
     guard self.phase == .editing, case let .lunar(lunar) = self.date else { return }
     self.date = .lunar(transform(lunar))
     self.isDateAdjusted = false
+  }
+
+  /// 세는 방식·당일 포함 입력을 바꾼다 (이벤트는 `DDayEditorModel+Counting.swift`). 방식이 바뀌면 알림 기본값을 따라간다.
+  func changeCounting(includesStartDay: Bool, style: CountingStyle) {
+    guard self.phase == .editing else { return }
+    self.includesStartDay = includesStartDay
+    guard style != self.countingStyle else { return }
+    self.countingStyle = style
+    self.reminder.countingStyleChanged(to: style)
   }
 
   /// 취소된 Task 여도 결과를 반영한다 (저장소는 취소를 보지 않는다).

@@ -5,8 +5,8 @@ import Foundation
 import Testing
 @testable import DDayEditorFeature
 
-/// [디데이 당일을 1일로 세기] (`includesStartDay`): D-day 방식일 때만 보이고 받는다. 다른 방식이면 숨기고
-/// 사용자 값은 편집 중 남기며(돌아오면 복원), 저장값은 `DDaySchedule` 가 정규화한다 (D-day 가 아니면 false).
+/// 세는 방식 선택지 [남은 날]·[지난 날] 과 그 아래 당일을 1일로 세기 Toggle (`includesStartDay`, 두 방식이 함께 쓴다).
+/// D-day 방식은 `DDaySchedule.includesStartDay`, 지난 날 방식은 `.dPlus`(꺼짐)·`.dayOne`(켜짐)으로 저장한다.
 @MainActor
 struct DDayEditorModelCountingTests {
   let recorder = OutcomeRecorder()
@@ -24,14 +24,86 @@ struct DDayEditorModelCountingTests {
     )
   }
 
-  @Test("추가 모드는 꺼짐으로 시작하고 D-day 기본이라 Toggle 이 보인다")
+  /// 지난 날 방식으로 저장한 디데이 (`.dPlus` 또는 `.dayOne`).
+  static func sinceDDay(_ style: CountingStyle) -> DDay {
+    let sample = EditorSample.dDay()
+    return DDay(
+      id: sample.id,
+      title: sample.title,
+      schedule: DDaySchedule(date: sample.schedule.date, repeatRule: .none, countingStyle: style),
+      reminder: sample.reminder,
+      createdAt: sample.createdAt,
+      updatedAt: sample.updatedAt
+    )
+  }
+
+  @Test("추가 모드는 꺼짐·D-day 로 시작하고 선택지는 [남은 날]·[지난 날] 두 개다")
   func addStartsOff() {
     let model = makeEditor(.add)
 
     #expect(!model.includesStartDay)
     #expect(!model.draft.schedule.includesStartDay)
-    #expect(model.showsIncludesStartDayToggle)
+    #expect(model.countingChoices == [.dDay, .dPlus])
+    #expect(model.countingChoice == .dDay)
     #expect(!model.hasChanges)
+  }
+
+  @Test("수정 모드: 1일째(.dayOne) 저장값은 [지난 날] + 켜짐, D+ 는 [지난 날] + 꺼짐으로 시작한다")
+  func editSinceStartsWithChoiceAndToggle() {
+    let (dayOne, _) = makeEditEditor(Self.sinceDDay(.dayOne))
+    #expect(dayOne.countingChoice == .dPlus)
+    #expect(dayOne.countingStyle == .dayOne)
+    #expect(dayOne.includesStartDay)
+    #expect(!dayOne.hasChanges)
+
+    let (dPlus, _) = makeEditEditor(Self.sinceDDay(.dPlus))
+    #expect(dPlus.countingChoice == .dPlus)
+    #expect(!dPlus.includesStartDay)
+    #expect(!dPlus.hasChanges)
+  }
+
+  @Test("지난 날 방식에서 Toggle 을 켜면 .dayOne, 끄면 .dPlus 로 저장된다")
+  func sinceToggleSwitchesStyle() {
+    let (model, _) = makeEditEditor(Self.sinceDDay(.dPlus))
+
+    model.includesStartDayChanged(true)
+    #expect(model.countingStyle == .dayOne)
+    #expect(model.countingChoice == .dPlus)
+    #expect(model.draft.schedule.countingStyle == .dayOne)
+    #expect(!model.draft.schedule.includesStartDay)
+    #expect(model.hasChanges)
+
+    model.includesStartDayChanged(false)
+    #expect(model.draft.schedule.countingStyle == .dPlus)
+    #expect(!model.hasChanges)
+  }
+
+  @Test("방식을 바꿔도 Toggle 값은 이어진다: D-day 켬 → [지난 날] 은 .dayOne, 1일째 → [남은 날] 은 당일 포함 D-day")
+  func toggleCarriesAcrossChoices() {
+    let model = makeEditor(.add)
+    model.includesStartDayChanged(true)
+
+    model.countingStyleChanged(.dPlus)
+    #expect(model.countingStyle == .dayOne)
+    #expect(model.includesStartDay)
+
+    model.countingStyleChanged(.dDay)
+    #expect(model.countingStyle == .dDay)
+    #expect(model.draft.schedule.includesStartDay)
+
+    let (edit, _) = makeEditEditor(Self.sinceDDay(.dayOne))
+    edit.countingStyleChanged(.dDay)
+    #expect(edit.draft.schedule == DDaySchedule(date: edit.date, countingStyle: .dDay, includesStartDay: true))
+  }
+
+  @Test(".dayOne 이 오면 [지난 날] + 켜짐으로 받는다")
+  func dayOneEventTurnsToggleOn() {
+    let model = makeEditor(.add)
+
+    model.countingStyleChanged(.dayOne)
+    #expect(model.countingStyle == .dayOne)
+    #expect(model.countingChoice == .dPlus)
+    #expect(model.includesStartDay)
   }
 
   @Test("수정 모드는 저장값(켜짐)으로 시작하고 변경 없음이다", arguments: [RepeatRule.none, .yearly])
@@ -72,33 +144,12 @@ struct DDayEditorModelCountingTests {
     #expect(!model.hasChanges)
   }
 
-  @Test(
-    "D+·1일째로 바꾸면 Toggle 이 숨고 저장값은 꺼짐, 그동안 이벤트는 무시, D-day 로 돌아오면 원값 복원",
-    arguments: [CountingStyle.dPlus, .dayOne]
-  )
-  func otherStyleHidesAndKeepsValue(style: CountingStyle) {
-    let model = makeEditor(.add)
-    model.includesStartDayChanged(true)
-
-    model.countingStyleChanged(style)
-    #expect(!model.showsIncludesStartDayToggle)
-    #expect(model.includesStartDay)
-    #expect(!model.draft.schedule.includesStartDay)
-
-    model.includesStartDayChanged(false)
-    #expect(model.includesStartDay)
-
-    model.countingStyleChanged(.dDay)
-    #expect(model.showsIncludesStartDayToggle)
-    #expect(model.includesStartDay)
-    #expect(model.draft.schedule.includesStartDay)
-  }
-
-  @Test("수정 원본(D-day·켬)을 D+ 로 바꾸면 변경 있음, D-day 로 되돌리면 변경 없음이다")
+  @Test("수정 원본(D-day·켬)을 [지난 날]로 바꾸면 1일째·변경 있음, D-day 로 되돌리면 변경 없음이다")
   func editRoundTripThroughDPlus() {
     let (model, _) = makeEditEditor(Self.includingDDay())
 
     model.countingStyleChanged(.dPlus)
+    #expect(model.countingStyle == .dayOne)
     #expect(model.hasChanges)
 
     model.countingStyleChanged(.dDay)
@@ -155,7 +206,7 @@ struct DDayEditorModelCountingTests {
   }
 }
 
-/// 당일 포함 Toggle·footer 문구 (ko·en). footer 는 반복 없음일 때만 "지난 뒤 다음 날이 D+2" 를 덧붙인다.
+/// 당일 포함 Toggle·footer 문구 (ko·en). D-day 방식 footer 는 반복 없음일 때만 "지난 뒤 다음 날이 D+2" 를 덧붙인다.
 struct DDayEditorIncludesStartDayTextTests {
   static let korean = Locale(identifier: "ko_KR")
   static let english = Locale(identifier: "en_US")
@@ -164,21 +215,33 @@ struct DDayEditorIncludesStartDayTextTests {
     DDayEditorText.localized(resource, locale: locale)
   }
 
-  @Test("Toggle 이름")
+  @Test("Toggle 이름: D-day 는 디데이 당일, 지난 날은 시작일")
   func toggleLabel() {
-    #expect(self.text(DDayEditorText.includesStartDayToggle, Self.korean) == "디데이 당일을 1일로 세기")
-    #expect(self.text(DDayEditorText.includesStartDayToggle, Self.english) == "Count the D-Day as Day 1")
+    #expect(self.text(DDayEditorText.includesStartDayToggle(.dDay), Self.korean) == "디데이 당일을 1일로 세기")
+    #expect(self.text(DDayEditorText.includesStartDayToggle(.dDay), Self.english) == "Count the D-Day as Day 1")
+    #expect(self.text(DDayEditorText.includesStartDayToggle(.dPlus), Self.korean) == "시작일을 1일로 세기")
+    #expect(self.text(DDayEditorText.includesStartDayToggle(.dPlus), Self.english) == "Count the Start Date as Day 1")
   }
 
-  @Test("footer: 반복 없음은 D+2 문장을 덧붙이고 매년 반복은 공통 문장만")
+  @Test("footer: 지난 날 방식은 반복과 상관없이 N일째 안내 하나")
+  func sinceFooter() {
+    for rule in [RepeatRule.none, .yearly] {
+      #expect(self.text(DDayEditorText.includesStartDayFooter(.dPlus, rule), Self.korean)
+        == "시작일을 1일째로 세어 카드에 ‘N일째’로 보이고 100일 기념일이 하루 앞당겨져요.")
+      #expect(self.text(DDayEditorText.includesStartDayFooter(.dPlus, rule), Self.english)
+        == "Counts the start date itself as Day 1, so cards show “Day N” and 100-day milestones come a day earlier.")
+    }
+  }
+
+  @Test("footer: D-day 반복 없음은 D+2 문장을 덧붙이고 매년 반복은 공통 문장만")
   func footer() {
-    #expect(self.text(DDayEditorText.includesStartDayFooter(.none), Self.korean)
+    #expect(self.text(DDayEditorText.includesStartDayFooter(.dDay, .none), Self.korean)
       == "디데이 당일을 1일로 세어 100일 기념일이 하루 앞당겨져요. 지난 뒤에는 다음 날이 D+2예요.")
-    #expect(self.text(DDayEditorText.includesStartDayFooter(.yearly), Self.korean)
+    #expect(self.text(DDayEditorText.includesStartDayFooter(.dDay, .yearly), Self.korean)
       == "디데이 당일을 1일로 세어 100일 기념일이 하루 앞당겨져요.")
     let english = "Counts the D-Day itself as Day 1, so 100-day milestones come a day earlier."
-    #expect(self.text(DDayEditorText.includesStartDayFooter(.none), Self.english)
+    #expect(self.text(DDayEditorText.includesStartDayFooter(.dDay, .none), Self.english)
       == english + " After the D-Day, the next day shows D+2.")
-    #expect(self.text(DDayEditorText.includesStartDayFooter(.yearly), Self.english) == english)
+    #expect(self.text(DDayEditorText.includesStartDayFooter(.dDay, .yearly), Self.english) == english)
   }
 }
