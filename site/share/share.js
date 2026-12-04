@@ -74,6 +74,9 @@
 
     // 객체 프로토타입의 이름(constructor·toString 등)이 통과하지 않게 자기 키만 본다.
     if (!has(REPEAT, fields.r) || !has(COUNTING, fields.c)) return { state: "invalid" };
+    // D-day 당일을 1일로 세기(incl=1)는 D-day 방식일 때만 있다. 앱과 같이 다른 값·다른 세는 방식이면 거절한다
+    // (웹은 이 옵션을 보여 주지 않는다).
+    if (has(fields, "incl") && (fields.incl !== "1" || fields.c !== "dday")) return { state: "invalid" };
 
     // 매년 반복은 앱 상세·달력처럼 세는 방식이 D-day 일 때만 보인다 (D+·1일째는 처음 날짜부터 세어 반복이 쓰이지 않는다, Core DDayStatus).
     var yearly = fields.r === "yearly" && fields.c === "dday";
