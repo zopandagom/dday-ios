@@ -1,5 +1,6 @@
 import AppPreferencesInterface
 import AppPreferencesTesting
+import Core
 import Testing
 
 struct AppPreferencesClientFakeTests {
@@ -63,5 +64,25 @@ struct AppPreferencesClientFakeTests {
     #expect(!fake.hasCompletedOnboarding())
     fake.markOnboardingCompleted()
     #expect(fake.showsLunarInCalendar())
+  }
+
+  @Test("달력 위젯 기록: init 값을 읽고, 쓴 값을 순서대로 남긴다 (nil = 지움)")
+  func calendarWidgetMonth() throws {
+    let first = try CalendarWidgetMonthRecord(
+      month: #require(CalendarMonth(year: 2027, month: 1)),
+      turnedOn: #require(CalendarDay(year: 2026, month: 12, day: 4))
+    )
+    let second = try CalendarWidgetMonthRecord(
+      month: #require(CalendarMonth(year: 2027, month: 2)),
+      turnedOn: #require(CalendarDay(year: 2026, month: 12, day: 4))
+    )
+    #expect(AppPreferencesClientFake().calendarWidgetMonth() == nil)
+    let fake = AppPreferencesClientFake(calendarWidgetMonth: first)
+    #expect(fake.calendarWidgetMonth() == first)
+    #expect(fake.calendarWidgetMonthWrites.isEmpty)
+    fake.setCalendarWidgetMonth(second)
+    fake.setCalendarWidgetMonth(nil)
+    #expect(fake.calendarWidgetMonth() == nil)
+    #expect(fake.calendarWidgetMonthWrites == [second, nil])
   }
 }

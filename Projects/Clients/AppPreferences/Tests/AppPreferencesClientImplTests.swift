@@ -1,4 +1,5 @@
 import AppPreferencesInterface
+import Core
 import Foundation
 import Testing
 @testable import AppPreferencesImpl
@@ -104,6 +105,60 @@ struct AppPreferencesClientImplTests {
       preferences.markOnboardingCompleted()
       #expect(preferences.showsLunarInCalendar())
       preferences.setShowsLunarInCalendar(false)
+      #expect(preferences.hasCompletedOnboarding())
+    }
+  }
+
+  // MARK: - 달력 위젯 기록
+
+  private var record: CalendarWidgetMonthRecord? {
+    guard let month = CalendarMonth(year: 2027, month: 1), let day = CalendarDay(year: 2026, month: 12, day: 4) else {
+      return nil
+    }
+    return CalendarWidgetMonthRecord(month: month, turnedOn: day)
+  }
+
+  @Test("달력 위젯 기록은 처음 없음")
+  func calendarWidgetMonthInitiallyNil() {
+    self.withSuite { suiteName in
+      #expect(AppPreferencesClientImpl(suiteName: suiteName).calendarWidgetMonth() == nil)
+    }
+  }
+
+  @Test("달력 위젯 기록을 쓰고 읽으면 같고, 새 인스턴스도 읽는다")
+  func calendarWidgetMonthRoundTrip() throws {
+    let record = try #require(self.record)
+    self.withSuite { suiteName in
+      AppPreferencesClientImpl(suiteName: suiteName).setCalendarWidgetMonth(record)
+      #expect(AppPreferencesClientImpl(suiteName: suiteName).calendarWidgetMonth() == record)
+    }
+  }
+
+  @Test("달력 위젯 기록에 nil 을 쓰면 키가 지워진다")
+  func calendarWidgetMonthCleared() throws {
+    let record = try #require(self.record)
+    try self.withSuite { suiteName in
+      #expect(AppPreferencesKey.calendarWidgetMonth == "calendarWidget.month")
+      let preferences = AppPreferencesClientImpl(suiteName: suiteName)
+      preferences.setCalendarWidgetMonth(record)
+      let defaults = try #require(UserDefaults(suiteName: suiteName))
+      #expect(defaults.object(forKey: "calendarWidget.month") is [String: Int])
+      preferences.setCalendarWidgetMonth(nil)
+      #expect(preferences.calendarWidgetMonth() == nil)
+      #expect(defaults.object(forKey: "calendarWidget.month") == nil)
+    }
+  }
+
+  @Test("달력 위젯 기록은 첫 실행 안내·음력 보기와 독립이다")
+  func calendarWidgetMonthIndependent() throws {
+    let record = try #require(self.record)
+    self.withSuite { suiteName in
+      let preferences = AppPreferencesClientImpl(suiteName: suiteName)
+      preferences.markOnboardingCompleted()
+      preferences.setCalendarWidgetMonth(record)
+      #expect(preferences.hasCompletedOnboarding())
+      #expect(!preferences.showsLunarInCalendar())
+      preferences.setCalendarWidgetMonth(nil)
       #expect(preferences.hasCompletedOnboarding())
     }
   }
