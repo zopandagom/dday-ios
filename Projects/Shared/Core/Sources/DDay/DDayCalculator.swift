@@ -89,6 +89,7 @@ public enum DDayCalculator {
   /// 세는 방식(`CountingStyle`)에 따른 일수. 표시 형식(D-3, D+10, 11일째)은 화면이 정한다.
   /// 목록의 그룹·카운트 분류는 `DDayStatus` 가 같은 규칙으로 만든다.
   /// - `.dDay`: 목표일 - 오늘. 매년 반복이면 목표일은 다음 날짜, 반복 없음이면 처음 날짜(지나면 음수).
+  ///   당일 포함(`includesStartDay`)이고 지났으면 −(오늘 − 목표일 + 1) (매년 반복은 늘 0 이상이라 그대로).
   /// - `.dPlus`: 오늘 - 처음 날짜.
   /// - `.dayOne`: 오늘 - 처음 날짜 + 1.
   /// 날짜를 구할 수 없으면(음력 표 범위 밖, 없는 음력 날짜) `nil`.
@@ -99,7 +100,10 @@ public enum DDayCalculator {
       case .none: self.originalDay(of: schedule.date)
       case .yearly: self.nextOccurrence(of: schedule, onOrAfter: today)
       }
-      return target.map { $0.days(from: today) }
+      return target.map { target in
+        let days = target.days(from: today)
+        return days < 0 && schedule.includesStartDay ? days - 1 : days
+      }
     case .dPlus:
       return self.originalDay(of: schedule.date).map { today.days(from: $0) }
     case .dayOne:

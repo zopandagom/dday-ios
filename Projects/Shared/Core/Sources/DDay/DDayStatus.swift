@@ -20,7 +20,7 @@ public enum DDayCountLabel: Hashable, Sendable {
   case daysLeft(Int)
   /// dDay 당일, dPlus 시작 당일 → "D-DAY"
   case dDay
-  /// n ≥ 1 일 지남 → "D+n"
+  /// n ≥ 1 일 지남 → "D+n" (당일 포함 D-day 는 지난 날 + 1, 다음 날이 D+2)
   case daysPassed(Int)
   /// 시작일을 1일로 센 n ≥ 1 번째 날 → "n일째" / "Day n"
   case dayNumber(Int)
@@ -47,7 +47,8 @@ public struct DDayStatus: Hashable, Sendable {
   /// 분류 규칙 (`d` = 기준 날짜 − 오늘):
   /// - 기준 날짜: 매년 반복 dDay 는 오늘 이후 다음 날짜, 그 밖(반복 없는 dDay, 모든 dPlus·dayOne)은 처음 날짜.
   ///   dPlus·dayOne 은 반복 규칙을 보지 않는다 (`DDayCalculator.dayCount` 와 같다).
-  /// - dDay: d ≥ 0 이면 다가오는(키 d), d < 0 이면 지난(키 −d, 최근 지난 순).
+  /// - dDay: d ≥ 0 이면 다가오는(키 d), d < 0 이면 지난(키 −d, 최근 지난 순). 지난 카운트는 D+(−d),
+  ///   당일 포함(`includesStartDay`)이면 D+(−d+1) (매년 반복은 d ≥ 0 이라 영향 없다).
   /// - dPlus·dayOne: d > 0 이면 다가오는(키 d), d ≤ 0 이면 세는 중(키 −d, 시작 당일이 맨 위).
   /// - 기준 날짜를 구할 수 없으면 계산 불가.
   public init(schedule: DDaySchedule, today: CalendarDay) {
@@ -60,7 +61,7 @@ public struct DDayStatus: Hashable, Sendable {
       return
     }
     let days = reference.days(from: today)
-    let (group, label) = Self.classify(schedule.countingStyle, days: days)
+    let (group, label) = Self.classify(schedule.countingStyle, includesStartDay: schedule.includesStartDay, days: days)
     let elapsed = schedule.countingStyle == .dDay || days >= 0
       ? nil
       : DDayCalculator.elapsedPeriod(since: schedule.date, today: today)
@@ -77,12 +78,16 @@ public struct DDayStatus: Hashable, Sendable {
   }
 
   /// 계산할 수 있는 디데이의 그룹과 카운트. `days` = 기준 날짜 − 오늘.
-  private static func classify(_ style: CountingStyle, days: Int) -> (DDayListGroup, DDayCountLabel) {
+  private static func classify(
+    _ style: CountingStyle,
+    includesStartDay: Bool,
+    days: Int
+  ) -> (DDayListGroup, DDayCountLabel) {
     if days > 0 {
       return (.upcoming, .daysLeft(days))
     }
     switch style {
-    case .dDay: return days == 0 ? (.upcoming, .dDay) : (.passed, .daysPassed(-days))
+    case .dDay: return days == 0 ? (.upcoming, .dDay) : (.passed, .daysPassed(-days + (includesStartDay ? 1 : 0)))
     case .dPlus: return days == 0 ? (.counting, .dDay) : (.counting, .daysPassed(-days))
     case .dayOne: return (.counting, .dayNumber(-days + 1))
     }

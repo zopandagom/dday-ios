@@ -231,7 +231,8 @@ struct ExampleCalendarScreen: View {
       schedule: DDaySchedule(
         date: .solar(next),
         repeatRule: dDay.schedule.repeatRule,
-        countingStyle: dDay.schedule.countingStyle
+        countingStyle: dDay.schedule.countingStyle,
+        includesStartDay: dDay.schedule.includesStartDay
       ),
       reminder: dDay.reminder,
       createdAt: dDay.createdAt,

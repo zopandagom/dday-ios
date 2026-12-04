@@ -154,6 +154,57 @@
         }
       }
     },
+    "editor.counting.includesStartDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count the D-Day as Day 1"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "디데이 당일을 1일로 세기"
+          }
+        }
+      }
+    },
+    "editor.counting.includesStartDay.footer.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts the D-Day itself as Day 1, so 100-day milestones come a day earlier. After the D-Day, the next day shows D+2."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "디데이 당일을 1일로 세어 100일 기념일이 하루 앞당겨져요. 지난 뒤에는 다음 날이 D+2예요."
+          }
+        }
+      }
+    },
+    "editor.counting.includesStartDay.footer.yearly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts the D-Day itself as Day 1, so 100-day milestones come a day earlier."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "디데이 당일을 1일로 세어 100일 기념일이 하루 앞당겨져요."
+          }
+        }
+      }
+    },
     "editor.crop.done" : {
       "extractionState" : "manual",
       "localizations" : {

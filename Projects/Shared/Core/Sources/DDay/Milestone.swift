@@ -1,6 +1,7 @@
 /// 기념일. 숫자는 화면에 보이는 값이다. 세는 방식과 무관하게 디데이 날짜(D-day 방식은 목표일, 처음 날짜)부터 센다.
 public enum Milestone: Hashable, Sendable {
-  /// 100일 단위 (100, 200, …). D-day·D+ 는 디데이 날짜 + n 일 (D+n), 1일째는 디데이 날짜 + n − 1 일 (n일째).
+  /// 100일 단위 (100, 200, …). D-day·D+ 는 디데이 날짜 + n 일 (D+n), 1일째와 당일 포함 D-day
+  /// (`DDaySchedule.includesStartDay`) 는 디데이 날짜 + n − 1 일 (n일째, 당일 포함 D-day 는 D+n).
   case hundredDays(Int)
   /// N주년 (1, 2, …). 디데이 날짜와 같은 날짜 (세는 방식과 상관없이).
   case years(Int)
@@ -20,16 +21,17 @@ public struct MilestoneDay: Hashable, Sendable {
 public extension DDayCalculator {
   /// `today` 를 포함해 그 뒤의 100일 단위 기념일, 가까운 순 최대 `limit` 개.
   /// 시작일(디데이 날짜, 매년 반복 D-day 방식은 처음 날짜) 당일(D+0, 1일째)은 기념일이 아니라 첫 기념일은 늘 100 이다
-  /// (시작일이 미래여도). D-day 방식은 D+ 와 같은 날짜다.
+  /// (시작일이 미래여도). D-day 방식은 D+ 와 같은 날짜(당일 포함이면 1일째와 같은 날짜)다.
   /// 시작일을 구할 수 없음(음력 표 범위 밖·없는 음력 날짜), `limit <= 0` 이면 []. 날짜 표현 범위를 넘으면 그 앞까지.
   static func hundredDayMilestones(
     of schedule: DDaySchedule,
     onOrAfter today: CalendarDay,
     limit: Int
   ) -> [MilestoneDay] {
-    // 화면 숫자 n 의 날짜 = 시작일 + n + shift (D-day·D+ 는 0, 1일째는 −1)
+    // 화면 숫자 n 의 날짜 = 시작일 + n + shift (D-day·D+ 는 0, 1일째·당일 포함 D-day 는 −1)
     let shift = switch schedule.countingStyle {
-    case .dDay, .dPlus: 0
+    case .dDay: schedule.includesStartDay ? -1 : 0
+    case .dPlus: 0
     case .dayOne: -1
     }
     guard limit > 0, let start = self.originalDay(of: schedule.date) else { return [] }

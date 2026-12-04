@@ -4,7 +4,7 @@ public enum ReminderMessageKind: Hashable, Sendable {
   case target(daysBefore: Int)
   /// D+·1일째 방식 시작일. 0 = 당일.
   case start(daysBefore: Int)
-  /// D-day·D+ 방식 100일 단위 (D+n, n = 100, 200, …): "n일이 됐다".
+  /// D-day·D+ 방식 100일 단위 (D+n, n = 100, 200, …, 당일 포함 D-day 도 같다): "n일이 됐다".
   case daysSince(Int, daysBefore: Int)
   /// 1일째 방식 100일 단위 (n일째, n = 100, 200, …): "n일째 되는 날".
   case dayCount(Int, daysBefore: Int)

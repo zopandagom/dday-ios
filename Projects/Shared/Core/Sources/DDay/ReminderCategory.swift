@@ -5,7 +5,7 @@ public enum ReminderCategory: Hashable, Sendable, CaseIterable {
   case dDay
   /// N주년 (디데이 날짜와 같은 날짜, 세는 방식과 무관).
   case anniversary
-  /// 100일 단위 (D-day·D+ 는 날짜+100k일 "D+100", 1일째는 +100k−1일 "100일째").
+  /// 100일 단위 (D-day·D+ 는 날짜+100k일 "D+100", 당일 포함 D-day 는 +100k−1일 "D+100", 1일째는 +100k−1일 "100일째").
   case hundredDays
 }
 
