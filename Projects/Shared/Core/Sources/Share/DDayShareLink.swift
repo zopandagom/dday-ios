@@ -3,14 +3,15 @@ import Foundation
 /// 디데이 공유 링크 (형식 v1) 만들기·읽기. 규칙의 기준은 docs/PRODUCT.md §2 "디데이 공유 링크 (형식 v1)" 행이고,
 /// 웹 `site/share/share.js` 는 보여 주기 위한 형식 검사만 한다 (같은 입력의 판정 차이는 그 행에 적는다).
 ///
-/// - 만들기: `https://zopandagom.github.io/dday-ios/share/#v=1&t=…&d=YYYY-MM-DD&cal=solar|lunar[&leap=1]&r=…&c=…`.
+/// - 만들기: `https://zopandagom.github.io/dday-ios/share/#v=1&t=…&d=YYYY-MM-DD&cal=solar|lunar[&leap=1]&r=…&c=…`
+///   `[&incl=1]`. `incl=1` 은 D-day 방식이고 당일을 1일로 셀 때만 넣는다(`DDaySchedule.includesStartDay`, 출시 전 v1 에 더한 키).
 ///   값은 JS `encodeURIComponent` 와 같은 허용 집합으로 퍼센트 인코딩한다(macOS swift·node 실행 값으로 같음을 확인).
 ///   만든 링크를 `parse(fragment:)` 로 다시 읽어 같은 내용이 아니면 링크를 만들지 않는다(앱이 스스로 거절할 링크를
 ///   공유하지 않는다: 예 지원 범위 밖 양력으로 저장된 옛 데이터).
 /// - 읽기: 웹 주소(`https`, host `zopandagom.github.io`, 경로 `/dday-ios/share/…`)와 앱 전용 주소
 ///   (`zopandagom-dday://share`) 둘을 같은 규칙으로 읽는다. 내용은 `URLComponents.percentEncodedFragment`(`#` 뒤 원문)로
 ///   읽는다(`URL.fragment` 는 OS 에 따라 인코딩된 채로 온다).
-/// - 링크의 값 문자열(`none`·`yearly`·`dday`·`dplus`·`dayone`·`solar`·`lunar`)은 저장 문자열(rawValue)과 따로 고정한다.
+/// - 링크의 값 문자열(`none`·`yearly`·`dday`·`dplus`·`dayone`·`solar`·`lunar`·`1`)은 저장 문자열(rawValue)과 따로 고정한다.
 /// - 제목은 `trimmedCharacters`(`whitespacesAndNewlines` + U+FEFF)로 앞뒤를 정리해 OS 와 무관하게 같게 판정한다.
 ///   편집 화면(`.whitespacesAndNewlines` 만)과는 U+FEFF 처리만 다르다(U+FEFF 만인 제목은 저장돼도 링크 제목이 비어 [공유] 가
 ///   숨는다). JS `trim()` 과는 U+0085·U+200B 등이 달라 웹과 판정이 다를 수 있다(의도적 입력뿐이라 받아들인다).
@@ -51,7 +52,8 @@ public enum DDayShareLink {
     return self.trimmed(String(trimmed.prefix(self.maximumTitleLength)))
   }
 
-  /// `#` 뒤 (퍼센트 인코딩된 문자열). 키 순서는 `v`·`t`·`d`·`cal`·`leap`(윤달일 때만)·`r`·`c` 로 고정이다.
+  /// `#` 뒤 (퍼센트 인코딩된 문자열). 키 순서는 `v`·`t`·`d`·`cal`·`leap`(윤달일 때만)·`r`·`c`·`incl`(D-day 당일 포함일 때만)
+  /// 로 고정이다.
   /// 제목을 정리하면 비면 nil. 날짜가 앱이 고를 수 있는지는 보지 않는다(`url(for:)` 가 다시 읽어 본다).
   public static func fragment(for content: DDayShareContent) -> String? {
     guard let title = self.sharingTitle(content.title) else { return nil }
@@ -70,6 +72,9 @@ public enum DDayShareLink {
     }
     fields.append(("r", self.linkValue(schedule.repeatRule)))
     fields.append(("c", self.linkValue(schedule.countingStyle)))
+    if schedule.includesStartDay {
+      fields.append(("incl", "1"))
+    }
     var parts: [String] = []
     for (key, value) in fields {
       guard let encodedKey = self.encoded(key), let encodedValue = self.encoded(value) else { return nil }
@@ -164,7 +169,8 @@ public enum DDayShareLink {
     (UInt8(ascii: "0") ... UInt8(ascii: "9")).contains(byte)
   }
 
-  /// 형식 버전 1 의 내용. 하나라도 틀리면 nil.
+  /// 형식 버전 1 의 내용. 하나라도 틀리면 nil. `incl` 은 없으면 꺼짐, 있으면 값이 `1` 이고 `c=dday` 여야 한다
+  /// (쓰기가 만들 수 없는 조합은 `leap` 처럼 링크 전체를 거절한다).
   private static func content(_ fields: [String: String]) -> DDayShareContent? {
     let title = self.trimmed(fields["t"] ?? "")
     guard !title.isEmpty, title.count <= self.maximumTitleLength,
@@ -174,9 +180,19 @@ public enum DDayShareLink {
     else {
       return nil
     }
+    var includesStartDay = false
+    if let incl = fields["incl"] {
+      guard incl == "1", countingStyle == .dDay else { return nil }
+      includesStartDay = true
+    }
     return DDayShareContent(
       title: title,
-      schedule: DDaySchedule(date: date, repeatRule: repeatRule, countingStyle: countingStyle)
+      schedule: DDaySchedule(
+        date: date,
+        repeatRule: repeatRule,
+        countingStyle: countingStyle,
+        includesStartDay: includesStartDay
+      )
     )
   }
 
