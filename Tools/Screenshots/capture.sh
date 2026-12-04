@@ -1,6 +1,6 @@
 #!/bin/bash
 # App Store 스크린샷 세트를 만든다 (docs/PRODUCT.md §3 "태그 출시").
-# 결과: fastlane/screenshots/<ko|en-US>/01-home.png 02-detail.png 03-timeline.png 04-calendar.png 05-editor.png
+# 결과: fastlane/screenshots/<ko|en-US>/01-home.png 02-detail.png 03-timeline.png 04-calendar.png 05-editor.png 06-widget.png
 #   (6.9인치 1320×2868, 알파 없음, 설명 문구를 얹은 합성본). 원본 화면은 build/screenshots/<언어>/ 에 남고,
 #   마지막에 Tools/Screenshots/compose.sh 가 문구(captions/<언어>.tsv)를 얹어 레포 세트를 바꾸고 검사한다.
 #
@@ -36,7 +36,7 @@ work_dir="build/screenshots"
 derived_data="$work_dir/DerivedData"
 app_path="$derived_data/Build/Products/Debug-iphonesimulator/DDay.app"
 output_dir="fastlane/screenshots"
-scenes=(01-home:home 02-detail:detail 03-timeline:timeline 04-calendar:calendar 05-editor:editor)
+scenes=(01-home:home 02-detail:detail 03-timeline:timeline 04-calendar:calendar 05-editor:editor 06-widget:widget)
 
 say() { echo "capture: $*"; }
 die() {
