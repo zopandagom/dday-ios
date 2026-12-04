@@ -20,6 +20,9 @@ let project = Project.app(
     .feature(.reminder),
     .feature(.onboarding),
     .feature(.calendar),
+    // DEBUG 스토어 스크린샷의 위젯 장면만 쓴다 (`Sources/Screenshots/ScreenshotWidgetBoard.swift`, docs/PRODUCT.md §2
+    // "스토어 문구·스크린샷"). Release 코드는 import 하지 않는다.
+    .feature(.widget),
     .client(interface: .dDayStore),
     .client(impl: .dDayStore),
     .client(interface: .photo),

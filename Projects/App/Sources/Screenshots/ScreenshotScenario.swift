@@ -10,6 +10,8 @@
     case timeline
     case calendar
     case editor
+    /// 홈 화면 흉내 바탕 위의 위젯(작게 둘·중간·달력 크게). 앱 화면이 아니라 `ScreenshotWidgetBoard` 를 그린다.
+    case widget
   }
 
   /// 촬영 모드 실행 정보. 인자 키가 없으면 일반 실행(nil)이다.
@@ -18,6 +20,13 @@
     static let argumentKey = "-DDayScreenshot"
     /// 촬영 모드의 고정 오늘. 다시 찍어도 카운트·달력 달·기념일이 같게 한다 (샘플 날짜는 이 날 기준, `ScreenshotSamples`).
     static let today = CalendarDay(year: 2026, month: 12, day: 12) ?? CalendarDay(Date(), in: .autoupdatingCurrent)
+    /// 고정 오늘의 정오 (기기 시간대). 위젯 로더처럼 `Date` 를 받는 곳에 넘긴다 (정오라 시간대가 바뀌어도 같은 날).
+    static var todayNoon: Date {
+      var calendar = Calendar(identifier: .gregorian)
+      calendar.timeZone = .current
+      let components = DateComponents(year: self.today.year, month: self.today.month, day: self.today.day, hour: 12)
+      return calendar.date(from: components) ?? Date()
+    }
 
     /// 열 장면. nil 이면 인자 값이 틀림(장면 진행이 `failed unknown-scene` 을 쓴다).
     let scene: ScreenshotScene?

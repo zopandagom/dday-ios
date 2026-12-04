@@ -27,7 +27,12 @@
       self.preferences.markOnboardingCompleted()
       self.preferences.setShowsLunarInCalendar(false)
       self.today = { ScreenshotScenario.today }
-      self.driver = ScreenshotDriver(scenario: scenario, store: self.store, photoClient: photoClient)
+      self.driver = ScreenshotDriver(
+        scenario: scenario,
+        store: self.store,
+        reader: self.store,
+        photoClient: photoClient
+      )
     }
   }
 #endif
