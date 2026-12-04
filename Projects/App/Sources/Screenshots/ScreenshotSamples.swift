@@ -21,6 +21,16 @@
     case travel
   }
 
+  /// 위젯 장면에서 샘플 디데이가 놓일 칸 (`ScreenshotWidgetBoard`).
+  enum ScreenshotWidgetSlot: CaseIterable {
+    /// 첫 줄 왼쪽 작게.
+    case leadingSmall
+    /// 첫 줄 오른쪽 작게.
+    case trailingSmall
+    /// 중간.
+    case medium
+  }
+
   /// 샘플 디데이 하나 (폴더 id·사진은 장면 진행이 채운다).
   struct ScreenshotSample {
     let title: String
@@ -30,6 +40,8 @@
     let photo: ScreenshotPhotoSpec?
     /// 상세·기념일 목록·편집 장면에 쓰는 대표 디데이.
     let isFeatured: Bool
+    /// 위젯 장면에서 놓일 칸 (칸마다 하나뿐, 사진 있는 디데이만).
+    let widgetSlot: ScreenshotWidgetSlot?
   }
 
   enum ScreenshotSamples {
@@ -38,7 +50,7 @@
       DDayFolderDraft(name: .custom(isKorean ? "여행" : "Travel"), color: .aqua, icon: .airplane)
     }
 
-    /// 홈 정렬(다가오는 → 세는 중)과 같은 순서. 대표는 하나뿐이다.
+    /// 홈 정렬(다가오는 → 세는 중)과 같은 순서. 대표는 하나뿐이고, 위젯 칸마다 디데이 하나다.
     static func dDays(isKorean: Bool) -> [ScreenshotSample] {
       self.upcoming(isKorean: isKorean) + self.counting(isKorean: isKorean)
     }
@@ -65,7 +77,8 @@
           folder: .system(.couple),
           photo: ScreenshotPhotoSpec(
             largeIcon: .gift, smallIcon: .sparkles, startColor: .blushPink, endColor: .cherryBlossom
-          )
+          ),
+          widgetSlot: .trailingSmall
         ),
         self.sample(
           isKorean ? "새해 첫날" : "New Year's Day",
@@ -79,7 +92,8 @@
           repeatRule: .yearly,
           folder: .system(.birthday),
           showsAge: true,
-          photo: ScreenshotPhotoSpec(largeIcon: .cake, smallIcon: .gift, startColor: .peach, endColor: .butter)
+          photo: ScreenshotPhotoSpec(largeIcon: .cake, smallIcon: .gift, startColor: .peach, endColor: .butter),
+          widgetSlot: .medium
         ),
         self.sample(
           isKorean ? "제주 여행" : "Beach Trip",
@@ -99,7 +113,8 @@
           countingStyle: .dayOne,
           folder: .system(.couple),
           photo: ScreenshotPhotoSpec(largeIcon: .heart, smallIcon: .ring, startColor: .blushPink, endColor: .peach),
-          isFeatured: true
+          isFeatured: true,
+          widgetSlot: .leadingSmall
         ),
         self.sample(
           isKorean ? "코코 온 날" : "Coco Came Home",
@@ -119,7 +134,8 @@
       folder: ScreenshotSampleFolder,
       showsAge: Bool = false,
       photo: ScreenshotPhotoSpec? = nil,
-      isFeatured: Bool = false
+      isFeatured: Bool = false,
+      widgetSlot: ScreenshotWidgetSlot? = nil
     ) -> ScreenshotSample {
       // 날짜는 모두 있는 날이라 nil 이 오지 않는다. 오면 고정 오늘로 둔다 (강제 언래핑하지 않는다).
       let date = date ?? .solar(ScreenshotScenario.today)
@@ -129,7 +145,8 @@
         folder: folder,
         showsAge: showsAge,
         photo: photo,
-        isFeatured: isFeatured
+        isFeatured: isFeatured,
+        widgetSlot: widgetSlot
       )
     }
   }
