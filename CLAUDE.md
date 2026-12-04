@@ -22,4 +22,4 @@
 | `make release-ipa` | archive + export 만 (`RELEASE_VERSION=1.0.0 RELEASE_BUILD_NUMBER=1`). 서명 확인·문제 재현용 |
 
 - 레포가 공개라 Actions 로그·아티팩트도 공개다. 출시 워크플로에 `set -x`·키 출력·ipa/dSYM 아티팩트를 넣지 않는다.
-- `fastlane/Appfile` 의 번들 ID 는 `Env.bundleIdPrefix` 의 복제다. 바꾸면 함께 고친다. 공유 링크 연결 파일(AASA, 별도 레포 `zopandagom/zopandagom.github.io` 의 `.well-known/apple-app-site-association`)도 팀 ID·번들 ID 를 복제하므로 함께 고친다 (`docs/PRODUCT.md` §2 "디데이 공유 링크").
+- `fastlane/Appfile` 의 번들 ID 는 `Env.bundleIdPrefix` 의 복제다. 바꾸면 함께 고친다. 위젯 확장 번들 ID(`Env.widgetBundleID` = `com.zopandagom.dday.widget`)와 App Group ID(`Env.appGroupID` = `group.<번들 ID 접두사>`, Tuist 가 앱·위젯 entitlement 와 Info.plist 키 `DDayAppGroupIdentifier` 를 함께 만들고 DDayStore Impl 이 그 키 이름을 상수로 복제)도 접두사를 따르므로, 바꾸면 developer.apple.com 의 App Group·App ID 등록과 연결도 다시 한다 (`docs/PRODUCT.md` §2 "출시"). 출시 뒤 App Group 을 바꾸면 이전 코드는 앱 컨테이너의 옛 위치만 보므로 옛 그룹의 저장소를 옮기지 않아 기존 데이터가 앱에 보이지 않게 된다 (바꾸려면 그룹 간 이전을 먼저 설계한다). 공유 링크 연결 파일(AASA, 별도 레포 `zopandagom/zopandagom.github.io` 의 `.well-known/apple-app-site-association`)도 팀 ID·번들 ID 를 복제하므로 함께 고친다 (`docs/PRODUCT.md` §2 "디데이 공유 링크").

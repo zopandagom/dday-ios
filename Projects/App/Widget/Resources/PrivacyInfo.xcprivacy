@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  위젯 확장 개인정보 매니페스트 (docs/PRODUCT.md §2 "개인정보 매니페스트"). 앱 번들 매니페스트(Resources/PrivacyInfo.xcprivacy)와 따로
+  확장 appex 번들에 든다.
+  - 추적 없음, 수집 데이터 없음 (§1: 서버·로그인 없음, 데이터는 기기 안에만).
+  - Required reason API: UserDefaults(AppPreferences Client Impl, 달력 위젯이 넘겨 둔 달. 확장 자기 저장 공간) → CA92.1
+    (이 앱만 읽고 쓰는 값).
+  새 required reason API 를 쓰거나 데이터를 수집하게 되면 이 파일과 site/privacy.html 을 함께 고친다 (§3).
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

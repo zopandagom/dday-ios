@@ -1,5 +1,3 @@
-import Core
-
 /// 달력의 한 달 (그레고리력). 1년 1월 ~ 9999년 12월 (`CalendarDay` 범위).
 public struct CalendarMonth: Hashable, Sendable, Comparable {
   public let year: Int
@@ -70,7 +68,7 @@ public struct CalendarMonthGrid: Hashable, Sendable {
   }
 
   /// 요일 번호 0(일)~6(토). JDN 으로 구해 Foundation 달력·시간대와 무관하다 (JDN 0 은 월요일).
-  static func weekdayIndex(of day: CalendarDay) -> Int {
+  public static func weekdayIndex(of day: CalendarDay) -> Int {
     (day.julianDayNumber + 1) % 7
   }
 }

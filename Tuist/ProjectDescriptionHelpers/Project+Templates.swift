@@ -43,38 +43,88 @@ public enum Env {
     "CURRENT_PROJECT_VERSION": .string(Self.currentProjectVersion),
   ]
 
+  /// App Group (앱과 위젯 확장이 함께 쓰는 저장 공간). entitlement 와 Info.plist 키(`appGroupInfoPlistKey`)를 이 한 값에서
+  /// 만든다 (docs/PRODUCT.md §2 "저장소: SwiftData"·"위젯"). 하드코딩 복제를 두지 않는다: 둘이 어긋나면 그룹 URL 이 nil 이 되어
+  /// 저장소가 조용히 옛 위치에 남는다. developer.apple.com 의 App Group·두 App ID 등록과 같아야 한다.
+  public static let appGroupID = "group.\(Self.bundleIdPrefix)"
+  /// 저장소 Impl 이 App Group ID 를 읽는 Info.plist 키. `DDayStoreLocation.infoPlistKey`(DDayStoreImpl)와 복제라 함께 고친다.
+  static let appGroupInfoPlistKey = "DDayAppGroupIdentifier"
+  /// App Group entitlement (앱·위젯 확장 둘 다).
+  static let appGroupEntitlements: [String: Plist.Value] = [
+    "com.apple.security.application-groups": [.string(Self.appGroupID)],
+  ]
+
+  /// 위젯 확장 타깃 (App 모듈의 두 번째 타깃, docs/PRODUCT.md §2 "위젯").
+  static let widgetName = "DDayWidget"
+  /// `bundleId(widgetName)` 은 `…ddaywidget` 이 되므로 명시한다. 앱 번들 ID 아래여야 한다 (앱 확장 규칙).
+  static let widgetBundleID = "\(Self.bundleIdPrefix).widget"
+  /// 위젯 확장 Info.plist. 버전은 앱과 같은 빌드 설정에서 읽는다 (다르면 ASC 가 업로드를 거절한다, fastlane
+  /// `verify_ipa_versions!`). `CFBundleLocalizations`: 하위 리소스 번들(WidgetFeature·DesignSystem 문구)이 en·ko 를 따르게 한다.
+  /// 앱의 `UILaunchScreen`·방향·`ITSAppUsesNonExemptEncryption` 은 넣지 않는다 (앱 확장에 해당 없음).
+  static let widgetInfoPlist: [String: Plist.Value] = [
+    "CFBundleDisplayName": "D-Day",
+    "CFBundleLocalizations": ["en", "ko"],
+    "CFBundleShortVersionString": "$(MARKETING_VERSION)",
+    "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
+    "NSExtension": ["NSExtensionPointIdentifier": "com.apple.widgetkit-extension"],
+    Self.appGroupInfoPlistKey: .string(Self.appGroupID),
+  ]
+
   static func bundleId(_ name: String) -> String {
     "\(self.bundleIdPrefix).\(name.lowercased())"
   }
 }
 
 public extension Project {
-  /// 앱 조립 지점. Feature 와 Client Impl 을 모두 알고 있는 유일한 모듈.
-  /// - Parameter entitlements: 앱 타깃에만 넣는 entitlements (Example 앱에는 넣지 않는다). Tuist 가
-  ///   `Derived/Entitlements/DDay.entitlements` 를 만들고 `CODE_SIGN_ENTITLEMENTS` 로 연결한다.
+  /// 앱 조립 지점. 앱 타깃과 위젯 확장 타깃 두 조립 지점을 가진 유일한 모듈 (위젯 확장은 사용자 결정으로 허용한 두 번째
+  /// 조립 지점, docs/PRODUCT.md §2 "위젯"). 두 타깃 모두 Feature 와 Client Impl 을 알 수 있다.
+  /// 앱 타깃에는 App Group entitlement 와 Info.plist 키(`Env.appGroupInfoPlistKey`)를 템플릿이 늘 더한다 (매니페스트가 적지 않는다).
+  /// - Parameters:
+  ///   - entitlements: 앱 타깃에만 더 넣는 entitlements (Example 앱에는 넣지 않는다). Tuist 가
+  ///     `Derived/Entitlements/DDay.entitlements` 를 만들고 `CODE_SIGN_ENTITLEMENTS` 로 연결한다.
+  ///   - widgetDependencies: 비어 있지 않으면 위젯 확장 타깃(`Env.widgetName`, 소스 `Widget/Sources`·`Widget/Resources`)을
+  ///     만들고 앱에 포함한다(`PlugIns/DDayWidget.appex`).
   static func app(
     infoPlist: [String: Plist.Value],
     entitlements: [String: Plist.Value] = [:],
-    dependencies: [TargetDependency]
+    dependencies: [TargetDependency],
+    widgetDependencies: [TargetDependency] = []
   ) -> Project {
-    Project(
+    let hasWidget = !widgetDependencies.isEmpty
+    let appInfoPlist = Env.appInfoPlist.merging(Env.releaseInfoPlist) { $1 }
+      .merging([Env.appGroupInfoPlistKey: .string(Env.appGroupID)]) { $1 }
+      .merging(infoPlist) { $1 }
+    var targets: [Target] = [
+      .target(
+        name: Env.appName,
+        destinations: Env.destinations,
+        product: .app,
+        bundleId: Env.bundleIdPrefix,
+        deploymentTargets: Env.deploymentTargets,
+        infoPlist: .extendingDefault(with: appInfoPlist),
+        buildableFolders: ["Sources", "Resources"],
+        entitlements: .dictionary(Env.appGroupEntitlements.merging(entitlements) { $1 }),
+        dependencies: dependencies + (hasWidget ? [.target(name: Env.widgetName)] : [])
+      ),
+    ]
+    if hasWidget {
+      targets.append(.target(
+        name: Env.widgetName,
+        destinations: Env.destinations,
+        product: .appExtension,
+        bundleId: Env.widgetBundleID,
+        deploymentTargets: Env.deploymentTargets,
+        infoPlist: .extendingDefault(with: Env.widgetInfoPlist),
+        buildableFolders: ["Widget/Sources", "Widget/Resources"],
+        entitlements: .dictionary(Env.appGroupEntitlements),
+        dependencies: widgetDependencies
+      ))
+    }
+    return Project(
       name: "App",
       options: Env.projectOptions,
       settings: .settings(base: Env.baseSettings),
-      targets: [
-        .target(
-          name: Env.appName,
-          destinations: Env.destinations,
-          product: .app,
-          bundleId: Env.bundleIdPrefix,
-          deploymentTargets: Env.deploymentTargets,
-          infoPlist: .extendingDefault(with: Env.appInfoPlist.merging(Env.releaseInfoPlist) { $1 }
-            .merging(infoPlist) { $1 }),
-          buildableFolders: ["Sources", "Resources"],
-          entitlements: entitlements.isEmpty ? nil : .dictionary(entitlements),
-          dependencies: dependencies
-        ),
-      ]
+      targets: targets
     )
   }
 

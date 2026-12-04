@@ -6,18 +6,15 @@ import PhotoInterface
 import UniformTypeIdentifiers
 
 /// 사진 처리의 순수 단계 (ImageIO·CoreGraphics). `PhotoClientImpl` 이 순서대로 부르고 테스트가 `@testable` 로 부른다.
+/// 소스 만들기·줄여 디코딩은 위젯과 같이 쓰는 Core `ImageDownsampling` 을 부른다 (같은 옵션, 실패만 `PhotoError` 로 바꾼다).
 /// 원본 속성(EXIF·GPS·TIFF 등)은 어디에도 넘기지 않는다: 크기 검사에만 읽고, 인코딩에는 압축 품질만 준다.
 enum PhotoRendering {
   /// JPEG 압축 품질.
   static let jpegQuality = 0.8
 
-  /// 데이터 → 이미지 소스. 이미지가 아니면(형식 없음·이미지 0장) `.decodeFailed`.
+  /// 데이터 → 이미지 소스 (Core `ImageDownsampling.makeSource`). 이미지가 아니면(형식 없음·이미지 0장) `.decodeFailed`.
   static func makeSource(_ data: Data) throws(PhotoError) -> CGImageSource {
-    let options = [kCGImageSourceShouldCache: false] as CFDictionary
-    guard let source = CGImageSourceCreateWithData(data as CFData, options),
-          CGImageSourceGetType(source) != nil,
-          CGImageSourceGetCount(source) > 0
-    else { throw .decodeFailed }
+    guard let source = ImageDownsampling.makeSource(data) else { throw .decodeFailed }
     return source
   }
 
@@ -31,19 +28,13 @@ enum PhotoRendering {
     return (width, height)
   }
 
-  /// 방향을 픽셀에 반영하고 긴 변 ≤ `maxLongSide` 로 디코딩한다 (원본보다 키우지 않는다).
+  /// 방향을 픽셀에 반영하고 긴 변 ≤ `maxLongSide` 로 디코딩한다 (원본보다 키우지 않는다. Core `ImageDownsampling.downsample`).
   /// `FromImageAlways` 로 EXIF 안의 작은 내장 썸네일을 쓰지 않는다. 실패하면 `.decodeFailed`.
   static func decodeWorkingImage(
     from source: CGImageSource,
     maxLongSide: Int = PhotoWorkingImage.maxLongSide
   ) throws(PhotoError) -> CGImage {
-    let options = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceThumbnailMaxPixelSize: maxLongSide,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceShouldCacheImmediately: true,
-    ] as CFDictionary
-    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { throw .decodeFailed }
+    guard let image = ImageDownsampling.downsample(source, maxPixelSize: maxLongSide) else { throw .decodeFailed }
     return image
   }
 

@@ -2,7 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   앱 개인정보 매니페스트 (docs/PRODUCT.md §2 "개인정보 매니페스트").
-  모듈이 모두 정적 프레임워크라 코드가 앱 바이너리 하나에 들어가므로 앱 번들의 이 파일 하나로 신고한다.
+  모듈이 모두 정적 프레임워크라 코드가 앱 바이너리 하나에 들어가므로 앱 코드는 앱 번들의 이 파일로 신고한다.
+  위젯 확장은 자기 번들 매니페스트(Widget/Resources/PrivacyInfo.xcprivacy)로 따로 신고한다.
   - 추적 없음, 수집 데이터 없음 (§1: 서버·로그인 없음, 데이터는 기기 안에만).
   - Required reason API: UserDefaults(AppPreferences Client Impl, 첫 실행 안내 표시·달력 음력 보기) → CA92.1
     (이 앱만 읽고 쓰는 값). 파일 시각·디스크 용량·부팅 시각·키보드 API 는 쓰지 않는다.

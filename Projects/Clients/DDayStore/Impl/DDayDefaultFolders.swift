@@ -21,8 +21,10 @@ enum DDayDefaultFolders {
 
   private static let logger = Logger(subsystem: "com.zopandagom.dday", category: "DDayStore")
 
-  /// 기본 폴더가 아직 만들어진 적 없으면 만든다. 실패하면 `DefaultFolderCreationError`.
-  static func createIfNeeded(in container: ModelContainer) throws {
+  /// 기본 폴더가 아직 만들어진 적 없으면 만든다. 이번에 만들어 저장했으면 true, 이미 만든 적 있으면 false (Impl 이 true 일
+  /// 때 `didChange` 를 부른다). 실패하면 `DefaultFolderCreationError`.
+  @discardableResult
+  static func createIfNeeded(in container: ModelContainer) throws -> Bool {
     let context = ModelContext(container)
     context.autosaveEnabled = false
     do {
@@ -31,7 +33,7 @@ enum DDayDefaultFolders {
       descriptor.fetchLimit = 1
       let meta = try context.fetch(descriptor).first
       if meta?.defaultFoldersCreatedAt != nil {
-        return
+        return false
       }
       let now = Date()
       for folder in DefaultFolder.allCases {
@@ -45,6 +47,7 @@ enum DDayDefaultFolders {
         context.insert(newMeta)
       }
       try context.save()
+      return true
     } catch {
       context.rollback()
       self.logger.error(

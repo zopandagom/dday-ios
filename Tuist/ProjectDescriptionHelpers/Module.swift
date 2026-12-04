@@ -47,6 +47,9 @@ public enum Feature: String, CaseIterable {
   case onboarding = "Onboarding"
   /// 달력 보기 (월 그리드·고른 날 목록). 저장소를 읽지 않고 App 이 홈의 디데이·폴더를 넘긴다.
   case calendar = "Calendar"
+  /// 홈 화면·잠금 화면 위젯의 화면과 순수 규칙 (디데이·달력). Model 없음(사용자 결정). 저장소는 읽기 전용 `DDayStoreReader`
+  /// 로만 읽는다. 확장 진입점(WidgetKit·AppIntents 설정·타임라인 제공자)은 App 모듈의 `DDayWidget` 타깃이다.
+  case widget = "Widget"
 
   public var name: String { "\(self.rawValue)Feature" }
   public var tests: String { "\(self.name)Tests" }

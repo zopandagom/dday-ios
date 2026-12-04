@@ -43,7 +43,7 @@ public extension DDayStoreClientImpl {
       throw DDayStoreError.loadFailed
     }
     context.insert(DDayFolderRecord(fields))
-    try Self.save(context, operation: "addFolder")
+    try self.saveAndNotify(context, operation: "addFolder")
     return folder
   }
 
@@ -65,7 +65,7 @@ public extension DDayStoreClientImpl {
       Self.logger.error("DDayStore updateFolder unreadable row")
       throw DDayStoreError.loadFailed
     }
-    try Self.save(context, operation: "updateFolder")
+    try self.saveAndNotify(context, operation: "updateFolder")
     return folder
   }
 
@@ -91,7 +91,7 @@ public extension DDayStoreClientImpl {
       folders.append(entry.folder)
     }
     // 읽을 수 없는 행의 순서는 그대로 둔다 (`fetchFolders` 에서 빠지고, 새 폴더는 최댓값 + 1 이라 맨 뒤).
-    try Self.save(context, operation: "moveFolders")
+    try self.saveAndNotify(context, operation: "moveFolders")
     return folders
   }
 
@@ -137,7 +137,7 @@ public extension DDayStoreClientImpl {
       Self.logger.error("DDayStore deleteFolder kept \(keptCount) unreadable rows")
     }
     context.delete(folderRecord)
-    try Self.save(context, operation: "deleteFolder")
+    try self.saveAndNotify(context, operation: "deleteFolder")
     // `fetchAll` 순서 (생성 시각, 같으면 id 문자열 오름차순).
     return deleted.sorted { lhs, rhs in
       if lhs.createdAt != rhs.createdAt {
