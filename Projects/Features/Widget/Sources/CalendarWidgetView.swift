@@ -73,11 +73,15 @@ struct CalendarWidgetGrid<TurnIntent: AppIntent>: View {
         ForEach(Array(self.content.weeks.enumerated()), id: \.offset) { _, week in
           HStack(spacing: 0) {
             ForEach(Array(week.enumerated()), id: \.offset) { _, day in
-              if let day {
-                Link(destination: DDayWidgetLink.calendarURL(day: day.day)) {
+              if let day, let url = DDayWidgetLink.calendarURL(day: day.day) {
+                Link(destination: url) {
                   CalendarWidgetDayCell(day: day)
                 }
                 .accessibilityLabel(WidgetText.dayAccessibilityLabel(day, locale: self.locale))
+              } else if let day {
+                // 주소를 만들 수 없으면 칸만 그린다 (누르면 위젯 전체 `widgetURL`)
+                CalendarWidgetDayCell(day: day)
+                  .accessibilityLabel(WidgetText.dayAccessibilityLabel(day, locale: self.locale))
               } else {
                 Color.clear
                   .frame(maxWidth: .infinity, maxHeight: .infinity)

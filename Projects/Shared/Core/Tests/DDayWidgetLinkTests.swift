@@ -13,8 +13,8 @@ struct DDayWidgetLinkTests {
   // MARK: - 만들기·왕복
 
   @Test("디데이 주소는 host widget·경로 dday·소문자 UUID 이고 다시 읽으면 같은 id")
-  func dDayURLRoundTrip() {
-    let url = DDayWidgetLink.dDayURL(id: Self.id)
+  func dDayURLRoundTrip() throws {
+    let url = try #require(DDayWidgetLink.dDayURL(id: Self.id))
     #expect(url.absoluteString == "zopandagom-dday://widget/dday/6f9619ff-8b86-d011-b42d-00c04fc964ff")
     #expect(DDayWidgetLink.read(url) == .dDay(Self.id))
   }
@@ -27,7 +27,7 @@ struct DDayWidgetLinkTests {
   ])
   func calendarURLRoundTrip(year: Int, month: Int, day: Int, text: String) throws {
     let calendarDay = try #require(CalendarDay(year: year, month: month, day: day))
-    let url = DDayWidgetLink.calendarURL(day: calendarDay)
+    let url = try #require(DDayWidgetLink.calendarURL(day: calendarDay))
     #expect(url.absoluteString == "zopandagom-dday://widget/calendar/" + text)
     #expect(DDayWidgetLink.read(url) == .calendarDay(calendarDay))
   }
@@ -104,11 +104,10 @@ struct DDayWidgetLinkTests {
 
   @Test("위젯 주소는 공유 링크로 읽히지 않는다")
   func widgetURLIsNotShareLink() throws {
-    #expect(DDayShareLink.read(DDayWidgetLink.dDayURL(id: Self.id)) == nil)
-    #expect(try DDayShareLink.read(DDayWidgetLink.calendarURL(day: #require(CalendarDay(
-      year: 2026,
-      month: 12,
-      day: 4
-    )))) == nil)
+    let dDayURL = try #require(DDayWidgetLink.dDayURL(id: Self.id))
+    let day = try #require(CalendarDay(year: 2026, month: 12, day: 4))
+    let calendarURL = try #require(DDayWidgetLink.calendarURL(day: day))
+    #expect(DDayShareLink.read(dDayURL) == nil)
+    #expect(DDayShareLink.read(calendarURL) == nil)
   }
 }

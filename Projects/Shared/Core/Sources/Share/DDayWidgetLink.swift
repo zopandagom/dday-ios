@@ -20,19 +20,16 @@ public enum DDayWidgetLink {
   static let dDayPath = "dday"
   static let calendarPath = "calendar"
 
-  /// `zopandagom-dday://widget`. scheme·host 가 고정 문자열이라 늘 만들어진다 (상수 주소, `AppInfoLinks` 와 같은 방식).
-  private static let base = URL(string: "\(DDayShareLink.appScheme)://\(DDayWidgetLink.host)")!
-
   // MARK: - 만들기
 
-  /// 디데이 위젯 탭 주소 (`…/dday/<uuid 소문자>`).
-  public static func dDayURL(id: UUID) -> URL {
-    self.base.appending(path: self.dDayPath).appending(path: id.uuidString.lowercased())
+  /// 디데이 위젯 탭 주소 (`…/dday/<uuid 소문자>`). 만들 수 없으면 nil (부르는 쪽은 주소 없이 앱만 연다).
+  public static func dDayURL(id: UUID) -> URL? {
+    self.url(self.dDayPath, id.uuidString.lowercased())
   }
 
-  /// 달력 위젯 날짜 칸 탭 주소 (`…/calendar/YYYY-MM-DD`, 0 을 채운다).
-  public static func calendarURL(day: CalendarDay) -> URL {
-    self.base.appending(path: self.calendarPath).appending(path: self.dateText(day))
+  /// 달력 위젯 날짜 칸 탭 주소 (`…/calendar/YYYY-MM-DD`, 0 을 채운다). 만들 수 없으면 nil.
+  public static func calendarURL(day: CalendarDay) -> URL? {
+    self.url(self.calendarPath, self.dateText(day))
   }
 
   // MARK: - 읽기
@@ -61,6 +58,15 @@ public enum DDayWidgetLink {
   }
 
   // MARK: - Private
+
+  /// `zopandagom-dday://widget/<kind>/<value>`. scheme·host·경로를 `URLComponents` 로 조립한다 (강제 언래핑 없이).
+  private static func url(_ kind: String, _ value: String) -> URL? {
+    var components = URLComponents()
+    components.scheme = DDayShareLink.appScheme
+    components.host = self.host
+    components.path = "/\(kind)/\(value)"
+    return components.url
+  }
 
   /// 정확히 `YYYY-MM-DD`(숫자 4·2·2, 구분자 `-`)이고 있는 날짜일 때만.
   private static func day(from text: Substring) -> CalendarDay? {
