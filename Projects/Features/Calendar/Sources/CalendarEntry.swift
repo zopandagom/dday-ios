@@ -14,15 +14,6 @@ public enum CalendarEntryKind: Hashable, Sendable {
   case daysSince(Int)
   /// 1일째 방식 100일 단위 "100일째".
   case dayCount(Int)
-
-  /// 같은 날 정렬 순위: 디데이 날짜 → N주년 → 100일 단위.
-  var rank: Int {
-    switch self {
-    case .target, .start: 0
-    case .anniversary: 1
-    case .daysSince, .dayCount: 2
-    }
-  }
 }
 
 /// 달력의 한 날에 보이는 디데이 하나.
@@ -38,13 +29,10 @@ public struct CalendarEntry: Identifiable, Hashable, Sendable {
 
 /// 디데이 목록 → 한 달의 날짜별 항목 (순수 함수).
 enum CalendarEntryBuilder {
-  /// - 연 단위를 보일지: `reminder.isEnabled && reminder.anniversary.isEnabled` (범주 안 날짜 토글은 보지 않는다).
-  ///   100일 단위: `reminder.isEnabled && reminder.hundredDays.isEnabled`. 적용 여부(`isApplicable`)는 Core 가 본다.
-  /// - 날짜는 `DDayCalculator.calendarDays(of:in:showsAnniversaries:showsHundredDays:today:)` (그 달 1일 ~ 마지막 날).
+  /// - 날짜와 켜짐 규칙은 `DDayCalendarRule.days(of:in:today:)` (그 달 1일 ~ 마지막 날. 달력 위젯과 같은 규칙).
   /// - `.milestone(.hundredDays(n))` 은 1일째 방식이면 `.dayCount(n)`, 그 밖은 `.daysSince(n)`
   ///   (`PlannedReminder.messageKind` 와 같은 갈래).
-  /// - 날마다 정렬: 종류 순위(디데이 날짜 → N주년 → 100일 단위) → `dDay.createdAt` → `dDay.id.uuidString`
-  ///   (홈의 fetchAll 순서와 같은 동점 처리, 로캘 무관).
+  /// - 날마다 정렬은 `DDayCalendarRule.isOrderedBefore` (종류 순위 → `createdAt` → id 문자열).
   /// - 항목이 없는 날은 키가 없다.
   static func entries(
     dDays: [DDay],
@@ -53,27 +41,21 @@ enum CalendarEntryBuilder {
     today: CalendarDay
   ) -> [CalendarDay: [CalendarEntry]] {
     let folderByID = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-    var result: [CalendarDay: [CalendarEntry]] = [:]
+    var marksByDay: [CalendarDay: [(dDay: DDay, mark: DDayCalendarMark)]] = [:]
     for dDay in dDays {
-      let reminder = dDay.reminder
-      let days = DDayCalculator.calendarDays(
-        of: dDay.schedule,
-        in: month.firstDay ... month.lastDay,
-        showsAnniversaries: reminder.isEnabled && reminder.anniversary.isEnabled,
-        showsHundredDays: reminder.isEnabled && reminder.hundredDays.isEnabled,
-        today: today
-      )
-      let folder = dDay.folderID.flatMap { folderByID[$0] }
-      for calendarDay in days {
-        let entry = CalendarEntry(
-          dDay: dDay,
-          folder: folder,
-          kind: self.kind(of: calendarDay.mark, countingStyle: dDay.schedule.countingStyle)
-        )
-        result[calendarDay.day, default: []].append(entry)
+      for calendarDay in DDayCalendarRule.days(of: dDay, in: month.firstDay ... month.lastDay, today: today) {
+        marksByDay[calendarDay.day, default: []].append((dDay: dDay, mark: calendarDay.mark))
       }
     }
-    return result.mapValues { $0.sorted(by: self.isOrderedBefore) }
+    return marksByDay.mapValues { marks in
+      marks.sorted(by: DDayCalendarRule.isOrderedBefore).map { item in
+        CalendarEntry(
+          dDay: item.dDay,
+          folder: item.dDay.folderID.flatMap { folderByID[$0] },
+          kind: self.kind(of: item.mark, countingStyle: item.dDay.schedule.countingStyle)
+        )
+      }
+    }
   }
 
   private static func kind(of mark: DDayCalendarMark, countingStyle: CountingStyle) -> CalendarEntryKind {
@@ -88,15 +70,5 @@ enum CalendarEntryBuilder {
         .daysSince(number)
       }
     }
-  }
-
-  private static func isOrderedBefore(_ lhs: CalendarEntry, _ rhs: CalendarEntry) -> Bool {
-    if lhs.kind.rank != rhs.kind.rank {
-      return lhs.kind.rank < rhs.kind.rank
-    }
-    if lhs.dDay.createdAt != rhs.dDay.createdAt {
-      return lhs.dDay.createdAt < rhs.dDay.createdAt
-    }
-    return lhs.dDay.id.uuidString < rhs.dDay.id.uuidString
   }
 }
