@@ -30,16 +30,18 @@ struct DDayWidgetIntent: WidgetConfigurationIntent {
   @Parameter(title: "widget.intent.dDay")
   var dDay: WidgetDDayEntity?
 
+  /// 키 경로에 뿌리 타입을 적는다: CI 의 Xcode 26(macos-26 러너)은 `When(\.$mode, …)` 의 뿌리를 추론하지 못해
+  /// "cannot infer key path type from context" 로 빌드가 실패한다 (로컬 Xcode 27 은 추론한다).
   static var parameterSummary: some ParameterSummary {
-    When(\.$mode, .equalTo, .specific) {
+    When(\DDayWidgetIntent.$mode, .equalTo, .specific) {
       Summary {
-        \.$mode
-        \.$dDay
+        \DDayWidgetIntent.$mode
+        \DDayWidgetIntent.$dDay
       }
     } otherwise: {
       Summary {
-        \.$mode
-        \.$folder
+        \DDayWidgetIntent.$mode
+        \DDayWidgetIntent.$folder
       }
     }
   }
