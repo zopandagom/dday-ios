@@ -20,6 +20,9 @@ import Synchronization
 /// 정규화해 저장·반환하고, `fetchAll` 은 init 으로 넣은 디데이가 없는 폴더를 가리키면 nil 로 바꿔 돌려준다
 /// (저장 상태 `dDays` 는 그대로).
 ///
+/// 읽기 전용 `DDayStoreReader`(`DDayStoreClientFake+Reader.swift`)도 따른다: 같은 상태를 사진 없이 읽고, 썸네일을 따로 읽고,
+/// `migrationFailed` 로 이전 실패 표시를 흉내 낸다. Reader 호출 기록은 두지 않는다.
+///
 /// 기념일 목록 보기(`DDay.timelineFilter`): `add` 는 `.all`, `update`·폴더 정규화 복사는 저장된 값을 옮긴다. 쓰기는
 /// `updateTimelineFilter`(`DDayStoreClientFake+TimelineFilter.swift`)만 하고 id·시각을 쓰지 않는다.
 public final class DDayStoreClientFake: DDayStoreClient {
@@ -32,6 +35,8 @@ public final class DDayStoreClientFake: DDayStoreClient {
     /// 폴더 id → 기본 폴더 키 (Impl 행의 `systemKey`). 이름을 `.custom` 으로 바꿔도 남긴다.
     var systemKeys: [UUID: DefaultFolder]
     var nextError: DDayStoreError?
+    /// `isMigrationFailed()` 가 돌려줄 값 (앱 이전 실패 표시 흉내, `DDayStoreClientFake+Reader.swift`).
+    var migrationFailed = false
   }
 
   let state: Mutex<State>
@@ -242,7 +247,7 @@ public final class DDayStoreClientFake: DDayStoreClient {
     UUID(uuidString: String(format: "00000000-0000-0000-0000-F%011d", order + 1)) ?? UUID()
   }
 
-  private static func takeNextError(_ state: inout State) throws(DDayStoreError) {
+  static func takeNextError(_ state: inout State) throws(DDayStoreError) {
     if let error = state.nextError {
       state.nextError = nil
       throw error
