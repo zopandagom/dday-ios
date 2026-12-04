@@ -118,7 +118,7 @@ def build_release_ipa(version:, build_number:)
   ipa
 end
 
-# 앱과 모든 앱 확장(지금은 없음. 위젯 등을 더하면 함께 본다)의 CFBundleShortVersionString·CFBundleVersion 이 기대값인지 본다.
+# 앱과 모든 앱 확장(위젯 `PlugIns/DDayWidget.appex`)의 CFBundleShortVersionString·CFBundleVersion 이 기대값인지 본다.
 # 불일치는 ASC 가 업로드를 거절하므로 그 전에 분명한 문구로 멈춘다.
 def verify_ipa_versions!(ipa, version, build_number)
   listing, status = Open3.capture2("unzip", "-Z1", ipa)

@@ -1,0 +1,396 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "widget.calendarWidget.description": {
+      "comment": "위젯 갤러리의 달력 위젯 설명",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your D-Days on a calendar."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디데이를 달력으로 봐요"
+          }
+        }
+      }
+    },
+    "widget.calendarWidget.name": {
+      "comment": "위젯 갤러리의 달력 위젯 이름",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "달력"
+          }
+        }
+      }
+    },
+    "widget.dDayWidget.description": {
+      "comment": "위젯 갤러리의 디데이 위젯 설명",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows a D-Day with its photo."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진과 함께 남은 날을 보여 줘요"
+          }
+        }
+      }
+    },
+    "widget.dDayWidget.name": {
+      "comment": "위젯 갤러리의 디데이 위젯 이름",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D-Day"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디데이"
+          }
+        }
+      }
+    },
+    "widget.intent.calendarTurn.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Month"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 달"
+          }
+        }
+      }
+    },
+    "widget.intent.calendarTurn.previous": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Month"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 달"
+          }
+        }
+      }
+    },
+    "widget.intent.calendarTurn.thisMonth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Month"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 달"
+          }
+        }
+      }
+    },
+    "widget.intent.calendarTurn.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn Calendar Month"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "달력 달 넘기기"
+          }
+        }
+      }
+    },
+    "widget.intent.calendarTurn.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "넘기기"
+          }
+        }
+      }
+    },
+    "widget.intent.calendarTurn.type": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month Turn"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "달 넘기기"
+          }
+        }
+      }
+    },
+    "widget.intent.calendarWidget.description": {
+      "comment": "달력 위젯 설정 설명",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a folder to show on the calendar."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "달력에 보일 폴더를 골라요"
+          }
+        }
+      }
+    },
+    "widget.intent.calendarWidget.title": {
+      "comment": "달력 위젯 설정 제목",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "달력"
+          }
+        }
+      }
+    },
+    "widget.intent.dDay": {
+      "comment": "디데이 위젯 설정: 보일 디데이 항목 이름",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D-Day"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디데이"
+          }
+        }
+      }
+    },
+    "widget.intent.dDay.type": {
+      "comment": "설정 값 종류 이름: 디데이",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D-Day"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디데이"
+          }
+        }
+      }
+    },
+    "widget.intent.dDayWidget.description": {
+      "comment": "디데이 위젯 설정 설명",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose which D-Day to show."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보일 디데이를 골라요"
+          }
+        }
+      }
+    },
+    "widget.intent.dDayWidget.title": {
+      "comment": "디데이 위젯 설정 제목",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D-Day"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디데이"
+          }
+        }
+      }
+    },
+    "widget.intent.folder": {
+      "comment": "위젯 설정: 폴더 항목 이름 (비우면 전체)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "폴더"
+          }
+        }
+      }
+    },
+    "widget.intent.folder.type": {
+      "comment": "설정 값 종류 이름: 폴더",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "폴더"
+          }
+        }
+      }
+    },
+    "widget.intent.mode": {
+      "comment": "디데이 위젯 설정: 무엇을 보일지 항목 이름",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D-Day to Show"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표시할 디데이"
+          }
+        }
+      }
+    },
+    "widget.intent.mode.automatic": {
+      "comment": "무엇을 보일지: 폴더(또는 전체)에서 홈 목록 맨 위",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nearest D-Day"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가장 가까운 디데이"
+          }
+        }
+      }
+    },
+    "widget.intent.mode.specific": {
+      "comment": "무엇을 보일지: 디데이를 직접 고름",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a D-Day"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "직접 고르기"
+          }
+        }
+      }
+    },
+    "widget.intent.mode.type": {
+      "comment": "설정 값 종류 이름: 무엇을 보일지",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display Mode"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표시 방식"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
