@@ -50,11 +50,17 @@ enum Sample {
     countingStyle: CountingStyle = .dDay,
     reminder: ReminderSettings = .default,
     photo: DDayPhotoChange = .keep,
-    showsAge: Bool = false
+    showsAge: Bool = false,
+    includesStartDay: Bool = false
   ) -> DDayDraft {
     DDayDraft(
       title: title,
-      schedule: DDaySchedule(date: date, repeatRule: repeatRule, countingStyle: countingStyle),
+      schedule: DDaySchedule(
+        date: date,
+        repeatRule: repeatRule,
+        countingStyle: countingStyle,
+        includesStartDay: includesStartDay
+      ),
       reminder: reminder,
       photo: photo,
       showsAge: showsAge

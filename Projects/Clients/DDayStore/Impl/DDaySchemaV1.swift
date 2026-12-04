@@ -25,6 +25,9 @@ import SwiftData
 ///
 /// 출시 전 변경: 기념일 목록 보기 `timelineShowsHundredDays`·`timelineShowsAnniversaries` 추가 (기본값 `true` 로 기존 행은
 /// 둘 다 켜짐으로 읽힌다, 기본값은 지우지 않는다, `DDayStoreLegacyTimelineFilterOpenTests` 로 확인). 버전 1.0.0 유지.
+///
+/// 출시 전 변경: D-day 당일 포함 `countingIncludesStartDay` 추가 (기본값 `false` 로 기존 행은 꺼짐으로 읽힌다,
+/// 기본값은 지우지 않는다, `DDayStoreLegacyCountingOpenTests` 로 확인). 버전 1.0.0 유지.
 enum DDaySchemaV1: VersionedSchema {
   static let versionIdentifier = Schema.Version(1, 0, 0)
   static var models: [any PersistentModel.Type] {
@@ -88,6 +91,9 @@ enum DDaySchemaV1: VersionedSchema {
     var timelineShowsHundredDays: Bool = true
     /// 기념일 목록의 연 단위(N주년) 행 보임. 위와 같다.
     var timelineShowsAnniversaries: Bool = true
+    /// D-day 방식에서 디데이 당일을 1일로 세기. 선언의 기본값 `false` 는 지우지 않는다: 이 필드가 없던 저장소의 행이
+    /// 이 값(꺼짐)으로 채워진다. `DDayRecordFields`·`apply(_:)` 가 옮긴다 (편집 저장이 덮는 draft 필드).
+    var countingIncludesStartDay: Bool = false
 
     init(_ fields: DDayRecordFields) {
       self.id = fields.id
@@ -99,6 +105,7 @@ enum DDaySchemaV1: VersionedSchema {
       self.dateIsLeapMonth = fields.dateIsLeapMonth
       self.repeatRule = fields.repeatRule
       self.countingStyle = fields.countingStyle
+      self.countingIncludesStartDay = fields.countingIncludesStartDay
       self.reminderIsEnabled = fields.reminderIsEnabled
       self.reminderDaysBefore = fields.reminderDaysBefore
       self.reminderDisabledDaysBefore = fields.reminderDisabledDaysBefore
@@ -125,6 +132,7 @@ enum DDaySchemaV1: VersionedSchema {
       self.dateIsLeapMonth = fields.dateIsLeapMonth
       self.repeatRule = fields.repeatRule
       self.countingStyle = fields.countingStyle
+      self.countingIncludesStartDay = fields.countingIncludesStartDay
       self.reminderIsEnabled = fields.reminderIsEnabled
       self.reminderDaysBefore = fields.reminderDaysBefore
       self.reminderDisabledDaysBefore = fields.reminderDisabledDaysBefore
@@ -153,6 +161,7 @@ enum DDaySchemaV1: VersionedSchema {
         dateIsLeapMonth: self.dateIsLeapMonth,
         repeatRule: self.repeatRule,
         countingStyle: self.countingStyle,
+        countingIncludesStartDay: self.countingIncludesStartDay,
         reminderIsEnabled: self.reminderIsEnabled,
         reminderDaysBefore: self.reminderDaysBefore,
         reminderDisabledDaysBefore: self.reminderDisabledDaysBefore,

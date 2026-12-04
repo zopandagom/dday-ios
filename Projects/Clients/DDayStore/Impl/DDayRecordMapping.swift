@@ -13,6 +13,8 @@ struct DDayRecordFields: Hashable, Sendable {
   var dateIsLeapMonth: Bool
   var repeatRule: String
   var countingStyle: String
+  /// D-day 당일 포함. 쓰기는 정규화된 `DDaySchedule.includesStartDay`, 읽기는 `DDaySchedule` 가 다시 정규화한다.
+  var countingIncludesStartDay: Bool
   var reminderIsEnabled: Bool
   var reminderDaysBefore: [Int]
   var reminderDisabledDaysBefore: [Int]
@@ -42,6 +44,8 @@ struct DDayRecordFields: Hashable, Sendable {
 ///   (`LunarDate` 는 어떤 정수 조합이든 만들 수 있고 유효성은 쓸 때 `KoreanLunarCalendar` 가 판단한다).
 ///   알림 날짜도 읽기 실패로 보지 않고 `ReminderCategorySettings` 가 정규화한다 (고정 선택지 밖 값은 버린다. 켜짐은
 ///   켜진 필드만으로 정한다).
+/// - D-day 당일 포함: `countingIncludesStartDay` (그대로 옮긴다, D-day 가 아니면 `DDaySchedule` 가 false 로 정규화).
+///   D+·1일째 행에 true 가 있어도 행은 읽는다 (뜻이 모호하지 않아 버리지 않고 꺼짐으로 읽는다).
 /// - 알림 전체·시각: `reminderIsEnabled`, `reminderHour`·`reminderMinute`.
 /// - 알림 범주 (켜짐 · 켜진 날짜, 날짜는 오름차순):
 ///   디데이 = `reminderDDayIsEnabled` · `reminderDaysBefore` (나머지 선택지는 `reminderDisabledDaysBefore`, 읽지 않는다),
@@ -82,6 +86,7 @@ enum DDayRecordMapping {
       dateIsLeapMonth: isLeapMonth,
       repeatRule: self.string(for: draft.schedule.repeatRule),
       countingStyle: self.string(for: draft.schedule.countingStyle),
+      countingIncludesStartDay: draft.schedule.includesStartDay,
       reminderIsEnabled: draft.reminder.isEnabled,
       reminderDaysBefore: draft.reminder.dDay.enabledDaysBefore.sorted(),
       reminderDisabledDaysBefore: ReminderSettings.daysBeforeChoices
@@ -136,7 +141,12 @@ enum DDayRecordMapping {
     return DDay(
       id: fields.id,
       title: fields.title,
-      schedule: DDaySchedule(date: date, repeatRule: repeatRule, countingStyle: countingStyle),
+      schedule: DDaySchedule(
+        date: date,
+        repeatRule: repeatRule,
+        countingStyle: countingStyle,
+        includesStartDay: fields.countingIncludesStartDay
+      ),
       reminder: self.reminder(from: fields, time: time, countingStyle: countingStyle),
       createdAt: fields.createdAt,
       updatedAt: fields.updatedAt,
